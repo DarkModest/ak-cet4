@@ -1,4 +1,5 @@
 import 'package:cet4_core/src/engine/engine.dart';
+import 'package:cet4_core/src/grading/grading.dart';
 import 'package:cet4_core/src/model/models.dart';
 import 'package:test/test.dart';
 
@@ -291,8 +292,12 @@ void main() {
       expect(pick36.state.selectedMatchQuestion, isNull);
     });
 
-    test('Careful second-click deselect clears answer to empty string', () {
-      final ExamPaper paper = _buildTestPaper();
+    test('Careful second-click deselect removes answer key from readingAnswers',
+        () {
+      final ExamPaper paper = _buildTestPaper(
+        listeningKeys: const <QuestionNum, String>{},
+        readingKeys: const <QuestionNum, String>{},
+      );
       final ExamState start = ExamReducer.initialState(
         paper: paper,
         mode: const PracticeMode(
@@ -311,7 +316,19 @@ void main() {
         firstPick.state,
         const PickOption(num: QuestionNum(46), option: 'A'),
       );
-      expect(secondPick.state.readingAnswers[const QuestionNum(46)], '');
+      expect(
+        secondPick.state.readingAnswers.containsKey(const QuestionNum(46)),
+        isFalse,
+      );
+      final GradingResult keylessAfterDeselect = ExamGrader.grade(
+        paper: paper,
+        writingDraft: '',
+        translationDraft: '',
+        listeningAnswers: secondPick.state.listeningAnswers,
+        readingAnswers: secondPick.state.readingAnswers,
+        hasAudio: false,
+      );
+      expect(keylessAfterDeselect.rTotal, 0);
 
       final ReduceOutput repick = ExamReducer.reduce(
         secondPick.state,
@@ -1012,6 +1029,34 @@ void main() {
       final AttemptSubmittedEvent submitted =
           finalSubmit.events.whereType<AttemptSubmittedEvent>().single;
       expect(submitted.totalElapsed, const Millis(17000));
+    });
+
+    test('Listening PickOption and RevealPracticeAnswer reject unknown question numbers',
+        () {
+      final ExamPaper paper = _buildTestPaper();
+      final ExamState start = ExamReducer.initialState(
+        paper: paper,
+        mode: const PracticeMode(
+          sections: <SectionKind>{SectionKind.listening},
+          instantReveal: true,
+        ),
+      );
+
+      final ReduceOutput invalidPick = ExamReducer.reduce(
+        start,
+        const PickOption(num: QuestionNum(99), option: 'A'),
+      );
+      expect(identical(invalidPick.state, start), isTrue);
+      expect(invalidPick.state.listeningAnswers, isEmpty);
+      expect(invalidPick.events, isEmpty);
+
+      final ReduceOutput invalidReveal = ExamReducer.reduce(
+        start,
+        const RevealPracticeAnswer(QuestionNum(99)),
+      );
+      expect(identical(invalidReveal.state, start), isTrue);
+      expect(invalidReveal.state.revealedQuestions, isEmpty);
+      expect(invalidReveal.events, isEmpty);
     });
   });
 }

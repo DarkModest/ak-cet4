@@ -538,6 +538,9 @@ abstract final class ExamReducer {
       case SectionKind.writing || SectionKind.translation:
         return ReduceOutput(state: state);
       case SectionKind.listening:
+        if (!paper.listeningQuestions.any((McqQuestion q) => q.num == num)) {
+          return ReduceOutput(state: state);
+        }
         final String normalized = trimmed.toUpperCase();
         final Map<QuestionNum, String> nextAnswers =
             Map<QuestionNum, String>.of(state.listeningAnswers)
@@ -756,9 +759,13 @@ abstract final class ExamReducer {
     final String current =
         (state.readingAnswers[num] ?? '').trim().toUpperCase();
     final bool deselect = current == letter;
-    final String nextValue = deselect ? '' : letter;
     final Map<QuestionNum, String> nextAnswers =
-        Map<QuestionNum, String>.of(state.readingAnswers)..[num] = nextValue;
+        Map<QuestionNum, String>.of(state.readingAnswers);
+    if (deselect) {
+      nextAnswers.remove(num);
+    } else {
+      nextAnswers[num] = letter;
+    }
     final int passageIdx = _carefulPassageIndexForQuestion(paper, num) ??
         running.activeCarefulPassage;
 
@@ -1202,9 +1209,7 @@ abstract final class ExamReducer {
       return ReduceOutput(state: state);
     }
     final bool isListeningQuestion =
-        paper.listeningQuestions.any((McqQuestion q) => q.num == num) ||
-            (running.section == SectionKind.listening &&
-                paper.readingQuestionSubType(num) == null);
+        paper.listeningQuestions.any((McqQuestion q) => q.num == num);
     ReadingSubType? readingSubType;
     if (!isListeningQuestion) {
       readingSubType = paper.readingQuestionSubType(num);
