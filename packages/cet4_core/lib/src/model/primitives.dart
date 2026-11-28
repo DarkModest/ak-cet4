@@ -1,0 +1,31 @@
+extension type const PaperId(String value) {}
+
+extension type const QuestionNum(int value) {}
+
+extension type const Millis(int value) {}
+
+enum PaperFormat { modern, legacy }
+
+sealed class ListeningSource {
+  const ListeningSource();
+}
+
+final class StandardListening extends ListeningSource {
+  const StandardListening(this.biliPage);
+
+  final int? biliPage;
+}
+
+final class SharedListening extends ListeningSource {
+  const SharedListening(this.sourcePaperId);
+
+  final PaperId sourcePaperId;
+}
+
+final class NoListening extends ListeningSource {
+  const NoListening();
+}
+
+enum SectionKind { writing, listening, reading, translation }
+
+enum ReadingSubType { cloze, match, careful }
