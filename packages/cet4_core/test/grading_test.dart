@@ -1,0 +1,590 @@
+import 'package:cet4_core/src/grading/grading.dart';
+import 'package:cet4_core/src/model/models.dart';
+import 'package:test/test.dart';
+
+ExamPaper _buildFixturePaper() {
+  final List<McqQuestion> listeningQuestions = <McqQuestion>[
+    for (int i = 1; i <= 25; i++)
+      McqQuestion(
+        num: QuestionNum(i),
+        stem: 'Listening question $i?',
+        options: const <String>['Opt A', 'Opt B', 'Opt C', 'Opt D'],
+      ),
+  ];
+
+  final Map<QuestionNum, String> listeningKeys = <QuestionNum, String>{
+    for (int i = 1; i <= 25; i++) QuestionNum(i): 'A',
+  };
+
+  final Map<QuestionNum, String> readingKeys = <QuestionNum, String>{
+    for (int i = 26; i <= 55; i++) QuestionNum(i): i == 26 ? 'B' : 'A',
+  };
+
+  return ExamPaper(
+    summary: const PaperSummary(
+      id: PaperId('cet4_2026_06_1'),
+      title: '2026年6月四级真题第1套',
+      session: '2026.06',
+      setNumber: 1,
+      format: PaperFormat.modern,
+      sourceMode: 'parsed',
+      listeningSource: StandardListening(2),
+      answerSource: 'synthetic',
+      hasListeningKeys: true,
+      hasReadingKeys: true,
+      hasRefWriting: false,
+      hasRefTranslation: false,
+      path: 'papers/cet4_2026_06_1.txt',
+    ),
+    writingPrompt:
+        'Suppose the university newspaper is inviting submissions from the students for its coming edition on future applications of artificial intelligence.',
+    listeningSections: <ListeningSection>[
+      ListeningSection(
+        name: 'Section A',
+        questions: listeningQuestions.sublist(0, 7),
+        rawText: 'News Report 1-7 raw text',
+      ),
+      ListeningSection(
+        name: 'Section B',
+        questions: listeningQuestions.sublist(7, 15),
+        rawText: 'Long Conversation 8-15 raw text',
+      ),
+      ListeningSection(
+        name: 'Section C',
+        questions: listeningQuestions.sublist(15, 25),
+        rawText: 'Passages 16-25 raw text',
+      ),
+    ],
+    cloze: const ClozeSection(
+      passage:
+          'First sentence here. Students should 26 their goals with effort and 27 every challenge.',
+      blankNums: <QuestionNum>[
+        QuestionNum(26),
+        QuestionNum(27),
+        QuestionNum(28),
+        QuestionNum(29),
+        QuestionNum(30),
+        QuestionNum(31),
+        QuestionNum(32),
+        QuestionNum(33),
+        QuestionNum(34),
+        QuestionNum(35),
+      ],
+      wordBank: <ClozeWordItem>[
+        ClozeWordItem(letter: 'A', word: 'abandon'),
+        ClozeWordItem(letter: 'B', word: 'achieve'),
+        ClozeWordItem(letter: 'C', word: 'embrace'),
+      ],
+      minNum: 26,
+      maxNum: 35,
+    ),
+    match: MatchSection(
+      paragraphs: const <MatchParagraph>[
+        MatchParagraph(letter: 'A', text: 'Paragraph A text.'),
+        MatchParagraph(letter: 'B', text: 'Paragraph B text.'),
+      ],
+      statements: <MatchStatement>[
+        for (int i = 36; i <= 45; i++)
+          MatchStatement(num: QuestionNum(i), stem: 'Statement $i text.'),
+      ],
+      minNum: 36,
+      maxNum: 45,
+    ),
+    careful: CarefulSection(
+      passages: <CarefulPassage>[
+        CarefulPassage(
+          index: 0,
+          title: 'Passage One',
+          prose: 'Careful reading passage one prose.',
+          questions: <McqQuestion>[
+            for (int i = 46; i <= 50; i++)
+              McqQuestion(
+                num: QuestionNum(i),
+                stem: 'Careful question $i?',
+                options: const <String>['One', 'Two', 'Three', 'Four'],
+              ),
+          ],
+        ),
+        CarefulPassage(
+          index: 1,
+          title: 'Passage Two',
+          prose: 'Careful reading passage two prose.',
+          questions: <McqQuestion>[
+            for (int i = 51; i <= 55; i++)
+              McqQuestion(
+                num: QuestionNum(i),
+                stem: 'Careful question $i?',
+                options: const <String>['One', 'Two', 'Three', 'Four'],
+              ),
+          ],
+        ),
+      ],
+      minNum: 46,
+      maxNum: 55,
+    ),
+    translationZh:
+        '中国有句老话：“一日为师，终身为父”。在中国人的观念里，老师不仅传授知识，更教给学生做人的道理。在古代，学生初次见老师时要举行隆重的仪式，足见老师地位之高。如今社会重视尊师重教，教师在培养人才方面发挥着重要作用，深受全社会尊重。',
+    listeningKeys: listeningKeys,
+    readingKeys: readingKeys,
+    references: const PaperReferences(),
+  );
+}
+
+void main() {
+  group('GrammarChecker', () {
+    test('countWords and levenshtein', () {
+      expect(GrammarChecker.countWords(''), 0);
+      expect(GrammarChecker.countWords('   \n\t  '), 0);
+      expect(GrammarChecker.countWords('hello   world\nfrom  dart'), 4);
+      expect(GrammarChecker.levenshtein('environment', 'environment'), 0);
+      expect(GrammarChecker.levenshtein('enviroment', 'environment'), 1);
+      expect(GrammarChecker.levenshtein('', 'abc'), 3);
+    });
+
+    test('detectErrors returns empty/short warnings verbatim', () {
+      final List<GrammarError> emptyErrs = GrammarChecker.detectErrors('   ');
+      expect(emptyErrs, hasLength(1));
+      expect(emptyErrs.first.type, GrammarErrorType.empty);
+      expect(emptyErrs.first.message, '未作答 — 提交内容为空，无法评分');
+
+      final List<GrammarError> shortErrs =
+          GrammarChecker.detectErrors('One two three four five.');
+      expect(shortErrs, hasLength(1));
+      expect(shortErrs.first.type, GrammarErrorType.empty);
+      expect(shortErrs.first.message, '内容过短 (仅5词)，无法有效评分');
+    });
+
+    test('detectErrors matches baseline_results.json wErrors across all 6 types',
+        () {
+      const String sampleEssay =
+          'Yesterday he go to university and pay attention on this problem. '
+          'Protect enviroment because more and more people live in the modern society.';
+
+      final List<GrammarError> errors =
+          GrammarChecker.detectErrors(sampleEssay);
+
+      expect(
+        errors.map((GrammarError e) => (e.type, e.message, e.context)).toList(),
+        const <(GrammarErrorType, String, String)>[
+          (
+            GrammarErrorType.article,
+            '"to university" → "university" 前可能缺少冠词 a/an/the',
+            'to university',
+          ),
+          (
+            GrammarErrorType.sv,
+            '"he go" → 应为 "he goes"（第三人称单数）',
+            'he go',
+          ),
+          (
+            GrammarErrorType.collocation,
+            '"pay attention on" → 应为 "pay attention to"',
+            'pay attention on',
+          ),
+          (
+            GrammarErrorType.spelling,
+            '"enviroment" → 正确拼写为 "environment"?',
+            'enviroment',
+          ),
+          (
+            GrammarErrorType.chinglish,
+            '"more and more people" → 建议 "an increasing number of people"（避免中式英语）',
+            'more and more people',
+          ),
+          (
+            GrammarErrorType.chinglish,
+            '"in the modern society" → 建议 "in modern society"（避免中式英语）',
+            'in the modern society',
+          ),
+          (
+            GrammarErrorType.tense,
+            '出现 "Yesterday"，提示可能需要过去时，但未检测到相应动词形式',
+            'Yesterday',
+          ),
+        ],
+      );
+    });
+
+    test('detectErrors respects allowlists, lookbehind, inflections, and tense verbs',
+        () {
+      const String cleanEssay =
+          'In conclusion, it is important to mention that he can go to education '
+          'and universities have modern environments. Though modest, people practise '
+          'yesterday and went home. Since 2020, they have worked hard for five years.';
+
+      expect(GrammarChecker.detectErrors(cleanEssay), isEmpty);
+
+      const String missingPerfect =
+          'Since 2020, people live in the city and study hard every single day here.';
+      final List<GrammarError> perfectErrs =
+          GrammarChecker.detectErrors(missingPerfect);
+      expect(perfectErrs, hasLength(1));
+      expect(perfectErrs.first.type, GrammarErrorType.tense);
+      expect(perfectErrs.first.context, 'Since 2020');
+    });
+  });
+
+  group('ExamGrader', () {
+    test('matches baseline_results.json scores with and without audio', () {
+      final ExamPaper paper = _buildFixturePaper();
+      const String writingDraft =
+          'Yesterday he go to university and pay attention on this problem. '
+          'Protect enviroment because more and more people live in the modern society.';
+      const String translationDraft =
+          'Teachers are highly respected in Chinese culture because they pass on knowledge '
+          'to young students today.';
+
+      final Map<QuestionNum, String> listeningAnswers = <QuestionNum, String>{
+        for (int i = 1; i <= 15; i++) QuestionNum(i): 'a',
+        for (int i = 16; i <= 25; i++) QuestionNum(i): 'C',
+      };
+      final Map<QuestionNum, String> readingAnswers = <QuestionNum, String>{
+        const QuestionNum(26): 'achieve',
+        for (int i = 27; i <= 32; i++) QuestionNum(i): 'A',
+        for (int i = 33; i <= 55; i++) QuestionNum(i): 'D',
+      };
+
+      final GradingResult withAudio = ExamGrader.grade(
+        paper: paper,
+        writingDraft: writingDraft,
+        translationDraft: translationDraft,
+        listeningAnswers: listeningAnswers,
+        readingAnswers: readingAnswers,
+        hasAudio: true,
+      );
+
+      expect(withAudio.writing15, 1);
+      expect(withAudio.translation15, 10);
+      expect(withAudio.w710, 7);
+      expect(withAudio.l710, 149);
+      expect(withAudio.r710, 58);
+      expect(withAudio.t710, 71);
+      expect(withAudio.rawSubtotal, 285);
+      expect(withAudio.total710, 285);
+      expect(withAudio.lCorrect, 15);
+      expect(withAudio.lTotal, 25);
+      expect(withAudio.rCorrect, 7);
+      expect(withAudio.rTotal, 30);
+      expect(withAudio.tErrors, isEmpty);
+      expect(withAudio.wErrors, hasLength(7));
+
+      final GradingResult noAudio = ExamGrader.grade(
+        paper: paper,
+        writingDraft: writingDraft,
+        translationDraft: translationDraft,
+        listeningAnswers: listeningAnswers,
+        readingAnswers: readingAnswers,
+        hasAudio: false,
+      );
+
+      expect(noAudio.rawSubtotal, 136);
+      expect(noAudio.total710, 209);
+      expect(noAudio.hasAudio, isFalse);
+    });
+
+    test('normalizes cloze words and letters and applies user key overrides', () {
+      final ExamPaper paper = _buildFixturePaper();
+
+      final GradingResult result = ExamGrader.grade(
+        paper: paper,
+        writingDraft: '',
+        translationDraft: '',
+        listeningAnswers: const <QuestionNum, String>{
+          QuestionNum(1): 'D',
+        },
+        readingAnswers: const <QuestionNum, String>{
+          QuestionNum(26): 'achieve',
+          QuestionNum(27): 'c',
+        },
+        hasAudio: true,
+        userListeningKeys: const <QuestionNum, String>{
+          QuestionNum(1): 'D',
+        },
+        userReadingKeys: const <QuestionNum, String>{
+          QuestionNum(27): 'C',
+        },
+      );
+
+      final QuestionGradeDetail l1 = result.lDetails
+          .firstWhere((QuestionGradeDetail d) => d.num == const QuestionNum(1));
+      expect(l1.isCorrect, isTrue);
+      expect(l1.correctAnswer, 'D');
+
+      final QuestionGradeDetail q26 = result.rDetails
+          .firstWhere((QuestionGradeDetail d) => d.num == const QuestionNum(26));
+      expect(q26.userAnswer, 'B');
+      expect(q26.isCorrect, isTrue);
+
+      final QuestionGradeDetail q27 = result.rDetails
+          .firstWhere((QuestionGradeDetail d) => d.num == const QuestionNum(27));
+      expect(q27.userAnswer, 'C');
+      expect(q27.isCorrect, isTrue);
+    });
+
+    test('handles papers with no keys by recording answers without grading', () {
+      final ExamPaper base = _buildFixturePaper();
+      final ExamPaper keylessPaper = ExamPaper(
+        summary: base.summary,
+        writingPrompt: base.writingPrompt,
+        listeningSections: base.listeningSections,
+        cloze: base.cloze,
+        match: base.match,
+        careful: base.careful,
+        translationZh: base.translationZh,
+        listeningKeys: const <QuestionNum, String>{},
+        readingKeys: const <QuestionNum, String>{},
+        references: base.references,
+      );
+
+      final GradingResult result = ExamGrader.grade(
+        paper: keylessPaper,
+        writingDraft: '',
+        translationDraft: '',
+        listeningAnswers: const <QuestionNum, String>{QuestionNum(1): 'B'},
+        readingAnswers: const <QuestionNum, String>{
+          QuestionNum(26): 'achieve',
+        },
+        hasAudio: true,
+      );
+
+      expect(result.hasKey, isFalse);
+      expect(result.hasListeningKey, isFalse);
+      expect(result.hasReadingKey, isFalse);
+      expect(result.lDetails.single.isCorrect, isNull);
+      expect(result.rDetails.single.isCorrect, isNull);
+      expect(result.rDetails.single.userAnswer, 'B');
+    });
+
+    test('trims and uppercases listening and reading answers in keyed and keyless modes',
+        () {
+      final ExamPaper base = _buildFixturePaper();
+      final GradingResult keyed = ExamGrader.grade(
+        paper: base,
+        writingDraft: '',
+        translationDraft: '',
+        listeningAnswers: const <QuestionNum, String>{
+          QuestionNum(1): ' a ',
+        },
+        readingAnswers: const <QuestionNum, String>{
+          QuestionNum(26): '  achieve  ',
+          QuestionNum(27): ' a ',
+        },
+        hasAudio: true,
+      );
+      expect(keyed.lDetails.first.userAnswer, 'A');
+      expect(keyed.lDetails.first.isCorrect, isTrue);
+      expect(
+        keyed.rDetails
+            .firstWhere((QuestionGradeDetail d) => d.num == const QuestionNum(26))
+            .isCorrect,
+        isTrue,
+      );
+      expect(
+        keyed.rDetails
+            .firstWhere((QuestionGradeDetail d) => d.num == const QuestionNum(27))
+            .isCorrect,
+        isTrue,
+      );
+
+      final ExamPaper keylessPaper = ExamPaper(
+        summary: base.summary,
+        writingPrompt: base.writingPrompt,
+        listeningSections: base.listeningSections,
+        cloze: base.cloze,
+        match: base.match,
+        careful: base.careful,
+        translationZh: base.translationZh,
+        listeningKeys: const <QuestionNum, String>{},
+        readingKeys: const <QuestionNum, String>{},
+        references: base.references,
+      );
+      final GradingResult keyless = ExamGrader.grade(
+        paper: keylessPaper,
+        writingDraft: '',
+        translationDraft: '',
+        listeningAnswers: const <QuestionNum, String>{
+          QuestionNum(1): '  c ',
+        },
+        readingAnswers: const <QuestionNum, String>{
+          QuestionNum(26): '  achieve ',
+          QuestionNum(36): ' b ',
+        },
+        hasAudio: true,
+      );
+      expect(keyless.lDetails.single.userAnswer, 'C');
+      expect(keyless.rDetails[0].userAnswer, 'B');
+      expect(keyless.rDetails[1].userAnswer, 'B');
+    });
+  });
+
+  group('MarkdownReportBuilder', () {
+    test('builds complete report with system instruction, cloze context, and grammar tables',
+        () {
+      final ExamPaper paper = _buildFixturePaper();
+      const String writingDraft =
+          'Yesterday he go to university and pay attention on this problem. '
+          'Protect enviroment because more and more people live in the modern society.\n```nested```';
+      const String translationDraft =
+          'Teachers are highly respected in Chinese culture because they pass on knowledge '
+          'to young students today.';
+
+      final Map<QuestionNum, String> listeningAnswers = <QuestionNum, String>{
+        for (int i = 1; i <= 15; i++) QuestionNum(i): 'A',
+      };
+      final Map<QuestionNum, String> readingAnswers = <QuestionNum, String>{
+        const QuestionNum(26): 'achieve',
+      };
+
+      final GradingResult result = ExamGrader.grade(
+        paper: paper,
+        writingDraft: writingDraft,
+        translationDraft: translationDraft,
+        listeningAnswers: listeningAnswers,
+        readingAnswers: readingAnswers,
+        hasAudio: true,
+      );
+
+      final ExamState state = ExamState(
+        paper: paper,
+        writingDraft: writingDraft,
+        translationDraft: translationDraft,
+        listeningAnswers: listeningAnswers,
+        readingAnswers: readingAnswers,
+        sectionElapsed: const <SectionKind, Millis>{
+          SectionKind.writing: Millis(125000),
+          SectionKind.listening: Millis(600000),
+          SectionKind.reading: Millis(1805000),
+          SectionKind.translation: Millis(900000),
+        },
+      );
+
+      final String md = MarkdownReportBuilder.build(
+        paper: paper,
+        state: state,
+        result: result,
+        reportDate: DateTime(2026, 11, 28),
+      );
+
+      expect(md, startsWith('# SYSTEM INSTRUCTION — 请先阅读'));
+      expect(md, contains('### 1. 总览分析'));
+      expect(md, contains('### 5. 提分预测'));
+      expect(md, contains('- 考试日期: 2026/11/28'));
+      expect(md, contains('- 试卷来源: 2026年6月四级真题第1套'));
+      expect(
+        md,
+        contains(
+          '- 各 Section 实际用时: 写作 2 分 5 秒 / 听力 10 分 0 秒 / 阅读 30 分 5 秒 / 翻译 15 分 0 秒',
+        ),
+      );
+      expect(md, contains('| 序号 | 类型 | 说明 |'));
+      expect(md, contains('| 1 | article | "to university"'));
+      expect(md, contains('**错误类型分布:**'));
+      expect(md, contains('- chinglish: 2 处'));
+      expect(
+        md,
+        contains('Q26. Students should ___ their goals with effort and 27 every challenge.'),
+      );
+      expect(md, contains('````\n$writingDraft\n````'));
+      expect(md, contains('CET-4 全真模拟考试平台 (v1.3.1)'));
+    });
+
+    test('renders no-audio and no-key branches accurately', () {
+      final ExamPaper base = _buildFixturePaper();
+      final ExamPaper keylessPaper = ExamPaper(
+        summary: base.summary,
+        writingPrompt: '',
+        listeningSections: base.listeningSections,
+        translationZh: '',
+        listeningKeys: const <QuestionNum, String>{},
+        readingKeys: const <QuestionNum, String>{},
+        references: base.references,
+      );
+
+      const String cleanDraft =
+          'Artificial intelligence helps students learn faster and better every day.';
+      final GradingResult result = ExamGrader.grade(
+        paper: keylessPaper,
+        writingDraft: cleanDraft,
+        translationDraft: cleanDraft,
+        listeningAnswers: const <QuestionNum, String>{},
+        readingAnswers: const <QuestionNum, String>{},
+        hasAudio: false,
+      );
+
+      final String md = MarkdownReportBuilder.build(
+        paper: keylessPaper,
+        state: ExamState(
+          paper: keylessPaper,
+          writingDraft: cleanDraft,
+          translationDraft: cleanDraft,
+        ),
+        result: result,
+        reportDate: DateTime(2026, 11, 28),
+      );
+
+      expect(md, contains('## 得分说明'));
+      expect(md, contains('听力部分已跳过（未上传音频文件）。'));
+      expect(md, contains('(未识别到写作题目)'));
+      expect(md, contains('(未识别到翻译原文)'));
+      expect(md, contains('未检测到明显语法错误。'));
+    });
+
+    test('renders delimited cloze blanks as ___ and prioritizes delimited context over bare numbers',
+        () {
+      final ExamPaper base = _buildFixturePaper();
+      final ExamPaper paper = ExamPaper(
+        summary: base.summary,
+        writingPrompt: base.writingPrompt,
+        listeningSections: base.listeningSections,
+        cloze: const ClozeSection(
+          passage:
+              'About 26 percent of adults read daily. Researchers [26] the trend closely. Next (27) follows 28.',
+          blankNums: <QuestionNum>[
+            QuestionNum(26),
+            QuestionNum(27),
+            QuestionNum(28),
+          ],
+          wordBank: <ClozeWordItem>[
+            ClozeWordItem(letter: 'A', word: 'abandon'),
+            ClozeWordItem(letter: 'B', word: 'achieve'),
+          ],
+          minNum: 26,
+          maxNum: 35,
+        ),
+        match: base.match,
+        careful: base.careful,
+        translationZh: base.translationZh,
+        listeningKeys: base.listeningKeys,
+        readingKeys: const <QuestionNum, String>{
+          QuestionNum(26): 'B',
+          QuestionNum(27): 'A',
+          QuestionNum(28): 'A',
+        },
+        references: base.references,
+      );
+      final GradingResult result = ExamGrader.grade(
+        paper: paper,
+        writingDraft: '',
+        translationDraft: '',
+        listeningAnswers: const <QuestionNum, String>{},
+        readingAnswers: const <QuestionNum, String>{
+          QuestionNum(26): 'B',
+          QuestionNum(27): 'A',
+          QuestionNum(28): 'A',
+        },
+        hasAudio: false,
+      );
+      final String md = MarkdownReportBuilder.build(
+        paper: paper,
+        state: ExamState(paper: paper),
+        result: result,
+        reportDate: DateTime(2026, 11, 28),
+      );
+
+      expect(md, contains('Q26. Researchers ___ the trend closely.'));
+      expect(md, isNot(contains('[___]')));
+      expect(md, contains('Q27. Next ___ follows 28.'));
+      expect(md, contains('Q28. Next (27) follows ___.'));
+    });
+  });
+}
