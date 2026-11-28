@@ -1,0 +1,7 @@
+.dart_tool/
+**/.dart_tool/
+**/build/
+**/__pycache__/
+*.pyc
+.flutter-plugins
+.flutter-plugins-dependencies
