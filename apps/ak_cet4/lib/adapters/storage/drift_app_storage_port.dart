@@ -1,0 +1,591 @@
+import 'dart:convert';
+
+import 'package:cet4_core/cet4_core.dart';
+import 'package:drift/drift.dart';
+
+import 'app_database.dart';
+
+final class AudioCacheEntry {
+  const AudioCacheEntry({
+    required this.cacheKey,
+    required this.bvid,
+    required this.page,
+    required this.localPath,
+    required this.byteLength,
+    required this.tierUsed,
+    required this.updatedAt,
+  });
+
+  final String cacheKey;
+  final String bvid;
+  final int page;
+  final String localPath;
+  final int byteLength;
+  final String tierUsed;
+  final DateTime updatedAt;
+}
+
+final class DriftAppStoragePort implements AppStoragePort {
+  DriftAppStoragePort(this.database);
+
+  static const int _preferencesRowId = 1;
+
+  final AppDatabase database;
+
+  @override
+  Future<ActiveSessionSnapshot?> loadActiveSession(PaperId paperId) async {
+    final ActiveSession? row = await (database.select(database.activeSessions)
+          ..where(
+            ($ActiveSessionsTable t) => t.paperId.equals(paperId.value),
+          ))
+        .getSingleOrNull();
+    if (row == null) {
+      return null;
+    }
+    return ActiveSessionSnapshot(
+      paperId: PaperId(row.paperId),
+      mode: _decodeSessionMode(row.modeJson),
+      currentSection: SectionKind.values.byName(row.currentSection),
+      activeQuestion:
+          row.activeQuestion == null ? null : QuestionNum(row.activeQuestion!),
+      activeReadingSubType: ReadingSubType.values.byName(
+        row.activeReadingSubType,
+      ),
+      activeCarefulPassage: row.activeCarefulPassage,
+      sectionOrder: _decodeSectionOrder(row.sectionOrderJson),
+      sectionElapsed: _decodeSectionElapsed(row.sectionElapsedJson),
+      sectionSubmitted: _decodeSectionSubmitted(row.sectionSubmittedJson),
+      writingDraft: row.writingDraft,
+      translationDraft: row.translationDraft,
+      listeningAnswers: _decodeQuestionAnswers(row.listeningAnswersJson),
+      readingAnswers: _decodeQuestionAnswers(row.readingAnswersJson),
+      eliminations: _decodeEliminations(row.eliminationsJson),
+      flaggedQuestions: _decodeQuestionSet(row.flaggedQuestionsJson),
+      revealedQuestions: _decodeQuestionSet(row.revealedQuestionsJson),
+      savedAt: DateTime.fromMicrosecondsSinceEpoch(row.savedAt),
+    );
+  }
+
+  @override
+  Future<void> saveActiveSession(ActiveSessionSnapshot snapshot) async {
+    await database.into(database.activeSessions).insertOnConflictUpdate(
+      ActiveSessionsCompanion.insert(
+        paperId: snapshot.paperId.value,
+        modeJson: _encodeSessionMode(snapshot.mode),
+        currentSection: snapshot.currentSection.name,
+        activeQuestion: Value<int?>(snapshot.activeQuestion?.value),
+        activeReadingSubType: snapshot.activeReadingSubType.name,
+        activeCarefulPassage: snapshot.activeCarefulPassage,
+        sectionOrderJson: _encodeSectionOrder(snapshot.sectionOrder),
+        sectionElapsedJson: _encodeSectionElapsed(snapshot.sectionElapsed),
+        sectionSubmittedJson: _encodeSectionSubmitted(
+          snapshot.sectionSubmitted,
+        ),
+        writingDraft: snapshot.writingDraft,
+        translationDraft: snapshot.translationDraft,
+        listeningAnswersJson: _encodeQuestionAnswers(snapshot.listeningAnswers),
+        readingAnswersJson: _encodeQuestionAnswers(snapshot.readingAnswers),
+        eliminationsJson: _encodeEliminations(snapshot.eliminations),
+        flaggedQuestionsJson: _encodeQuestionSet(snapshot.flaggedQuestions),
+        revealedQuestionsJson: _encodeQuestionSet(snapshot.revealedQuestions),
+        savedAt: snapshot.savedAt.microsecondsSinceEpoch,
+      ),
+    );
+  }
+
+  @override
+  Future<void> clearActiveSession(PaperId paperId) async {
+    await (database.delete(database.activeSessions)
+          ..where(
+            ($ActiveSessionsTable t) => t.paperId.equals(paperId.value),
+          ))
+        .go();
+  }
+
+  @override
+  Future<List<AttemptRecord>> listAttempts({PaperId? paperId}) async {
+    final SimpleSelectStatement<$AttemptsTable, Attempt> query =
+        database.select(database.attempts);
+    if (paperId != null) {
+      query.where(($AttemptsTable t) => t.paperId.equals(paperId.value));
+    }
+    query.orderBy(<OrderClauseGenerator<$AttemptsTable>>[
+      ($AttemptsTable t) => OrderingTerm.desc(t.submittedAt),
+    ]);
+    final List<Attempt> rows = await query.get();
+    return List<AttemptRecord>.unmodifiable(<AttemptRecord>[
+      for (final Attempt row in rows)
+        AttemptRecord(
+          id: row.id,
+          paperId: PaperId(row.paperId),
+          paperTitle: row.paperTitle,
+          submittedAt: DateTime.fromMicrosecondsSinceEpoch(row.submittedAt),
+          mode: _decodeSessionMode(row.modeJson),
+          result: _decodeGradingResult(row.resultJson),
+          totalElapsed: Millis(row.totalElapsedMs),
+          writingDraft: row.writingDraft,
+          translationDraft: row.translationDraft,
+          listeningAnswers: _decodeQuestionAnswers(row.listeningAnswersJson),
+          readingAnswers: _decodeQuestionAnswers(row.readingAnswersJson),
+        ),
+    ]);
+  }
+
+  @override
+  Future<void> saveAttempt(AttemptRecord attempt) async {
+    await database.into(database.attempts).insertOnConflictUpdate(
+      AttemptsCompanion.insert(
+        id: attempt.id,
+        paperId: attempt.paperId.value,
+        paperTitle: attempt.paperTitle,
+        submittedAt: attempt.submittedAt.microsecondsSinceEpoch,
+        modeJson: _encodeSessionMode(attempt.mode),
+        resultJson: _encodeGradingResult(attempt.result),
+        totalElapsedMs: attempt.totalElapsed.value,
+        writingDraft: attempt.writingDraft,
+        translationDraft: attempt.translationDraft,
+        listeningAnswersJson: _encodeQuestionAnswers(attempt.listeningAnswers),
+        readingAnswersJson: _encodeQuestionAnswers(attempt.readingAnswers),
+      ),
+    );
+  }
+
+  @override
+  Future<List<MistakeEntry>> listMistakes({PaperId? paperId}) async {
+    final SimpleSelectStatement<$MistakesTable, Mistake> query =
+        database.select(database.mistakes);
+    if (paperId != null) {
+      query.where(($MistakesTable t) => t.paperId.equals(paperId.value));
+    }
+    query.orderBy(<OrderClauseGenerator<$MistakesTable>>[
+      ($MistakesTable t) => OrderingTerm.desc(t.recordedAt),
+    ]);
+    final List<Mistake> rows = await query.get();
+    return List<MistakeEntry>.unmodifiable(<MistakeEntry>[
+      for (final Mistake row in rows)
+        MistakeEntry(
+          id: row.id,
+          paperId: PaperId(row.paperId),
+          section: SectionKind.values.byName(row.section),
+          questionNum: QuestionNum(row.questionNum),
+          userAnswer: row.userAnswer ?? '',
+          correctAnswer: row.correctAnswer,
+          recordedAt: DateTime.fromMicrosecondsSinceEpoch(row.recordedAt),
+          wrongCount: row.wrongCount,
+          mastered: row.mastered,
+        ),
+    ]);
+  }
+
+  @override
+  Future<void> upsertMistake(MistakeEntry entry) async {
+    await database.into(database.mistakes).insertOnConflictUpdate(
+      MistakesCompanion.insert(
+        id: entry.id,
+        paperId: entry.paperId.value,
+        section: entry.section.name,
+        questionNum: entry.questionNum.value,
+        userAnswer: Value<String?>(entry.userAnswer),
+        correctAnswer: entry.correctAnswer,
+        recordedAt: entry.recordedAt.microsecondsSinceEpoch,
+        wrongCount: entry.wrongCount,
+        mastered: entry.mastered,
+      ),
+    );
+  }
+
+  @override
+  Future<void> setMistakeMastered(String mistakeId, bool mastered) async {
+    await (database.update(database.mistakes)
+          ..where(($MistakesTable t) => t.id.equals(mistakeId)))
+        .write(MistakesCompanion(mastered: Value<bool>(mastered)));
+  }
+
+  @override
+  Future<UserPreferences> loadPreferences() async {
+    final Preference? row = await (database.select(database.preferences)
+          ..where(($PreferencesTable t) => t.id.equals(_preferencesRowId)))
+        .getSingleOrNull();
+    if (row == null) {
+      return const UserPreferences();
+    }
+    return UserPreferences(
+      darkMode: row.darkMode,
+      fontScale: row.fontScale,
+      defaultPlaybackSpeed: row.defaultPlaybackSpeed,
+      showTimerInPractice: row.showTimerInPractice,
+      instantRevealInPractice: row.instantRevealInPractice,
+    );
+  }
+
+  @override
+  Future<void> savePreferences(UserPreferences prefs) async {
+    await database.into(database.preferences).insertOnConflictUpdate(
+      PreferencesCompanion.insert(
+        id: const Value<int>(_preferencesRowId),
+        darkMode: prefs.darkMode,
+        fontScale: prefs.fontScale,
+        defaultPlaybackSpeed: prefs.defaultPlaybackSpeed,
+        showTimerInPractice: prefs.showTimerInPractice,
+        instantRevealInPractice: prefs.instantRevealInPractice,
+      ),
+    );
+  }
+
+  @override
+  Future<Map<QuestionNum, String>> loadUserKeys(PaperId paperId) async {
+    final List<UserKey> rows = await (database.select(database.userKeys)
+          ..where(($UserKeysTable t) => t.paperId.equals(paperId.value)))
+        .get();
+    if (rows.isEmpty) {
+      return const <QuestionNum, String>{};
+    }
+    final Map<QuestionNum, String> result = <QuestionNum, String>{
+      for (final UserKey row in rows)
+        QuestionNum(row.questionNum): row.answerKey,
+    };
+    return Map<QuestionNum, String>.unmodifiable(result);
+  }
+
+  @override
+  Future<void> saveUserKeys(
+    PaperId paperId,
+    Map<QuestionNum, String> keys,
+  ) async {
+    await database.transaction(() async {
+      await (database.delete(database.userKeys)
+            ..where(($UserKeysTable t) => t.paperId.equals(paperId.value)))
+          .go();
+      if (keys.isEmpty) {
+        return;
+      }
+      await database.batch((Batch batch) {
+        batch.insertAll(
+          database.userKeys,
+          <UserKeysCompanion>[
+            for (final MapEntry<QuestionNum, String> entry in keys.entries)
+              UserKeysCompanion.insert(
+                paperId: paperId.value,
+                questionNum: entry.key.value,
+                answerKey: entry.value,
+              ),
+          ],
+        );
+      });
+    });
+  }
+
+  Future<AudioCacheEntry?> loadAudioCache(String bvid, int page) async {
+    final String key = _audioCacheKey(bvid, page);
+    final AudioCacheData? row = await (database.select(database.audioCache)
+          ..where(($AudioCacheTable t) => t.cacheKey.equals(key)))
+        .getSingleOrNull();
+    if (row == null) {
+      return null;
+    }
+    return AudioCacheEntry(
+      cacheKey: row.cacheKey,
+      bvid: row.bvid,
+      page: row.page,
+      localPath: row.localPath,
+      byteLength: row.byteLength,
+      tierUsed: row.tierUsed,
+      updatedAt: DateTime.fromMicrosecondsSinceEpoch(row.updatedAt),
+    );
+  }
+
+  Future<AudioCacheEntry> saveAudioCache({
+    required String bvid,
+    required int page,
+    required String localPath,
+    required int byteLength,
+    required String tierUsed,
+  }) async {
+    final String key = _audioCacheKey(bvid, page);
+    final DateTime now = DateTime.now();
+    await database.into(database.audioCache).insertOnConflictUpdate(
+      AudioCacheCompanion.insert(
+        cacheKey: key,
+        bvid: bvid,
+        page: page,
+        localPath: localPath,
+        byteLength: byteLength,
+        tierUsed: tierUsed,
+        updatedAt: now.microsecondsSinceEpoch,
+      ),
+    );
+    return AudioCacheEntry(
+      cacheKey: key,
+      bvid: bvid,
+      page: page,
+      localPath: localPath,
+      byteLength: byteLength,
+      tierUsed: tierUsed,
+      updatedAt: now,
+    );
+  }
+
+  static String _audioCacheKey(String bvid, int page) => '${bvid}_p$page';
+}
+
+Map<String, Object?> _decodeJsonMap(String raw) {
+  final Object? decoded = jsonDecode(raw);
+  if (decoded is! Map<String, Object?>) {
+    throw FormatException('Expected JSON object, got ${decoded.runtimeType}.');
+  }
+  return decoded;
+}
+
+List<Object?> _decodeJsonList(String raw) {
+  final Object? decoded = jsonDecode(raw);
+  if (decoded is! List<Object?>) {
+    throw FormatException('Expected JSON array, got ${decoded.runtimeType}.');
+  }
+  return decoded;
+}
+
+Set<T> _decodeEnumSet<T extends Enum>(Object? rawList, List<T> values) {
+  if (rawList is! List<Object?>) {
+    return <T>{};
+  }
+  return <T>{
+    for (final Object? item in rawList)
+      if (item is String) values.byName(item),
+  };
+}
+
+String _encodeSessionMode(SessionMode mode) {
+  switch (mode) {
+    case StrictMockMode():
+      return jsonEncode(<String, Object?>{'kind': 'strictMock'});
+    case PracticeMode():
+      return jsonEncode(<String, Object?>{
+        'kind': 'practice',
+        'sections': <String>[
+          for (final SectionKind s in mode.sections) s.name,
+        ],
+        'readingSubTypes': <String>[
+          for (final ReadingSubType r in mode.readingSubTypes) r.name,
+        ],
+        'countUpTimer': mode.countUpTimer,
+        'instantReveal': mode.instantReveal,
+      });
+  }
+}
+
+SessionMode _decodeSessionMode(String raw) {
+  final Map<String, Object?> map = _decodeJsonMap(raw);
+  final String? kind = map['kind'] as String?;
+  if (kind == 'practice') {
+    return PracticeMode(
+      sections: _decodeEnumSet(map['sections'], SectionKind.values),
+      readingSubTypes: _decodeEnumSet(
+        map['readingSubTypes'],
+        ReadingSubType.values,
+      ),
+      countUpTimer: (map['countUpTimer'] as bool?) ?? true,
+      instantReveal: (map['instantReveal'] as bool?) ?? false,
+    );
+  }
+  return const StrictMockMode();
+}
+
+String _encodeSectionOrder(List<SectionKind> order) {
+  return jsonEncode(<String>[
+    for (final SectionKind s in order) s.name,
+  ]);
+}
+
+List<SectionKind> _decodeSectionOrder(String raw) {
+  final List<Object?> list = _decodeJsonList(raw);
+  return List<SectionKind>.unmodifiable(<SectionKind>[
+    for (final Object? item in list) SectionKind.values.byName(item as String),
+  ]);
+}
+
+String _encodeSectionElapsed(Map<SectionKind, Millis> elapsed) {
+  return jsonEncode(<String, int>{
+    for (final MapEntry<SectionKind, Millis> entry in elapsed.entries)
+      entry.key.name: entry.value.value,
+  });
+}
+
+Map<SectionKind, Millis> _decodeSectionElapsed(String raw) {
+  final Map<String, Object?> map = _decodeJsonMap(raw);
+  return Map<SectionKind, Millis>.unmodifiable(<SectionKind, Millis>{
+    for (final MapEntry<String, Object?> entry in map.entries)
+      SectionKind.values.byName(entry.key): Millis(entry.value as int),
+  });
+}
+
+String _encodeSectionSubmitted(Map<SectionKind, bool> submitted) {
+  return jsonEncode(<String, bool>{
+    for (final MapEntry<SectionKind, bool> entry in submitted.entries)
+      entry.key.name: entry.value,
+  });
+}
+
+Map<SectionKind, bool> _decodeSectionSubmitted(String raw) {
+  final Map<String, Object?> map = _decodeJsonMap(raw);
+  return Map<SectionKind, bool>.unmodifiable(<SectionKind, bool>{
+    for (final MapEntry<String, Object?> entry in map.entries)
+      SectionKind.values.byName(entry.key): entry.value as bool,
+  });
+}
+
+String _encodeQuestionAnswers(Map<QuestionNum, String> answers) {
+  return jsonEncode(<String, String>{
+    for (final MapEntry<QuestionNum, String> entry in answers.entries)
+      entry.key.value.toString(): entry.value,
+  });
+}
+
+Map<QuestionNum, String> _decodeQuestionAnswers(String raw) {
+  final Map<String, Object?> map = _decodeJsonMap(raw);
+  return Map<QuestionNum, String>.unmodifiable(<QuestionNum, String>{
+    for (final MapEntry<String, Object?> entry in map.entries)
+      QuestionNum(int.parse(entry.key)): entry.value as String,
+  });
+}
+
+String _encodeEliminations(Map<QuestionNum, Set<String>> eliminations) {
+  return jsonEncode(<String, List<String>>{
+    for (final MapEntry<QuestionNum, Set<String>> entry in eliminations.entries)
+      entry.key.value.toString(): entry.value.toList(growable: false),
+  });
+}
+
+Map<QuestionNum, Set<String>> _decodeEliminations(String raw) {
+  final Map<String, Object?> map = _decodeJsonMap(raw);
+  return Map<QuestionNum, Set<String>>.unmodifiable(
+    <QuestionNum, Set<String>>{
+      for (final MapEntry<String, Object?> entry in map.entries)
+        QuestionNum(int.parse(entry.key)): Set<String>.unmodifiable(<String>{
+          for (final Object? option in entry.value as List<Object?>)
+            option as String,
+        }),
+    },
+  );
+}
+
+String _encodeQuestionSet(Set<QuestionNum> questions) {
+  return jsonEncode(<int>[
+    for (final QuestionNum q in questions) q.value,
+  ]);
+}
+
+Set<QuestionNum> _decodeQuestionSet(String raw) {
+  final List<Object?> list = _decodeJsonList(raw);
+  return Set<QuestionNum>.unmodifiable(<QuestionNum>{
+    for (final Object? item in list) QuestionNum(item as int),
+  });
+}
+
+Map<String, Object?> _grammarErrorToMap(GrammarError error) {
+  return <String, Object?>{
+    'type': error.type.name,
+    'message': error.message,
+    'context': error.context,
+  };
+}
+
+List<GrammarError> _decodeGrammarErrors(Object? rawList) {
+  if (rawList is! List<Object?>) {
+    return const <GrammarError>[];
+  }
+  return List<GrammarError>.unmodifiable(<GrammarError>[
+    for (final Object? item in rawList)
+      if (item is Map<String, Object?>)
+        GrammarError(
+          type: GrammarErrorType.values.byName(item['type'] as String),
+          message: item['message'] as String,
+          context: (item['context'] as String?) ?? '',
+        ),
+  ]);
+}
+
+Map<String, Object?> _questionDetailToMap(QuestionGradeDetail detail) {
+  return <String, Object?>{
+    'num': detail.num.value,
+    'userAnswer': detail.userAnswer,
+    'correctAnswer': detail.correctAnswer,
+    'isCorrect': detail.isCorrect,
+  };
+}
+
+List<QuestionGradeDetail> _decodeQuestionDetails(Object? rawList) {
+  if (rawList is! List<Object?>) {
+    return const <QuestionGradeDetail>[];
+  }
+  return List<QuestionGradeDetail>.unmodifiable(<QuestionGradeDetail>[
+    for (final Object? item in rawList)
+      if (item is Map<String, Object?>)
+        QuestionGradeDetail(
+          num: QuestionNum(item['num'] as int),
+          userAnswer: item['userAnswer'] as String,
+          correctAnswer: item['correctAnswer'] as String,
+          isCorrect: item['isCorrect'] as bool?,
+        ),
+  ]);
+}
+
+String _encodeGradingResult(GradingResult result) {
+  return jsonEncode(<String, Object?>{
+    'total710': result.total710,
+    'rawSubtotal': result.rawSubtotal,
+    'w710': result.w710,
+    'l710': result.l710,
+    'r710': result.r710,
+    't710': result.t710,
+    'writing15': result.writing15,
+    'translation15': result.translation15,
+    'wErrors': <Map<String, Object?>>[
+      for (final GrammarError e in result.wErrors) _grammarErrorToMap(e),
+    ],
+    'tErrors': <Map<String, Object?>>[
+      for (final GrammarError e in result.tErrors) _grammarErrorToMap(e),
+    ],
+    'lDetails': <Map<String, Object?>>[
+      for (final QuestionGradeDetail d in result.lDetails)
+        _questionDetailToMap(d),
+    ],
+    'rDetails': <Map<String, Object?>>[
+      for (final QuestionGradeDetail d in result.rDetails)
+        _questionDetailToMap(d),
+    ],
+    'lCorrect': result.lCorrect,
+    'lTotal': result.lTotal,
+    'rCorrect': result.rCorrect,
+    'rTotal': result.rTotal,
+    'hasKey': result.hasKey,
+    'hasListeningKey': result.hasListeningKey,
+    'hasReadingKey': result.hasReadingKey,
+    'hasAudio': result.hasAudio,
+  });
+}
+
+GradingResult _decodeGradingResult(String raw) {
+  final Map<String, Object?> map = _decodeJsonMap(raw);
+  return GradingResult(
+    total710: map['total710'] as int,
+    rawSubtotal: map['rawSubtotal'] as int,
+    w710: map['w710'] as int,
+    l710: map['l710'] as int,
+    r710: map['r710'] as int,
+    t710: map['t710'] as int,
+    writing15: map['writing15'] as int,
+    translation15: map['translation15'] as int,
+    wErrors: _decodeGrammarErrors(map['wErrors']),
+    tErrors: _decodeGrammarErrors(map['tErrors']),
+    lDetails: _decodeQuestionDetails(map['lDetails']),
+    rDetails: _decodeQuestionDetails(map['rDetails']),
+    lCorrect: map['lCorrect'] as int,
+    lTotal: map['lTotal'] as int,
+    rCorrect: map['rCorrect'] as int,
+    rTotal: map['rTotal'] as int,
+    hasKey: map['hasKey'] as bool,
+    hasListeningKey: map['hasListeningKey'] as bool,
+    hasReadingKey: map['hasReadingKey'] as bool,
+    hasAudio: map['hasAudio'] as bool,
+  );
+}
