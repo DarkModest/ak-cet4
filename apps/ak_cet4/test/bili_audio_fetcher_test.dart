@@ -1,0 +1,657 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:ak_cet4/adapters/audio/bili_audio_fetcher.dart';
+import 'package:cet4_core/cet4_core.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const String _imgKey = '7cd084941338484aae1ad9425b84077c';
+const String _subKey = '4932caff0ff746eab6f01bf08b70ac45';
+const List<int> _defaultAudioBytes = <int>[65, 66, 67, 68, 69, 70];
+
+void main() {
+  group('BiliAudioFetcher', () {
+    late Directory tempRoot;
+    late _FakeBili backend;
+    late Dio dio;
+    late BiliAudioFetcher fetcher;
+
+    setUp(() async {
+      tempRoot = await Directory.systemTemp.createTemp('bili_test_');
+      backend = _FakeBili();
+      dio = Dio();
+      dio.httpClientAdapter = backend;
+
+      Future<Directory> cacheDirectoryProvider() async {
+        return tempRoot;
+      }
+
+      fetcher = BiliAudioFetcher(
+        dio: dio,
+        cacheDirectoryProvider: cacheDirectoryProvider,
+      );
+    });
+
+    tearDown(() async {
+      dio.close(force: true);
+      if (await tempRoot.exists()) {
+        await tempRoot.delete(recursive: true);
+      }
+    });
+
+    test('signWbiParams matches standard WBI MD5 over sorted filtered params',
+        () {
+      final Map<String, String> params = <String, String>{
+        'bvid': 'BV1xx411c7mD',
+        'cid': '123456',
+        'fnval': '16',
+        'fnver': '0',
+        'fourk': '1',
+      };
+
+      final String signed = BiliAudioFetcher.signWbiParams(
+        params,
+        _imgKey,
+        _subKey,
+        wtsOverride: 1700000000,
+      );
+
+      expect(
+        signed,
+        'bvid=BV1xx411c7mD&cid=123456&fnval=16&fnver=0&fourk=1'
+        '&wts=1700000000&w_rid=c95d6f580f479dcad1060be3d09a4146',
+      );
+
+      final String again = BiliAudioFetcher.signWbiParams(
+        params,
+        _imgKey,
+        _subKey,
+        wtsOverride: 1700000000,
+      );
+      expect(again, signed);
+
+      final String filtered = BiliAudioFetcher.signWbiParams(
+        <String, String>{
+          'bvid': "BV1ab!c(d)e*f'g",
+          'cid': '9',
+          'fnval': '16',
+        },
+        _imgKey,
+        _subKey,
+        wtsOverride: 1712345678,
+      );
+      expect(
+        filtered,
+        'bvid=BV1abcdefg&cid=9&fnval=16&wts=1712345678'
+        '&w_rid=d81ee515a493a254432a6f64a6fc3709',
+      );
+    });
+
+    test('cachedAudioPath returns null for absent and zero-byte files',
+        () async {
+      expect(await fetcher.cachedAudioPath('BV1cache0001', 1), isNull);
+
+      final Directory cacheDir = _cacheDirectory(tempRoot);
+      await cacheDir.create(recursive: true);
+      final File emptyFile = File(_cacheFilePath(tempRoot, 'BV1cache0001', 1));
+      await emptyFile.writeAsBytes(<int>[]);
+
+      expect(await fetcher.cachedAudioPath('BV1cache0001', 1), isNull);
+    });
+
+    test('cache hit emits AudioFetchCompleted without any HTTP request',
+        () async {
+      final Directory cacheDir = _cacheDirectory(tempRoot);
+      await cacheDir.create(recursive: true);
+      final File cachedFile = File(_cacheFilePath(tempRoot, 'BV1cache0002', 3));
+      await cachedFile.writeAsBytes(utf8.encode('cached-audio'));
+
+      final String? cachedPath =
+          await fetcher.cachedAudioPath('BV1cache0002', 3);
+      expect(cachedPath, isNotNull);
+
+      final List<AudioFetchEvent> events =
+          await fetcher.fetchAudio('BV1cache0002', 3).toList();
+
+      expect(events, hasLength(1));
+      final AudioFetchCompleted completed =
+          events.single as AudioFetchCompleted;
+      expect(completed.localPath, cachedPath);
+      expect(backend.requests, isEmpty);
+    });
+
+    test('tier 1 picks lowest-bandwidth dash audio and forwards SESSDATA',
+        () async {
+      final String bvid = 'BV1tier10001';
+      backend.wbiPlayurlPayload = _playinfoPayload(
+        <Map<String, dynamic>>[
+          <String, dynamic>{
+            'id': 30280,
+            'bandwidth': 96000,
+            'baseUrl': 'https://cdn.example.com/audio/mid.m4a',
+          },
+          <String, dynamic>{
+            'id': 30216,
+            'bandwidth': 32000,
+            'baseUrl': 'https://cdn.example.com/audio/low.m4a',
+          },
+          <String, dynamic>{
+            'id': 30232,
+            'bandwidth': 128000,
+            'baseUrl': 'https://cdn.example.com/audio/high.m4a',
+          },
+        ],
+      );
+
+      final List<AudioFetchEvent> events = await fetcher
+          .fetchAudio(bvid, 1, sessData: 'sess-token-123')
+          .toList();
+
+      final List<AudioFetchCompleted> completed =
+          events.whereType<AudioFetchCompleted>().toList();
+      expect(completed, hasLength(1));
+      expect(backend.audioRequests, hasLength(1));
+
+      final RequestOptions audioRequest = backend.audioRequests.single;
+      expect(audioRequest.uri.path, '/audio/low.m4a');
+      expect(
+        _headerValue(audioRequest, HttpHeaders.refererHeader),
+        'https://www.bilibili.com/video/$bvid?p=1',
+      );
+      final String cookie =
+          _headerValue(audioRequest, HttpHeaders.cookieHeader);
+      expect(cookie, contains('buvid3=mock-buvid3'));
+      expect(cookie, contains('SESSDATA=sess-token-123'));
+
+      final RequestOptions wbiRequest = backend.requests.singleWhere(
+        (RequestOptions request) =>
+            request.uri.path == '/x/player/wbi/playurl',
+      );
+      expect(
+        wbiRequest.uri.queryParameters['w_rid'],
+        matches(RegExp(r'^[0-9a-f]{32}$')),
+      );
+      expect(wbiRequest.uri.queryParameters['bvid'], bvid);
+
+      expect(
+        backend.requests.any(
+          (RequestOptions request) => request.uri.path == '/x/player/playurl',
+        ),
+        isFalse,
+      );
+
+      final File audioFile = File(completed.single.localPath);
+      expect(await audioFile.exists(), isTrue);
+      expect(await audioFile.readAsBytes(), _defaultAudioBytes);
+    });
+
+    test('falls back to desktop HTML playinfo when tier 1 yields no audio',
+        () async {
+      final String bvid = 'BV1tier20001';
+      backend.wbiPlayurlPayload = <String, dynamic>{
+        'code': -404,
+        'message': 'not found',
+      };
+      backend.legacyPlayurlPayload = _emptyPlayurlPayload();
+      final String desktopJson = jsonEncode(
+        _playinfoPayload(
+          <Map<String, dynamic>>[
+            <String, dynamic>{
+              'bandwidth': 64000,
+              'baseUrl': 'https://cdn.example.com/audio/desktop.m4a',
+            },
+          ],
+        ),
+      );
+      backend.desktopHtml =
+          '<html><script>window.__playinfo__ = $desktopJson</script></html>';
+
+      final List<AudioFetchEvent> events =
+          await fetcher.fetchAudio(bvid, 1).toList();
+
+      expect(events.whereType<AudioFetchCompleted>(), hasLength(1));
+      expect(
+        backend.requests.any(
+          (RequestOptions request) => request.uri.path == '/x/player/playurl',
+        ),
+        isTrue,
+      );
+      expect(
+        backend.requests.any(
+          (RequestOptions request) =>
+              request.uri.host == 'www.bilibili.com' &&
+              request.uri.path == '/video/$bvid',
+        ),
+        isTrue,
+      );
+      expect(backend.audioRequests.single.uri.path, '/audio/desktop.m4a');
+      expect(
+        backend.requests.any(
+          (RequestOptions request) => request.uri.host == 'm.bilibili.com',
+        ),
+        isFalse,
+      );
+    });
+
+    test('falls back to mobile HTML when tier 1 and tier 2 fail', () async {
+      final String bvid = 'BV1tier30001';
+      backend.wbiPlayurlPayload = <String, dynamic>{
+        'code': -404,
+        'message': 'not found',
+      };
+      backend.legacyPlayurlPayload = _emptyPlayurlPayload();
+      backend.desktopHtml = '<html><body>no playinfo here</body></html>';
+      backend.mobileHtml =
+          '<html><body><video src="https://cdn.example.com/audio/mobile.m4a">'
+          '</video></body></html>';
+
+      final List<AudioFetchEvent> events = await fetcher
+          .fetchAudio(bvid, 2, sessData: 'mobile-session')
+          .toList();
+
+      expect(events.whereType<AudioFetchCompleted>(), hasLength(1));
+      expect(
+        backend.requests.any(
+          (RequestOptions request) =>
+              request.uri.host == 'm.bilibili.com' &&
+              request.uri.path == '/video/$bvid',
+        ),
+        isTrue,
+      );
+
+      final RequestOptions audioRequest = backend.audioRequests.single;
+      expect(audioRequest.uri.path, '/audio/mobile.m4a');
+      expect(
+        _headerValue(audioRequest, HttpHeaders.refererHeader),
+        'https://m.bilibili.com/video/$bvid?p=2',
+      );
+      expect(
+        _headerValue(audioRequest, HttpHeaders.userAgentHeader),
+        contains('iPhone'),
+      );
+      expect(
+        _headerValue(audioRequest, HttpHeaders.cookieHeader),
+        contains('SESSDATA=mobile-session'),
+      );
+    });
+
+    test('resumes a seeded .part file with HTTP 206 Range and promotes it',
+        () async {
+      final String bvid = 'BV1range0001';
+      backend.wbiPlayurlPayload = _playinfoPayload(
+        <Map<String, dynamic>>[
+          <String, dynamic>{
+            'bandwidth': 32000,
+            'baseUrl': 'https://cdn.example.com/audio/range.m4a',
+          },
+        ],
+      );
+
+      final Directory cacheDir = _cacheDirectory(tempRoot);
+      await cacheDir.create(recursive: true);
+      final String finalPath = _cacheFilePath(tempRoot, bvid, 1);
+      final File partFile = File('$finalPath.part');
+      await partFile.writeAsBytes(<int>[1, 2, 3, 4, 5]);
+
+      backend.audioAttempts.add(
+        const _AudioAttempt(
+          statusCode: 206,
+          body: <int>[6, 7, 8, 9, 10],
+          totalBytes: 10,
+        ),
+      );
+
+      final List<AudioFetchEvent> events =
+          await fetcher.fetchAudio(bvid, 1).toList();
+
+      expect(backend.audioRequests, hasLength(1));
+      expect(
+        _headerValue(
+          backend.audioRequests.single,
+          HttpHeaders.rangeHeader,
+        ),
+        'bytes=5-',
+      );
+      expect(await partFile.exists(), isFalse);
+
+      final List<AudioFetchProgress> progress =
+          events.whereType<AudioFetchProgress>().toList();
+      expect(progress.last.receivedBytes, 10);
+      expect(progress.last.totalBytes, 10);
+      expect(progress.last.fraction, 1.0);
+
+      final AudioFetchCompleted completed =
+          events.whereType<AudioFetchCompleted>().single;
+      final File finalFile = File(completed.localPath);
+      expect(await finalFile.exists(), isTrue);
+      expect(
+        await finalFile.readAsBytes(),
+        <int>[1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+      );
+    });
+
+    test('HTTP 416 clears a stale .part and retries from byte zero', () async {
+      final String bvid = 'BV1range0002';
+      backend.wbiPlayurlPayload = _playinfoPayload(
+        <Map<String, dynamic>>[
+          <String, dynamic>{
+            'bandwidth': 32000,
+            'baseUrl': 'https://cdn.example.com/audio/stale.m4a',
+          },
+        ],
+      );
+
+      final Directory cacheDir = _cacheDirectory(tempRoot);
+      await cacheDir.create(recursive: true);
+      final String finalPath = _cacheFilePath(tempRoot, bvid, 1);
+      final File partFile = File('$finalPath.part');
+      await partFile.writeAsBytes(<int>[1, 2, 3, 4, 5]);
+
+      backend.audioAttempts.add(
+        const _AudioAttempt(statusCode: 416, body: <int>[]),
+      );
+      backend.audioAttempts.add(
+        const _AudioAttempt(
+          statusCode: 200,
+          body: <int>[11, 12, 13, 14, 15, 16],
+        ),
+      );
+
+      final List<AudioFetchEvent> events =
+          await fetcher.fetchAudio(bvid, 1).toList();
+
+      expect(backend.audioRequests, hasLength(2));
+      expect(
+        _headerValue(
+          backend.audioRequests.first,
+          HttpHeaders.rangeHeader,
+        ),
+        'bytes=5-',
+      );
+      expect(
+        _headerValue(
+          backend.audioRequests.last,
+          HttpHeaders.rangeHeader,
+        ),
+        isEmpty,
+      );
+      expect(await partFile.exists(), isFalse);
+
+      final AudioFetchCompleted completed =
+          events.whereType<AudioFetchCompleted>().single;
+      expect(
+        await File(completed.localPath).readAsBytes(),
+        <int>[11, 12, 13, 14, 15, 16],
+      );
+    });
+
+    test('unrecoverable download failure cleans a stale .part and fails',
+        () async {
+      final String bvid = 'BV1fail00001';
+      backend.wbiPlayurlPayload = _playinfoPayload(
+        <Map<String, dynamic>>[
+          <String, dynamic>{
+            'bandwidth': 32000,
+            'baseUrl': 'https://cdn.example.com/audio/fail.m4a',
+          },
+        ],
+      );
+
+      final Directory cacheDir = _cacheDirectory(tempRoot);
+      await cacheDir.create(recursive: true);
+      final String finalPath = _cacheFilePath(tempRoot, bvid, 1);
+      final File partFile = File('$finalPath.part');
+      await partFile.writeAsBytes(<int>[9, 9, 9]);
+
+      backend.audioAttempts.add(
+        const _AudioAttempt(statusCode: 500, body: <int>[]),
+      );
+
+      final List<AudioFetchEvent> events =
+          await fetcher.fetchAudio(bvid, 1).toList();
+
+      expect(events.last, isA<AudioFetchFailed>());
+      expect(backend.audioRequests, hasLength(1));
+      expect(
+        _headerValue(
+          backend.audioRequests.single,
+          HttpHeaders.rangeHeader,
+        ),
+        'bytes=3-',
+      );
+      expect(await partFile.exists(), isFalse);
+      expect(await File(finalPath).exists(), isFalse);
+    });
+
+    test('empty download body cleans the empty .part and emits failure',
+        () async {
+      final String bvid = 'BV1fail00002';
+      backend.wbiPlayurlPayload = _playinfoPayload(
+        <Map<String, dynamic>>[
+          <String, dynamic>{
+            'bandwidth': 32000,
+            'baseUrl': 'https://cdn.example.com/audio/empty.m4a',
+          },
+        ],
+      );
+
+      final Directory cacheDir = _cacheDirectory(tempRoot);
+      await cacheDir.create(recursive: true);
+      final String finalPath = _cacheFilePath(tempRoot, bvid, 1);
+      final File partFile = File('$finalPath.part');
+      await partFile.writeAsBytes(<int>[9, 9, 9]);
+
+      backend.audioAttempts.add(
+        const _AudioAttempt(statusCode: 200, body: <int>[]),
+      );
+
+      final List<AudioFetchEvent> events =
+          await fetcher.fetchAudio(bvid, 1).toList();
+
+      expect(events.last, isA<AudioFetchFailed>());
+      expect(await partFile.exists(), isFalse);
+      expect(await File(finalPath).exists(), isFalse);
+    });
+  });
+}
+
+final class _AudioAttempt {
+  const _AudioAttempt({
+    required this.statusCode,
+    required this.body,
+    this.totalBytes,
+  });
+
+  final int statusCode;
+  final List<int> body;
+  final int? totalBytes;
+}
+
+final class _FakeBili implements HttpClientAdapter {
+  final List<RequestOptions> requests = <RequestOptions>[];
+  final List<_AudioAttempt> audioAttempts = <_AudioAttempt>[];
+
+  Map<String, dynamic> spiPayload = _spiPayload();
+  Map<String, dynamic> viewPayload = _viewPayload(1001);
+  Map<String, dynamic> navPayload = _navPayload();
+  Map<String, dynamic> wbiPlayurlPayload = <String, dynamic>{
+    'code': -404,
+    'message': 'not found',
+  };
+  Map<String, dynamic> legacyPlayurlPayload = _emptyPlayurlPayload();
+  String desktopHtml = '<html></html>';
+  String mobileHtml = '<html></html>';
+
+  List<RequestOptions> get audioRequests {
+    return requests
+        .where(
+          (RequestOptions request) => request.uri.host == 'cdn.example.com',
+        )
+        .toList();
+  }
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    requests.add(options);
+    final Uri uri = options.uri;
+
+    switch (uri.path) {
+      case '/x/frontend/finger/spi':
+        return _jsonResponse(spiPayload);
+      case '/x/web-interface/view':
+        return _jsonResponse(viewPayload);
+      case '/x/web-interface/nav':
+        return _jsonResponse(navPayload);
+      case '/x/player/wbi/playurl':
+        return _jsonResponse(wbiPlayurlPayload);
+      case '/x/player/playurl':
+        return _jsonResponse(legacyPlayurlPayload);
+    }
+
+    if (uri.host == 'www.bilibili.com') {
+      return _htmlResponse(desktopHtml);
+    }
+    if (uri.host == 'm.bilibili.com') {
+      return _htmlResponse(mobileHtml);
+    }
+    if (uri.host == 'cdn.example.com') {
+      return _audioResponse(options);
+    }
+    throw StateError('Unexpected request in test backend: $uri');
+  }
+
+  @override
+  void close({bool force = false}) {}
+
+  ResponseBody _audioResponse(RequestOptions options) {
+    final _AudioAttempt attempt = audioAttempts.isNotEmpty
+        ? audioAttempts.removeAt(0)
+        : const _AudioAttempt(statusCode: 200, body: _defaultAudioBytes);
+
+    final Map<String, List<String>> headers = <String, List<String>>{
+      HttpHeaders.contentLengthHeader: <String>['${attempt.body.length}'],
+    };
+    if (attempt.statusCode == 206) {
+      final int offset = _rangeOffset(options);
+      final int totalBytes = attempt.totalBytes ?? offset + attempt.body.length;
+      headers[HttpHeaders.contentRangeHeader] = <String>[
+        'bytes $offset-${offset + attempt.body.length - 1}/$totalBytes',
+      ];
+    }
+
+    return ResponseBody.fromBytes(
+      attempt.body,
+      attempt.statusCode,
+      headers: headers,
+    );
+  }
+}
+
+int _rangeOffset(RequestOptions options) {
+  final String range = _headerValue(options, HttpHeaders.rangeHeader);
+  final RegExpMatch? match = RegExp(r'^bytes=(\d+)-$').firstMatch(range);
+  if (match == null) {
+    return 0;
+  }
+  return int.parse(match.group(1)!);
+}
+
+String _headerValue(RequestOptions request, String name) {
+  final Object? value = request.headers[name];
+  if (value == null) {
+    return '';
+  }
+  return value.toString();
+}
+
+Directory _cacheDirectory(Directory root) {
+  return Directory('${root.path}/ak_cet4_audio');
+}
+
+String _cacheFilePath(Directory root, String bvid, int page) {
+  return '${root.path}/ak_cet4_audio/${bvid}_p$page.m4a';
+}
+
+ResponseBody _jsonResponse(Map<String, dynamic> payload) {
+  return ResponseBody.fromString(
+    jsonEncode(payload),
+    200,
+    headers: <String, List<String>>{
+      HttpHeaders.contentTypeHeader: <String>['application/json'],
+    },
+  );
+}
+
+ResponseBody _htmlResponse(String html) {
+  return ResponseBody.fromString(
+    html,
+    200,
+    headers: <String, List<String>>{
+      HttpHeaders.contentTypeHeader: <String>[
+        'text/html; charset=utf-8',
+      ],
+    },
+  );
+}
+
+Map<String, dynamic> _spiPayload() {
+  return <String, dynamic>{
+    'code': 0,
+    'data': <String, dynamic>{
+      'b_3': 'mock-buvid3',
+      'b_4': 'mock-buvid4',
+    },
+  };
+}
+
+Map<String, dynamic> _viewPayload(int cid) {
+  return <String, dynamic>{
+    'code': 0,
+    'data': <String, dynamic>{
+      'cid': cid,
+      'pages': <dynamic>[
+        <String, dynamic>{'page': 1, 'cid': cid},
+      ],
+    },
+  };
+}
+
+Map<String, dynamic> _navPayload() {
+  return <String, dynamic>{
+    'code': 0,
+    'data': <String, dynamic>{
+      'wbi_img': <String, dynamic>{
+        'img_url': 'https://i0.hdslb.com/bfs/wbi/$_imgKey.png',
+        'sub_url': 'https://i0.hdslb.com/bfs/wbi/$_subKey.png',
+      },
+    },
+  };
+}
+
+Map<String, dynamic> _emptyPlayurlPayload() {
+  return <String, dynamic>{
+    'code': 0,
+    'data': <String, dynamic>{
+      'dash': <String, dynamic>{
+        'audio': <dynamic>[],
+      },
+    },
+  };
+}
+
+Map<String, dynamic> _playinfoPayload(List<Map<String, dynamic>> audio) {
+  return <String, dynamic>{
+    'code': 0,
+    'data': <String, dynamic>{
+      'dash': <String, dynamic>{
+        'audio': audio,
+      },
+    },
+  };
+}

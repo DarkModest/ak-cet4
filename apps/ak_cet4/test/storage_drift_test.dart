@@ -1,0 +1,876 @@
+import 'package:ak_cet4/adapters/storage/app_database.dart';
+import 'package:ak_cet4/adapters/storage/drift_app_storage_port.dart';
+import 'package:cet4_core/cet4_core.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const GradingResult _emptyGradingResult = GradingResult(
+  total710: 0,
+  rawSubtotal: 0,
+  w710: 0,
+  l710: 0,
+  r710: 0,
+  t710: 0,
+  writing15: 0,
+  translation15: 0,
+  wErrors: <GrammarError>[],
+  tErrors: <GrammarError>[],
+  lDetails: <QuestionGradeDetail>[],
+  rDetails: <QuestionGradeDetail>[],
+  lCorrect: 0,
+  lTotal: 0,
+  rCorrect: 0,
+  rTotal: 0,
+  hasKey: false,
+  hasListeningKey: false,
+  hasReadingKey: false,
+  hasAudio: false,
+);
+
+void _expectSessionModeEquals(SessionMode actual, SessionMode expected) {
+  if (expected is PracticeMode) {
+    expect(actual, isA<PracticeMode>());
+    final PracticeMode actualPractice = actual as PracticeMode;
+    expect(actualPractice.sections, expected.sections);
+    expect(actualPractice.readingSubTypes, expected.readingSubTypes);
+    expect(actualPractice.countUpTimer, expected.countUpTimer);
+    expect(actualPractice.instantReveal, expected.instantReveal);
+    return;
+  }
+  expect(expected, isA<StrictMockMode>());
+  expect(actual, isA<StrictMockMode>());
+}
+
+void _expectSnapshotEquals(
+  ActiveSessionSnapshot actual,
+  ActiveSessionSnapshot expected,
+) {
+  expect(actual.paperId.value, expected.paperId.value);
+  _expectSessionModeEquals(actual.mode, expected.mode);
+  expect(actual.currentSection, expected.currentSection);
+  expect(actual.activeQuestion?.value, expected.activeQuestion?.value);
+  expect(actual.activeReadingSubType, expected.activeReadingSubType);
+  expect(actual.activeCarefulPassage, expected.activeCarefulPassage);
+  expect(actual.sectionOrder, expected.sectionOrder);
+  expect(actual.sectionElapsed, expected.sectionElapsed);
+  expect(actual.sectionSubmitted, expected.sectionSubmitted);
+  expect(actual.writingDraft, expected.writingDraft);
+  expect(actual.translationDraft, expected.translationDraft);
+  expect(actual.listeningAnswers, expected.listeningAnswers);
+  expect(actual.readingAnswers, expected.readingAnswers);
+  expect(actual.eliminations, expected.eliminations);
+  expect(actual.flaggedQuestions, expected.flaggedQuestions);
+  expect(actual.revealedQuestions, expected.revealedQuestions);
+  expect(actual.savedAt, expected.savedAt);
+}
+
+void _expectGrammarErrorsEquals(
+  List<GrammarError> actual,
+  List<GrammarError> expected,
+) {
+  expect(actual.length, expected.length);
+  for (int index = 0; index < expected.length; index++) {
+    final GrammarError actualError = actual[index];
+    final GrammarError expectedError = expected[index];
+    expect(actualError.type, expectedError.type);
+    expect(actualError.message, expectedError.message);
+    expect(actualError.context, expectedError.context);
+  }
+}
+
+void _expectQuestionDetailsEquals(
+  List<QuestionGradeDetail> actual,
+  List<QuestionGradeDetail> expected,
+) {
+  expect(actual.length, expected.length);
+  for (int index = 0; index < expected.length; index++) {
+    final QuestionGradeDetail actualDetail = actual[index];
+    final QuestionGradeDetail expectedDetail = expected[index];
+    expect(actualDetail.num.value, expectedDetail.num.value);
+    expect(actualDetail.userAnswer, expectedDetail.userAnswer);
+    expect(actualDetail.correctAnswer, expectedDetail.correctAnswer);
+    expect(actualDetail.isCorrect, expectedDetail.isCorrect);
+  }
+}
+
+void _expectGradingResultEquals(
+  GradingResult actual,
+  GradingResult expected,
+) {
+  expect(actual.total710, expected.total710);
+  expect(actual.rawSubtotal, expected.rawSubtotal);
+  expect(actual.w710, expected.w710);
+  expect(actual.l710, expected.l710);
+  expect(actual.r710, expected.r710);
+  expect(actual.t710, expected.t710);
+  expect(actual.writing15, expected.writing15);
+  expect(actual.translation15, expected.translation15);
+  _expectGrammarErrorsEquals(actual.wErrors, expected.wErrors);
+  _expectGrammarErrorsEquals(actual.tErrors, expected.tErrors);
+  _expectQuestionDetailsEquals(actual.lDetails, expected.lDetails);
+  _expectQuestionDetailsEquals(actual.rDetails, expected.rDetails);
+  expect(actual.lCorrect, expected.lCorrect);
+  expect(actual.lTotal, expected.lTotal);
+  expect(actual.rCorrect, expected.rCorrect);
+  expect(actual.rTotal, expected.rTotal);
+  expect(actual.hasKey, expected.hasKey);
+  expect(actual.hasListeningKey, expected.hasListeningKey);
+  expect(actual.hasReadingKey, expected.hasReadingKey);
+  expect(actual.hasAudio, expected.hasAudio);
+}
+
+List<String> _attemptIds(List<AttemptRecord> attempts) {
+  return <String>[
+    for (final AttemptRecord attempt in attempts) attempt.id,
+  ];
+}
+
+List<String> _mistakeIds(List<MistakeEntry> mistakes) {
+  return <String>[
+    for (final MistakeEntry mistake in mistakes) mistake.id,
+  ];
+}
+
+void main() {
+  late AppDatabase database;
+  late DriftAppStoragePort port;
+
+  setUp(() async {
+    database = AppDatabase(NativeDatabase.memory());
+    port = DriftAppStoragePort(database);
+  });
+
+  tearDown(() async {
+    await database.close();
+  });
+
+  group('Preferences', () {
+    test('loadPreferences returns defaults when no row is stored', () async {
+      final UserPreferences preferences = await port.loadPreferences();
+
+      expect(preferences.darkMode, isFalse);
+      expect(preferences.fontScale, 1.0);
+      expect(preferences.defaultPlaybackSpeed, 1.0);
+      expect(preferences.showTimerInPractice, isTrue);
+      expect(preferences.instantRevealInPractice, isFalse);
+    });
+
+    test('savePreferences updates the single row and round-trips', () async {
+      const UserPreferences first = UserPreferences(
+        darkMode: true,
+        fontScale: 1.25,
+        defaultPlaybackSpeed: 1.5,
+        showTimerInPractice: false,
+        instantRevealInPractice: true,
+      );
+      await port.savePreferences(first);
+
+      final UserPreferences loaded = await port.loadPreferences();
+      expect(loaded.darkMode, isTrue);
+      expect(loaded.fontScale, 1.25);
+      expect(loaded.defaultPlaybackSpeed, 1.5);
+      expect(loaded.showTimerInPractice, isFalse);
+      expect(loaded.instantRevealInPractice, isTrue);
+
+      const UserPreferences second = UserPreferences(
+        darkMode: false,
+        fontScale: 0.85,
+        defaultPlaybackSpeed: 2.0,
+        showTimerInPractice: true,
+        instantRevealInPractice: false,
+      );
+      await port.savePreferences(second);
+
+      final UserPreferences reloaded = await port.loadPreferences();
+      expect(reloaded.darkMode, isFalse);
+      expect(reloaded.fontScale, 0.85);
+      expect(reloaded.defaultPlaybackSpeed, 2.0);
+      expect(reloaded.showTimerInPractice, isTrue);
+      expect(reloaded.instantRevealInPractice, isFalse);
+    });
+  });
+
+  group('ActiveSessions', () {
+    test('round-trips a strict mock snapshot', () async {
+      final ActiveSessionSnapshot snapshot = ActiveSessionSnapshot(
+        paperId: const PaperId('paper-strict'),
+        mode: const StrictMockMode(),
+        currentSection: SectionKind.reading,
+        activeQuestion: const QuestionNum(42),
+        activeReadingSubType: ReadingSubType.careful,
+        activeCarefulPassage: 2,
+        sectionOrder: const <SectionKind>[
+          SectionKind.writing,
+          SectionKind.listening,
+          SectionKind.reading,
+          SectionKind.translation,
+        ],
+        sectionElapsed: const <SectionKind, Millis>{
+          SectionKind.writing: Millis(600000),
+          SectionKind.listening: Millis(1500000),
+        },
+        sectionSubmitted: const <SectionKind, bool>{
+          SectionKind.writing: true,
+          SectionKind.listening: false,
+        },
+        writingDraft: 'Writing draft body.',
+        translationDraft: '翻译草稿。',
+        listeningAnswers: const <QuestionNum, String>{
+          QuestionNum(1): 'A',
+          QuestionNum(2): 'B',
+        },
+        readingAnswers: const <QuestionNum, String>{
+          QuestionNum(42): 'C',
+        },
+        eliminations: const <QuestionNum, Set<String>>{
+          QuestionNum(1): <String>{'A', 'C'},
+        },
+        flaggedQuestions: const <QuestionNum>{QuestionNum(2), QuestionNum(42)},
+        revealedQuestions: const <QuestionNum>{QuestionNum(1)},
+        savedAt: DateTime(2025, 3, 4, 5, 6, 7, 250, 750),
+      );
+
+      await port.saveActiveSession(snapshot);
+
+      final ActiveSessionSnapshot? loadedNullable = await port
+          .loadActiveSession(const PaperId('paper-strict'));
+      expect(loadedNullable, isNotNull);
+      _expectSnapshotEquals(loadedNullable!, snapshot);
+    });
+
+    test('round-trips a practice mode snapshot', () async {
+      final ActiveSessionSnapshot snapshot = ActiveSessionSnapshot(
+        paperId: const PaperId('paper-practice'),
+        mode: const PracticeMode(
+          sections: <SectionKind>{SectionKind.listening, SectionKind.reading},
+          readingSubTypes: <ReadingSubType>{
+            ReadingSubType.cloze,
+            ReadingSubType.match,
+          },
+          countUpTimer: false,
+          instantReveal: true,
+        ),
+        currentSection: SectionKind.listening,
+        sectionOrder: const <SectionKind>[
+          SectionKind.reading,
+          SectionKind.listening,
+        ],
+        sectionElapsed: const <SectionKind, Millis>{
+          SectionKind.listening: Millis(125000),
+        },
+        sectionSubmitted: const <SectionKind, bool>{
+          SectionKind.listening: true,
+        },
+        writingDraft: 'Practice writing draft.',
+        translationDraft: '练习翻译草稿。',
+        listeningAnswers: const <QuestionNum, String>{QuestionNum(3): 'D'},
+        readingAnswers: const <QuestionNum, String>{QuestionNum(27): 'B'},
+        eliminations: const <QuestionNum, Set<String>>{
+          QuestionNum(3): <String>{'A', 'B'},
+        },
+        flaggedQuestions: const <QuestionNum>{QuestionNum(27)},
+        revealedQuestions: const <QuestionNum>{QuestionNum(3), QuestionNum(27)},
+        savedAt: DateTime(2025, 4, 5, 6, 7, 8),
+      );
+
+      await port.saveActiveSession(snapshot);
+
+      final ActiveSessionSnapshot? loadedNullable = await port
+          .loadActiveSession(const PaperId('paper-practice'));
+      expect(loadedNullable, isNotNull);
+      final ActiveSessionSnapshot loaded = loadedNullable!;
+      _expectSnapshotEquals(loaded, snapshot);
+
+      final PracticeMode mode = loaded.mode as PracticeMode;
+      expect(mode.sections, const <SectionKind>{
+        SectionKind.listening,
+        SectionKind.reading,
+      });
+      expect(mode.readingSubTypes, const <ReadingSubType>{
+        ReadingSubType.cloze,
+        ReadingSubType.match,
+      });
+      expect(mode.countUpTimer, isFalse);
+      expect(mode.instantReveal, isTrue);
+    });
+
+    test('saveActiveSession overwrites an existing snapshot', () async {
+      final ActiveSessionSnapshot initial = ActiveSessionSnapshot(
+        paperId: const PaperId('paper-overwrite'),
+        mode: const StrictMockMode(),
+        currentSection: SectionKind.writing,
+        sectionOrder: const <SectionKind>[
+          SectionKind.writing,
+          SectionKind.translation,
+        ],
+        sectionElapsed: const <SectionKind, Millis>{
+          SectionKind.writing: Millis(30000),
+        },
+        sectionSubmitted: const <SectionKind, bool>{},
+        writingDraft: 'First draft.',
+        translationDraft: '',
+        listeningAnswers: const <QuestionNum, String>{},
+        readingAnswers: const <QuestionNum, String>{},
+        savedAt: DateTime(2025, 5, 6, 7, 8, 9),
+      );
+      await port.saveActiveSession(initial);
+
+      final ActiveSessionSnapshot replacement = ActiveSessionSnapshot(
+        paperId: const PaperId('paper-overwrite'),
+        mode: const PracticeMode(
+          sections: <SectionKind>{SectionKind.reading},
+          countUpTimer: true,
+          instantReveal: false,
+        ),
+        currentSection: SectionKind.reading,
+        activeQuestion: const QuestionNum(26),
+        activeReadingSubType: ReadingSubType.careful,
+        activeCarefulPassage: 3,
+        sectionOrder: const <SectionKind>[
+          SectionKind.reading,
+          SectionKind.writing,
+        ],
+        sectionElapsed: const <SectionKind, Millis>{
+          SectionKind.reading: Millis(90000),
+          SectionKind.writing: Millis(45000),
+        },
+        sectionSubmitted: const <SectionKind, bool>{
+          SectionKind.writing: true,
+        },
+        writingDraft: 'Replacement writing draft.',
+        translationDraft: 'Replacement translation draft.',
+        listeningAnswers: const <QuestionNum, String>{QuestionNum(5): 'A'},
+        readingAnswers: const <QuestionNum, String>{QuestionNum(26): 'D'},
+        eliminations: const <QuestionNum, Set<String>>{
+          QuestionNum(26): <String>{'A', 'B', 'C'},
+        },
+        flaggedQuestions: const <QuestionNum>{QuestionNum(26)},
+        revealedQuestions: const <QuestionNum>{QuestionNum(26)},
+        savedAt: DateTime(2025, 5, 7, 8, 9, 10),
+      );
+      await port.saveActiveSession(replacement);
+
+      final ActiveSessionSnapshot? loadedNullable = await port
+          .loadActiveSession(const PaperId('paper-overwrite'));
+      expect(loadedNullable, isNotNull);
+      _expectSnapshotEquals(loadedNullable!, replacement);
+    });
+
+    test('clearActiveSession removes only the requested snapshot', () async {
+      final ActiveSessionSnapshot doomed = ActiveSessionSnapshot(
+        paperId: const PaperId('paper-clear'),
+        mode: const StrictMockMode(),
+        currentSection: SectionKind.writing,
+        sectionOrder: const <SectionKind>[SectionKind.writing],
+        sectionElapsed: const <SectionKind, Millis>{},
+        sectionSubmitted: const <SectionKind, bool>{},
+        writingDraft: 'Doomed draft.',
+        translationDraft: '',
+        listeningAnswers: const <QuestionNum, String>{},
+        readingAnswers: const <QuestionNum, String>{},
+        savedAt: DateTime(2025, 6, 7, 8, 9, 10),
+      );
+      final ActiveSessionSnapshot keeper = ActiveSessionSnapshot(
+        paperId: const PaperId('paper-keep'),
+        mode: const StrictMockMode(),
+        currentSection: SectionKind.translation,
+        sectionOrder: const <SectionKind>[SectionKind.translation],
+        sectionElapsed: const <SectionKind, Millis>{
+          SectionKind.translation: Millis(30000),
+        },
+        sectionSubmitted: const <SectionKind, bool>{
+          SectionKind.writing: true,
+        },
+        writingDraft: '',
+        translationDraft: 'Keep this draft.',
+        listeningAnswers: const <QuestionNum, String>{},
+        readingAnswers: const <QuestionNum, String>{},
+        savedAt: DateTime(2025, 6, 7, 9, 0, 0),
+      );
+      await port.saveActiveSession(doomed);
+      await port.saveActiveSession(keeper);
+
+      await port.clearActiveSession(const PaperId('paper-clear'));
+      expect(
+        await port.loadActiveSession(const PaperId('paper-clear')),
+        isNull,
+      );
+
+      final ActiveSessionSnapshot? keeperNullable = await port
+          .loadActiveSession(const PaperId('paper-keep'));
+      expect(keeperNullable, isNotNull);
+      _expectSnapshotEquals(keeperNullable!, keeper);
+
+      // Clearing a missing snapshot is a no-op.
+      await port.clearActiveSession(const PaperId('paper-clear'));
+      expect(
+        await port.loadActiveSession(const PaperId('paper-clear')),
+        isNull,
+      );
+    });
+  });
+
+  group('Attempts', () {
+    const PaperId paperA = PaperId('paper-attempts-a');
+    const PaperId paperB = PaperId('paper-attempts-b');
+
+    test('saves attempts, filters by paper and round-trips grading results',
+        () async {
+      const GradingResult gradingResult = GradingResult(
+        total710: 512,
+        rawSubtotal: 47,
+        w710: 118,
+        l710: 129,
+        r710: 141,
+        t710: 124,
+        writing15: 11,
+        translation15: 10,
+        wErrors: <GrammarError>[
+          GrammarError(
+            type: GrammarErrorType.article,
+            message: 'Missing article before a noun.',
+            context: 'I bought book yesterday.',
+          ),
+          GrammarError(
+            type: GrammarErrorType.spelling,
+            message: 'Misspelled word.',
+            context: 'recieve',
+          ),
+          GrammarError(
+            type: GrammarErrorType.chinglish,
+            message: 'Avoid literal translation.',
+          ),
+        ],
+        tErrors: <GrammarError>[
+          GrammarError(
+            type: GrammarErrorType.tense,
+            message: 'Tense mismatch.',
+            context: 'He go to school.',
+          ),
+        ],
+        lDetails: <QuestionGradeDetail>[
+          QuestionGradeDetail(
+            num: QuestionNum(1),
+            userAnswer: 'A',
+            correctAnswer: 'B',
+            isCorrect: false,
+          ),
+          QuestionGradeDetail(
+            num: QuestionNum(2),
+            userAnswer: 'C',
+            correctAnswer: 'C',
+            isCorrect: true,
+          ),
+          QuestionGradeDetail(
+            num: QuestionNum(3),
+            userAnswer: '',
+            correctAnswer: 'D',
+          ),
+        ],
+        rDetails: <QuestionGradeDetail>[
+          QuestionGradeDetail(
+            num: QuestionNum(26),
+            userAnswer: 'B',
+            correctAnswer: 'B',
+            isCorrect: true,
+          ),
+        ],
+        lCorrect: 2,
+        lTotal: 3,
+        rCorrect: 1,
+        rTotal: 1,
+        hasKey: true,
+        hasListeningKey: true,
+        hasReadingKey: true,
+        hasAudio: true,
+      );
+
+      final AttemptRecord attemptA = AttemptRecord(
+        id: 'attempt-a-1',
+        paperId: paperA,
+        paperTitle: '2024 Modern Paper',
+        submittedAt: DateTime(2025, 1, 10, 9, 0, 0),
+        mode: const StrictMockMode(),
+        result: gradingResult,
+        totalElapsed: const Millis(7500000),
+        writingDraft: 'Essay draft',
+        translationDraft: '翻译草稿',
+        listeningAnswers: const <QuestionNum, String>{
+          QuestionNum(1): 'A',
+          QuestionNum(2): 'C',
+        },
+        readingAnswers: const <QuestionNum, String>{QuestionNum(26): 'B'},
+      );
+      final AttemptRecord attemptB = AttemptRecord(
+        id: 'attempt-b-1',
+        paperId: paperB,
+        paperTitle: '2023 Legacy Paper',
+        submittedAt: DateTime(2025, 2, 11, 10, 30, 0),
+        mode: const PracticeMode(
+          sections: <SectionKind>{SectionKind.reading},
+        ),
+        result: _emptyGradingResult,
+        totalElapsed: const Millis(900000),
+        writingDraft: '',
+        translationDraft: '',
+        listeningAnswers: const <QuestionNum, String>{},
+        readingAnswers: const <QuestionNum, String>{QuestionNum(26): 'C'},
+      );
+
+      await port.saveAttempt(attemptA);
+      await port.saveAttempt(attemptB);
+
+      final List<AttemptRecord> paperAAttempts = await port.listAttempts(
+        paperId: paperA,
+      );
+      expect(paperAAttempts.length, 1);
+      final AttemptRecord loaded = paperAAttempts.first;
+      expect(loaded.id, 'attempt-a-1');
+      expect(loaded.paperId.value, 'paper-attempts-a');
+      expect(loaded.paperTitle, '2024 Modern Paper');
+      expect(loaded.submittedAt, DateTime(2025, 1, 10, 9, 0, 0));
+      expect(loaded.mode, isA<StrictMockMode>());
+      expect(loaded.totalElapsed.value, 7500000);
+      expect(loaded.writingDraft, 'Essay draft');
+      expect(loaded.translationDraft, '翻译草稿');
+      expect(loaded.listeningAnswers, const <QuestionNum, String>{
+        QuestionNum(1): 'A',
+        QuestionNum(2): 'C',
+      });
+      expect(loaded.readingAnswers, const <QuestionNum, String>{
+        QuestionNum(26): 'B',
+      });
+      expect(loaded.result.hasAudio, isTrue);
+      _expectGradingResultEquals(loaded.result, gradingResult);
+
+      final List<AttemptRecord> paperBAttempts = await port.listAttempts(
+        paperId: paperB,
+      );
+      expect(paperBAttempts.length, 1);
+      expect(paperBAttempts.first.id, 'attempt-b-1');
+      expect(paperBAttempts.first.mode, isA<PracticeMode>());
+
+      expect(
+        await port.listAttempts(
+          paperId: const PaperId('paper-attempts-missing'),
+        ),
+        isEmpty,
+      );
+    });
+
+    test('listAttempts orders newest first across papers', () async {
+      final AttemptRecord oldest = AttemptRecord(
+        id: 'attempt-oldest',
+        paperId: paperA,
+        paperTitle: 'Oldest paper',
+        submittedAt: DateTime(2024, 1, 1, 8, 0, 0),
+        mode: const StrictMockMode(),
+        result: _emptyGradingResult,
+        totalElapsed: const Millis(1000),
+        writingDraft: '',
+        translationDraft: '',
+        listeningAnswers: const <QuestionNum, String>{},
+        readingAnswers: const <QuestionNum, String>{},
+      );
+      final AttemptRecord middle = AttemptRecord(
+        id: 'attempt-middle',
+        paperId: paperB,
+        paperTitle: 'Middle paper',
+        submittedAt: DateTime(2024, 6, 1, 8, 0, 0),
+        mode: const PracticeMode(
+          sections: <SectionKind>{SectionKind.listening},
+        ),
+        result: _emptyGradingResult,
+        totalElapsed: const Millis(2000),
+        writingDraft: '',
+        translationDraft: '',
+        listeningAnswers: const <QuestionNum, String>{},
+        readingAnswers: const <QuestionNum, String>{},
+      );
+      final AttemptRecord newest = AttemptRecord(
+        id: 'attempt-newest',
+        paperId: paperA,
+        paperTitle: 'Newest paper',
+        submittedAt: DateTime(2025, 1, 1, 8, 0, 0),
+        mode: const StrictMockMode(),
+        result: _emptyGradingResult,
+        totalElapsed: const Millis(3000),
+        writingDraft: '',
+        translationDraft: '',
+        listeningAnswers: const <QuestionNum, String>{},
+        readingAnswers: const <QuestionNum, String>{},
+      );
+
+      await port.saveAttempt(middle);
+      await port.saveAttempt(oldest);
+      await port.saveAttempt(newest);
+
+      final List<AttemptRecord> all = await port.listAttempts();
+      expect(_attemptIds(all), <String>[
+        'attempt-newest',
+        'attempt-middle',
+        'attempt-oldest',
+      ]);
+
+      final List<AttemptRecord> paperAAttempts = await port.listAttempts(
+        paperId: paperA,
+      );
+      expect(_attemptIds(paperAAttempts), <String>[
+        'attempt-newest',
+        'attempt-oldest',
+      ]);
+    });
+  });
+
+  group('Mistakes', () {
+    const PaperId paperA = PaperId('paper-mistakes-a');
+    const PaperId paperB = PaperId('paper-mistakes-b');
+
+    test('upserts mistakes newest first and filters by paper', () async {
+      final MistakeEntry oldest = MistakeEntry(
+        id: 'mistake-oldest',
+        paperId: paperA,
+        section: SectionKind.listening,
+        questionNum: const QuestionNum(4),
+        userAnswer: 'B',
+        correctAnswer: 'A',
+        recordedAt: DateTime(2025, 1, 2, 8, 0, 0),
+      );
+      final MistakeEntry middle = MistakeEntry(
+        id: 'mistake-middle',
+        paperId: paperB,
+        section: SectionKind.reading,
+        questionNum: const QuestionNum(26),
+        userAnswer: 'D',
+        correctAnswer: 'C',
+        recordedAt: DateTime(2025, 2, 3, 9, 30, 0),
+        wrongCount: 2,
+      );
+      final MistakeEntry newest = MistakeEntry(
+        id: 'mistake-newest',
+        paperId: paperA,
+        section: SectionKind.translation,
+        questionNum: const QuestionNum(56),
+        userAnswer: '',
+        correctAnswer: '标准答案',
+        recordedAt: DateTime(2025, 3, 4, 10, 45, 0),
+        wrongCount: 3,
+        mastered: true,
+      );
+
+      await port.upsertMistake(oldest);
+      await port.upsertMistake(newest);
+      await port.upsertMistake(middle);
+
+      final List<MistakeEntry> all = await port.listMistakes();
+      expect(_mistakeIds(all), <String>[
+        'mistake-newest',
+        'mistake-middle',
+        'mistake-oldest',
+      ]);
+
+      final List<MistakeEntry> paperAMistakes = await port.listMistakes(
+        paperId: paperA,
+      );
+      expect(_mistakeIds(paperAMistakes), <String>[
+        'mistake-newest',
+        'mistake-oldest',
+      ]);
+
+      final MistakeEntry loadedNewest = paperAMistakes.first;
+      expect(loadedNewest.paperId.value, 'paper-mistakes-a');
+      expect(loadedNewest.section, SectionKind.translation);
+      expect(loadedNewest.questionNum.value, 56);
+      expect(loadedNewest.userAnswer, '');
+      expect(loadedNewest.correctAnswer, '标准答案');
+      expect(loadedNewest.recordedAt, DateTime(2025, 3, 4, 10, 45, 0));
+      expect(loadedNewest.wrongCount, 3);
+      expect(loadedNewest.mastered, isTrue);
+
+      expect(
+        await port.listMistakes(
+          paperId: const PaperId('paper-mistakes-missing'),
+        ),
+        isEmpty,
+      );
+    });
+
+    test('updates wrongCount and userAnswer and toggles mastered', () async {
+      final MistakeEntry initial = MistakeEntry(
+        id: 'mistake-update',
+        paperId: paperA,
+        section: SectionKind.listening,
+        questionNum: const QuestionNum(8),
+        userAnswer: 'A',
+        correctAnswer: 'C',
+        recordedAt: DateTime(2025, 5, 1, 12, 0, 0),
+      );
+      await port.upsertMistake(initial);
+
+      final MistakeEntry updated = MistakeEntry(
+        id: 'mistake-update',
+        paperId: paperA,
+        section: SectionKind.listening,
+        questionNum: const QuestionNum(8),
+        userAnswer: 'D',
+        correctAnswer: 'C',
+        recordedAt: DateTime(2025, 5, 2, 12, 0, 0),
+        wrongCount: 5,
+      );
+      await port.upsertMistake(updated);
+
+      final List<MistakeEntry> rows = await port.listMistakes(paperId: paperA);
+      expect(rows.length, 1);
+      final MistakeEntry loaded = rows.first;
+      expect(loaded.id, 'mistake-update');
+      expect(loaded.wrongCount, 5);
+      expect(loaded.userAnswer, 'D');
+      expect(loaded.recordedAt, DateTime(2025, 5, 2, 12, 0, 0));
+      expect(loaded.mastered, isFalse);
+
+      await port.setMistakeMastered('mistake-update', true);
+      final List<MistakeEntry> masteredRows = await port.listMistakes(
+        paperId: paperA,
+      );
+      expect(masteredRows.length, 1);
+      expect(masteredRows.first.mastered, isTrue);
+      expect(masteredRows.first.wrongCount, 5);
+      expect(masteredRows.first.userAnswer, 'D');
+
+      await port.setMistakeMastered('mistake-update', false);
+      final List<MistakeEntry> unmasteredRows = await port.listMistakes(
+        paperId: paperA,
+      );
+      expect(unmasteredRows.length, 1);
+      expect(unmasteredRows.first.mastered, isFalse);
+      expect(unmasteredRows.first.wrongCount, 5);
+    });
+  });
+
+  group('UserKeys', () {
+    const PaperId paperA = PaperId('paper-keys-a');
+    const PaperId paperB = PaperId('paper-keys-b');
+
+    test('saves and loads user keys per paper', () async {
+      await port.saveUserKeys(paperA, const <QuestionNum, String>{
+        QuestionNum(36): 'A',
+        QuestionNum(37): 'B',
+      });
+      await port.saveUserKeys(paperB, const <QuestionNum, String>{
+        QuestionNum(36): 'C',
+      });
+
+      expect(
+        await port.loadUserKeys(paperA),
+        const <QuestionNum, String>{QuestionNum(36): 'A', QuestionNum(37): 'B'},
+      );
+      expect(
+        await port.loadUserKeys(paperB),
+        const <QuestionNum, String>{QuestionNum(36): 'C'},
+      );
+      expect(
+        await port.loadUserKeys(const PaperId('paper-keys-missing')),
+        isEmpty,
+      );
+    });
+
+    test('replacing keys removes omissions and leaves other papers intact',
+        () async {
+      await port.saveUserKeys(paperA, const <QuestionNum, String>{
+        QuestionNum(36): 'A',
+        QuestionNum(37): 'B',
+        QuestionNum(38): 'C',
+      });
+      await port.saveUserKeys(paperB, const <QuestionNum, String>{
+        QuestionNum(36): 'D',
+      });
+
+      await port.saveUserKeys(paperA, const <QuestionNum, String>{
+        QuestionNum(36): 'A',
+        QuestionNum(38): 'D',
+      });
+
+      expect(
+        await port.loadUserKeys(paperA),
+        const <QuestionNum, String>{QuestionNum(36): 'A', QuestionNum(38): 'D'},
+      );
+      expect(
+        await port.loadUserKeys(paperB),
+        const <QuestionNum, String>{QuestionNum(36): 'D'},
+      );
+
+      // Saving an empty map clears the paper's keys inside the transaction.
+      await port.saveUserKeys(paperA, const <QuestionNum, String>{});
+      expect(await port.loadUserKeys(paperA), isEmpty);
+      expect(
+        await port.loadUserKeys(paperB),
+        const <QuestionNum, String>{QuestionNum(36): 'D'},
+      );
+    });
+  });
+
+  group('AudioCache', () {
+    test('loadAudioCache returns null for a missing entry', () async {
+      final AudioCacheEntry? missing = await port.loadAudioCache(
+        'BV1xx411c7mD',
+        1,
+      );
+      expect(missing, isNull);
+    });
+
+    test('saveAudioCache persists then overwrites the same cache key',
+        () async {
+      final AudioCacheEntry saved = await port.saveAudioCache(
+        bvid: 'BV1xx411c7mD',
+        page: 2,
+        localPath: '/cache/BV1xx411c7mD_p2_64k.m4a',
+        byteLength: 4096,
+        tierUsed: 'low',
+      );
+      expect(saved.cacheKey, 'BV1xx411c7mD_p2');
+      expect(saved.bvid, 'BV1xx411c7mD');
+      expect(saved.page, 2);
+      expect(saved.localPath, '/cache/BV1xx411c7mD_p2_64k.m4a');
+      expect(saved.byteLength, 4096);
+      expect(saved.tierUsed, 'low');
+      expect(saved.updatedAt, isA<DateTime>());
+
+      final AudioCacheEntry? loadedNullable = await port.loadAudioCache(
+        'BV1xx411c7mD',
+        2,
+      );
+      expect(loadedNullable, isNotNull);
+      final AudioCacheEntry loaded = loadedNullable!;
+      expect(loaded.cacheKey, saved.cacheKey);
+      expect(loaded.bvid, 'BV1xx411c7mD');
+      expect(loaded.page, 2);
+      expect(loaded.localPath, '/cache/BV1xx411c7mD_p2_64k.m4a');
+      expect(loaded.byteLength, 4096);
+      expect(loaded.tierUsed, 'low');
+
+      // Re-saving the same bvid/page must replace the row, not duplicate it
+      // (loadAudioCache uses getSingleOrNull, so duplicates would throw).
+      final AudioCacheEntry overwritten = await port.saveAudioCache(
+        bvid: 'BV1xx411c7mD',
+        page: 2,
+        localPath: '/cache/BV1xx411c7mD_p2_128k.m4a',
+        byteLength: 8192,
+        tierUsed: 'high',
+      );
+      expect(overwritten.cacheKey, saved.cacheKey);
+
+      final AudioCacheEntry? rereadNullable = await port.loadAudioCache(
+        'BV1xx411c7mD',
+        2,
+      );
+      expect(rereadNullable, isNotNull);
+      final AudioCacheEntry reread = rereadNullable!;
+      expect(reread.cacheKey, saved.cacheKey);
+      expect(reread.bvid, 'BV1xx411c7mD');
+      expect(reread.page, 2);
+      expect(reread.localPath, '/cache/BV1xx411c7mD_p2_128k.m4a');
+      expect(reread.byteLength, 8192);
+      expect(reread.tierUsed, 'high');
+    });
+  });
+}
