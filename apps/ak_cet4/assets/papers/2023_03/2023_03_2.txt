@@ -1,0 +1,23 @@
+=== META ===
+id: 2023_03_2
+title: 2023年3月大学英语四级真题（第2套）
+session: 2023.03
+set: 2
+format: modern
+source_mode: pdf
+listening_mode: shared_with:2023_03_1
+shared_reading_from: 2023_03_1
+bili_page: none
+answer_source: embedded:cet4_2023_03_2-3.pdf
+
+=== WRITING ===
+Suppose you have read a book recently and intend to recommend it to other members of your book club via an online forum. Briefly introduce the book and explain why it ts werth reading. You will have 30 minutes for this task and should write at least 120 words but no more than 180 words.
+
+=== TRANSLATION ===
+近年来，越来越多的城市居民为农村的由园风光所吸引利用节假日到乡村旅游，他们住在农民家中，品尝具有当地风味的农家饭菜，有些游客还参与采摘瓜果等活动，亲身感受收获的喜悦。乡村旅游能够有效地帮助游客舒缓压力，放松心情，增进身心健康。实际上，这种旅游开形式不仅能使城市游客受益，同时也能增加农民的收入，促进农村经济发展。
+
+=== REFERENCE:Writing ===
+Dear Club Members, I wanted to recommend a book that I recently read and thoroughly enjoyed. The book is called The Nightingale by Kristin Hannah. Set during World War II, the story follows two sisters living in France who are forced to make difficult choices and sacrifices as they try to survive and resist the Nazi occupation. The book is a fascinating and emotional journey that explores the themes of love, courage, and resilience in the face of adversity. Hannah's writing is both beautiful and powerful, and she has created complex characters that will stay with you long after you finish reading. The book has been a best-seller for good reason, and I believe it would be a great addition to our club's reading list. I highly recommend The Nightingale to anyone who enjoys historical fiction or stories of strong women overcoming challenges. I think it would make for a great discussion at our next sharing meeting. Sincerely, Li Mei
+
+=== REFERENCE:Translation ===
+In recent years, an increasing number of urban residents have been attracted by the scenic beauty of the rural landscape and have utilized holidays to travel to rural areas during holidays. They stay with farmers, taste local dishes and some tourists even participate in fruit-picking activities to experience the joy of harvest personally. Rural tourism can effectively help tourists relieve stress, relax their mood and enhance physical and mental health. In fact, this form of tourism not only benefits urban tourists but also increases farmers' income and promotes rural economic development.

@@ -1,0 +1,20 @@
+=== META ===
+id: 2022_09_2
+title: 2022年9月大学英语四级真题（第2套）
+session: 2022.09
+set: 2
+format: modern
+source_mode: pdf
+listening_mode: shared_with:2022_09_1
+shared_reading_from: 2022_09_1
+bili_page: none
+answer_source: ocr:2022.09__cet4_2022_09_2-3_ans.ocr.txt
+
+=== WRITING ===
+Suppose your class has just finished celebrating the Teachers' Day. You are now to write a report to the university newspaper on the celebration activities organized by your class. You will have 30 minutes to write the report. You should write at least 120 words but no more than 180 words.
+
+=== TRANSLATION ===
+按照中国民间的传统习俗，春节期间长辈通常会给孩子发红包，俗称发压岁钱（luckymoney)，以表达对孩子的祝福，祝他们好运。如今，红包不仅是给孩子的礼物，而且经常也是给长辈或亲朋好友的礼物。近年来，随着微信用户数量的增加，微信红包变得愈加流行。欢度春节时，人们经常互发微信红包表达问候。这无疑是一种与远方亲友联系的便捷方式。
+
+=== REFERENCE:Translation ===
+In the light of Chinese folk traditional customs, the elders usually give red packets to children during the Spring Festival, which is commonly known as giving lucky money, to express their wishes for children' and wish them good luck. Nowadays, red packet is not only a gift for children, but often a present for elders, relatives and friends as well. In recent years, with the increase of WeChat users, WeChat red packets have become more and more popular. When celebrating the Spring Festival, people often express greetings through sending and friends.

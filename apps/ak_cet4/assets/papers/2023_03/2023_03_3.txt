@@ -1,0 +1,23 @@
+=== META ===
+id: 2023_03_3
+title: 2023年3月大学英语四级真题（第3套）
+session: 2023.03
+set: 3
+format: modern
+source_mode: pdf
+listening_mode: shared_with:2023_03_1
+shared_reading_from: 2023_03_1
+bili_page: none
+answer_source: embedded:cet4_2023_03_2-3.pdf
+
+=== WRITING ===
+Suppose you have attended a lecture delivered by a famous scholar. Write a report to the campus newspaper, summarizing its most tmportant points. You will have 30 minutes for this task and should write at least 120 words but no more than 180 words.
+
+=== TRANSLATION ===
+近年来，越来越多的年轻人喜爱各种形式的自助旅游。许多自助旅游者选择徒步或者骑自行车出游。他们自己设计路线，自带帐篷、厨具以及其他必备的生活用品。在旅途中，自助旅游者能够发现一些新的美丽景点，但有时也会遇见意想不到的困难或突发事件。游客在旅行中拥抱自然，欣常美景，同时也增强了白己克服困难的勇气和野外生存的能力。
+
+=== REFERENCE:Writing ===
+I recently had the chance of attending a lecture by the famous scholar, Dr, Walters, on the topic of artificial intelligence (AI) and its impact on society. The lecture was informative and thought-provoking, and Dr. Walters presented various insights on the current state and future influence of AI. Dr. Walters started the lecture by providing an overview of the current advancements in AI technology and its impact on various industries, such as health care, finance and education. He also discussed the ethical considerations of AI, including the potential for biased algorithms and the need for transparency and accountability. The lecture also touched on the topic of unemployment due to automation and how society can adapt to these changes. Dr. Walters emphasized the importance of education and retraining to prepare for the developing job market. Overall, the lecture left the audience with a better understanding of the role of AI in shaping the future of society.
+
+=== REFERENCE:Translation ===
+In recent years, an increasing number of young people have developed an interest in various forms of self-guided tours. Many self-guided travelers choose to hike or ride bikes for their trips. They design their own routes and bring their own tents, kitchenware and other necessary living supplies. During the journey, self-guided travelers can discover new and beautiful scenic spots, but sometimes they may encounter unexpected difficulties or emergencies. Tourists embrace the beauty of nature during their travels, while also enhancing their courage to overcome difficulties and their wilderness survival skills.

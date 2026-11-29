@@ -1,0 +1,884 @@
+import 'dart:async';
+
+import 'package:cet4_core/cet4_core.dart';
+import 'package:flutter/foundation.dart';
+
+import '../adapters/assets/flutter_paper_asset_source.dart';
+
+final class AkCet4Controller extends ChangeNotifier {
+  AkCet4Controller(
+    this.assetSource,
+    this.storage,
+    this.audioFetcher,
+    this.audioEngine,
+    this.exporter, {
+    this.enableTicker = true,
+  }) : _audioState = audioEngine.currentState {
+    _audioStateSub = audioEngine.stateStream.listen(_onAudioState);
+  }
+
+  static const String biliBvid = 'BV1oP411X7gX';
+  static const Duration _tickInterval = Duration(seconds: 1);
+  static const Duration _tickSnapshotThrottle = Duration(seconds: 5);
+
+  final FlutterPaperAssetSource assetSource;
+  final AppStoragePort storage;
+  final BiliAudioFetcherPort audioFetcher;
+  final AudioEnginePort audioEngine;
+  final ExportPort exporter;
+  final bool enableTicker;
+
+  List<PaperSummary> _papers = const <PaperSummary>[];
+  PaperSummary? _selectedPaper;
+  UserPreferences _prefs = const UserPreferences();
+  ActiveSessionSnapshot? _pendingResume;
+  List<AttemptRecord> _attempts = const <AttemptRecord>[];
+  List<MistakeEntry> _mistakes = const <MistakeEntry>[];
+  ExamController? _examController;
+  AudioPlaybackState _audioState;
+  AudioFetchEvent? _audioFetchEvent;
+  bool _isLoading = false;
+  String? _errorMessage;
+  final Map<String, String> _paragraphNotes = <String, String>{};
+  final Set<String> _highlights = <String>{};
+  Map<QuestionNum, String> _activeUserKeys = <QuestionNum, String>{};
+
+  final Map<QuestionNum, String> _examListeningKeys = <QuestionNum, String>{};
+  final Map<QuestionNum, String> _examReadingKeys = <QuestionNum, String>{};
+
+  StreamSubscription<AudioPlaybackState>? _audioStateSub;
+  StreamSubscription<AudioFetchEvent>? _audioFetchSub;
+  StreamSubscription<ExamState>? _examStateSub;
+  StreamSubscription<ExamEvent>? _examEventSub;
+  Timer? _tickerTimer;
+  DateTime _lastSnapshotSavedAt = DateTime.fromMillisecondsSinceEpoch(0);
+  bool _disposed = false;
+
+  List<PaperSummary> get papers => _papers;
+  PaperSummary? get selectedPaper => _selectedPaper;
+  UserPreferences get prefs => _prefs;
+  ActiveSessionSnapshot? get pendingResume => _pendingResume;
+  List<AttemptRecord> get attempts => _attempts;
+  List<MistakeEntry> get mistakes => _mistakes;
+  ExamController? get examController => _examController;
+  AudioPlaybackState get audioState => _audioState;
+  AudioFetchEvent? get audioFetchEvent => _audioFetchEvent;
+  bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
+
+  Map<String, String> get paragraphNotes =>
+      Map<String, String>.unmodifiable(_paragraphNotes);
+  Set<String> get highlights => Set<String>.unmodifiable(_highlights);
+  Map<QuestionNum, String> get activeUserKeys =>
+      Map<QuestionNum, String>.unmodifiable(_activeUserKeys);
+
+  ExamState? get examState => _examController?.state;
+  ExamPaper? get currentPaper => _examController?.state.paper;
+  bool get isDarkMode => _prefs.darkMode;
+  double get fontScale => _prefs.fontScale;
+
+  Future<void> initialize() async {
+    if (_disposed) {
+      return;
+    }
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final List<PaperSummary> loadedPapers =
+          await assetSource.loadAllSummaries();
+      final UserPreferences loadedPrefs = await storage.loadPreferences();
+      final List<AttemptRecord> loadedAttempts = await storage.listAttempts();
+      final List<MistakeEntry> loadedMistakes = await storage.listMistakes();
+      final ActiveSessionSnapshot? latestSnapshot =
+          await _findLatestActiveSnapshot(loadedPapers);
+
+      if (_disposed) {
+        return;
+      }
+      _papers = loadedPapers;
+      _prefs = loadedPrefs;
+      _attempts = loadedAttempts;
+      _mistakes = loadedMistakes;
+      _pendingResume = latestSnapshot;
+    } catch (error) {
+      if (_disposed) {
+        return;
+      }
+      _errorMessage = error.toString();
+    } finally {
+      if (!_disposed) {
+        _isLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<ActiveSessionSnapshot?> _findLatestActiveSnapshot(
+    List<PaperSummary> summaries,
+  ) async {
+    final PaperSummary? current = _selectedPaper;
+    if (current != null) {
+      final ActiveSessionSnapshot? currentSnap =
+          await storage.loadActiveSession(current.id);
+      if (currentSnap != null) {
+        return currentSnap;
+      }
+    }
+
+    ActiveSessionSnapshot? latest;
+    for (final PaperSummary summary in summaries) {
+      final ActiveSessionSnapshot? snap =
+          await storage.loadActiveSession(summary.id);
+      if (snap != null &&
+          (latest == null || snap.savedAt.isAfter(latest.savedAt))) {
+        latest = snap;
+      }
+    }
+    return latest;
+  }
+
+  Future<void> startExam(
+    PaperSummary summary,
+    SessionMode mode, {
+    bool withAudio = true,
+  }) async {
+    if (_disposed) {
+      return;
+    }
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final ExamPaper paper = await assetSource.resolveFullPaper(summary.id);
+      final Map<QuestionNum, String> userKeys =
+          await storage.loadUserKeys(summary.id);
+      if (_disposed) {
+        return;
+      }
+
+      _paragraphNotes.clear();
+      _highlights.clear();
+      _pendingResume = null;
+      _selectedPaper = summary;
+
+      final ExamState initialState = ExamReducer.initialState(
+        paper: paper,
+        mode: mode,
+      );
+      await _activateExamController(
+        paper: paper,
+        initialState: initialState,
+        userKeys: userKeys,
+        hasAudio: withAudio && paper.hasListening,
+      );
+      await _persistSnapshot(initialState);
+    } catch (error) {
+      if (_disposed) {
+        return;
+      }
+      _errorMessage = error.toString();
+    } finally {
+      if (!_disposed) {
+        _isLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> resumePendingSession() async {
+    final ActiveSessionSnapshot? snapshot = _pendingResume;
+    if (_disposed || snapshot == null) {
+      return;
+    }
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final ExamPaper paper =
+          await assetSource.resolveFullPaper(snapshot.paperId);
+      final Map<QuestionNum, String> userKeys =
+          await storage.loadUserKeys(snapshot.paperId);
+      if (_disposed) {
+        return;
+      }
+
+      _selectedPaper = _findSummaryById(snapshot.paperId) ?? paper.summary;
+      _pendingResume = null;
+
+      final Millis sectionMs =
+          snapshot.sectionElapsed[snapshot.currentSection] ?? const Millis(0);
+      final ExamState restored = ExamState(
+        paper: paper,
+        mode: snapshot.mode,
+        phase: RunningPhase(
+          section: snapshot.currentSection,
+          activeQuestion: snapshot.activeQuestion,
+          activeCarefulPassage: snapshot.activeCarefulPassage,
+          elapsed: sectionMs,
+        ),
+        sectionOrder: snapshot.sectionOrder,
+        sectionElapsed: snapshot.sectionElapsed,
+        sectionSubmitted: snapshot.sectionSubmitted,
+        writingDraft: snapshot.writingDraft,
+        translationDraft: snapshot.translationDraft,
+        listeningAnswers: snapshot.listeningAnswers,
+        readingAnswers: snapshot.readingAnswers,
+        eliminations: snapshot.eliminations,
+        flaggedQuestions: snapshot.flaggedQuestions,
+        revealedQuestions: snapshot.revealedQuestions,
+        activeReadingSubType: snapshot.activeReadingSubType,
+        selectedClozeBlank: snapshot.activeReadingSubType == ReadingSubType.cloze
+            ? snapshot.activeQuestion
+            : null,
+        selectedMatchQuestion:
+            snapshot.activeReadingSubType == ReadingSubType.match
+                ? snapshot.activeQuestion
+                : null,
+        activeCarefulPassage: snapshot.activeCarefulPassage,
+      );
+
+      final bool hasAudio =
+          snapshot.sectionOrder.contains(SectionKind.listening) &&
+              paper.hasListening;
+      await _activateExamController(
+        paper: paper,
+        initialState: restored,
+        userKeys: userKeys,
+        hasAudio: hasAudio,
+        restoreState: restored,
+      );
+    } catch (error) {
+      if (_disposed) {
+        return;
+      }
+      _errorMessage = error.toString();
+    } finally {
+      if (!_disposed) {
+        _isLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> discardPendingSession() async {
+    final ActiveSessionSnapshot? snapshot = _pendingResume;
+    if (_disposed || snapshot == null) {
+      return;
+    }
+    _pendingResume = null;
+    notifyListeners();
+    await storage.clearActiveSession(snapshot.paperId);
+  }
+
+  /// Persists any active attempt, pauses audio, and returns to the library view.
+  Future<void> exitToLibrary() async {
+    if (_disposed) {
+      return;
+    }
+    final ExamState? state = _examController?.state;
+    final PaperId? activeId = state?.paper?.summary.id;
+    if (state != null &&
+        (state.phase is RunningPhase || state.phase is PausedVeilPhase)) {
+      await _persistSnapshot(state);
+    }
+    await audioEngine.pause();
+    await _audioFetchSub?.cancel();
+    _audioFetchSub = null;
+    _audioFetchEvent = null;
+    await _teardownExam();
+    if (_disposed) {
+      return;
+    }
+    if (activeId != null && state?.phase is! GradedPhase) {
+      _pendingResume = await storage.loadActiveSession(activeId);
+    }
+    notifyListeners();
+  }
+
+  void dispatch(ExamCommand cmd) {
+    if (_disposed) {
+      return;
+    }
+    if (cmd is AudioControl) {
+      _handleAudioControl(cmd);
+      return;
+    }
+
+    final ExamController? controller = _examController;
+    if (controller == null) {
+      return;
+    }
+    controller.dispatch(cmd);
+
+    final ExamState state = controller.state;
+    if (state.phase is RunningPhase || state.phase is PausedVeilPhase) {
+      if (cmd is TickElapsed) {
+        final DateTime now = DateTime.now();
+        if (now.difference(_lastSnapshotSavedAt) >= _tickSnapshotThrottle) {
+          unawaited(_persistSnapshot(state));
+        }
+      } else if (_shouldPersistImmediately(cmd)) {
+        unawaited(_persistSnapshot(state));
+      }
+    }
+  }
+
+  Future<void> fetchBiliAudioForPaper(
+    PaperSummary summary, {
+    String? sessData,
+  }) async {
+    if (_disposed) {
+      return;
+    }
+    final int? biliPage = _resolveBiliPage(summary);
+    if (biliPage == null) {
+      return;
+    }
+
+    final String? cached =
+        await audioFetcher.cachedAudioPath(biliBvid, biliPage);
+    if (_disposed) {
+      return;
+    }
+    if (cached != null && cached.isNotEmpty) {
+      _audioFetchEvent = AudioFetchCompleted(localPath: cached);
+      notifyListeners();
+      await audioEngine.loadFile(cached);
+      return;
+    }
+
+    await _audioFetchSub?.cancel();
+    _audioFetchSub = null;
+    _audioFetchEvent = null;
+    notifyListeners();
+
+    final Completer<void> completer = Completer<void>();
+    _audioFetchSub = audioFetcher
+        .fetchAudio(biliBvid, biliPage, sessData: sessData)
+        .listen(
+          (AudioFetchEvent event) async {
+            if (_disposed) {
+              if (!completer.isCompleted) {
+                completer.complete();
+              }
+              return;
+            }
+            _audioFetchEvent = event;
+            notifyListeners();
+            if (event is AudioFetchCompleted) {
+              try {
+                await audioEngine.loadFile(event.localPath);
+              } finally {
+                if (!completer.isCompleted) {
+                  completer.complete();
+                }
+              }
+            } else if (event is AudioFetchFailed) {
+              if (!completer.isCompleted) {
+                completer.complete();
+              }
+            }
+          },
+          onError: (Object error) {
+            if (!_disposed) {
+              _audioFetchEvent = AudioFetchFailed(message: error.toString());
+              notifyListeners();
+            }
+            if (!completer.isCompleted) {
+              completer.complete();
+            }
+          },
+          onDone: () {
+            if (!completer.isCompleted) {
+              completer.complete();
+            }
+          },
+        );
+    await completer.future;
+  }
+
+  Future<void> loadLocalAudioFile(String filePath) async {
+    if (_disposed) {
+      return;
+    }
+    _audioFetchEvent = AudioFetchCompleted(localPath: filePath);
+    notifyListeners();
+    await audioEngine.loadFile(filePath);
+  }
+
+  Future<void> toggleDarkMode() async {
+    if (_disposed) {
+      return;
+    }
+    _prefs = UserPreferences(
+      darkMode: !_prefs.darkMode,
+      fontScale: _prefs.fontScale,
+      defaultPlaybackSpeed: _prefs.defaultPlaybackSpeed,
+      showTimerInPractice: _prefs.showTimerInPractice,
+      instantRevealInPractice: _prefs.instantRevealInPractice,
+    );
+    notifyListeners();
+    await storage.savePreferences(_prefs);
+  }
+
+  Future<void> setFontScale(double scale) async {
+    if (_disposed) {
+      return;
+    }
+    final double clamped = scale.clamp(0.75, 2.0);
+    _prefs = UserPreferences(
+      darkMode: _prefs.darkMode,
+      fontScale: clamped,
+      defaultPlaybackSpeed: _prefs.defaultPlaybackSpeed,
+      showTimerInPractice: _prefs.showTimerInPractice,
+      instantRevealInPractice: _prefs.instantRevealInPractice,
+    );
+    notifyListeners();
+    await storage.savePreferences(_prefs);
+  }
+
+  void toggleHighlight(String key) {
+    if (_disposed) {
+      return;
+    }
+    if (!_highlights.remove(key)) {
+      _highlights.add(key);
+    }
+    notifyListeners();
+  }
+
+  void setParagraphNote(String key, String note) {
+    if (_disposed) {
+      return;
+    }
+    if (note.isEmpty) {
+      _paragraphNotes.remove(key);
+    } else {
+      _paragraphNotes[key] = note;
+    }
+    notifyListeners();
+  }
+
+  Future<void> saveUserKey(QuestionNum num, String key) async {
+    if (_disposed) {
+      return;
+    }
+    final String normalized = key.trim().toUpperCase();
+    if (normalized.isEmpty) {
+      _activeUserKeys.remove(num);
+    } else {
+      _activeUserKeys[num] = normalized;
+    }
+
+    final ExamPaper? paper = currentPaper;
+    if (paper != null) {
+      _syncExamKeyMaps(paper, _activeUserKeys);
+    }
+    notifyListeners();
+
+    final PaperId? paperId = paper?.summary.id ?? _selectedPaper?.id;
+    if (paperId != null) {
+      await storage.saveUserKeys(
+        paperId,
+        Map<QuestionNum, String>.unmodifiable(_activeUserKeys),
+      );
+    }
+  }
+
+  Future<void> toggleMistakeMastered(String id, bool mastered) async {
+    if (_disposed) {
+      return;
+    }
+    final int idx = _mistakes.indexWhere((MistakeEntry m) => m.id == id);
+    if (idx >= 0) {
+      final MistakeEntry existing = _mistakes[idx];
+      final List<MistakeEntry> updated = List<MistakeEntry>.of(_mistakes);
+      updated[idx] = MistakeEntry(
+        id: existing.id,
+        paperId: existing.paperId,
+        section: existing.section,
+        questionNum: existing.questionNum,
+        userAnswer: existing.userAnswer,
+        correctAnswer: existing.correctAnswer,
+        recordedAt: existing.recordedAt,
+        wrongCount: existing.wrongCount,
+        mastered: mastered,
+      );
+      _mistakes = List<MistakeEntry>.unmodifiable(updated);
+      notifyListeners();
+    }
+    await storage.setMistakeMastered(id, mastered);
+  }
+
+  Future<ExportOutcome> exportCurrentReport() async {
+    final _ReportPayload? payload = _buildCurrentReport();
+    if (payload == null) {
+      return const ExportFailed(message: 'No active or graded exam to export.');
+    }
+    return exporter.exportMarkdown(
+      suggestedFileName: payload.fileName,
+      content: payload.markdown,
+    );
+  }
+
+  Future<void> copyCurrentReport() async {
+    final _ReportPayload? payload = _buildCurrentReport();
+    if (payload == null) {
+      return;
+    }
+    await exporter.copyToClipboard(payload.markdown);
+  }
+
+  Future<void> _activateExamController({
+    required ExamPaper paper,
+    required ExamState initialState,
+    required Map<QuestionNum, String> userKeys,
+    required bool hasAudio,
+    ExamState? restoreState,
+  }) async {
+    await _teardownExam();
+    if (_disposed) {
+      return;
+    }
+
+    _activeUserKeys = Map<QuestionNum, String>.of(userKeys);
+    _syncExamKeyMaps(paper, _activeUserKeys);
+
+    final ExamController controller = ExamController(
+      initialState: initialState,
+      hasAudio: hasAudio,
+      userListeningKeys: _examListeningKeys,
+      userReadingKeys: _examReadingKeys,
+    );
+    if (restoreState != null) {
+      controller.restore(restoreState);
+    }
+
+    _examController = controller;
+    _examStateSub = controller.stateStream.listen(_onExamState);
+    _examEventSub = controller.events.listen(_onExamEvent);
+
+    if (enableTicker) {
+      _tickerTimer = Timer.periodic(_tickInterval, _onTicker);
+    }
+  }
+
+  Future<void> _teardownExam() async {
+    _tickerTimer?.cancel();
+    _tickerTimer = null;
+    await _examStateSub?.cancel();
+    _examStateSub = null;
+    await _examEventSub?.cancel();
+    _examEventSub = null;
+    _examController?.dispose();
+    _examController = null;
+    _examListeningKeys.clear();
+    _examReadingKeys.clear();
+  }
+
+  void _syncExamKeyMaps(
+    ExamPaper paper,
+    Map<QuestionNum, String> source,
+  ) {
+    _examListeningKeys.clear();
+    _examReadingKeys.clear();
+    final Set<QuestionNum> listeningNums = <QuestionNum>{
+      for (final McqQuestion q in paper.listeningQuestions) q.num,
+    };
+    for (final MapEntry<QuestionNum, String> entry in source.entries) {
+      if (listeningNums.contains(entry.key)) {
+        _examListeningKeys[entry.key] = entry.value;
+      } else if (paper.readingQuestionSubType(entry.key) != null) {
+        _examReadingKeys[entry.key] = entry.value;
+      }
+    }
+  }
+
+  void _onTicker(Timer timer) {
+    if (_disposed) {
+      timer.cancel();
+      return;
+    }
+    final ExamController? controller = _examController;
+    if (controller != null && controller.phase is RunningPhase) {
+      dispatch(const TickElapsed(Millis(1000)));
+    }
+  }
+
+  void _onAudioState(AudioPlaybackState state) {
+    if (_disposed) {
+      return;
+    }
+    _audioState = state;
+    notifyListeners();
+  }
+
+  void _onExamState(ExamState state) {
+    if (_disposed) {
+      return;
+    }
+    if (state.phase is GradedPhase) {
+      _tickerTimer?.cancel();
+      _tickerTimer = null;
+    }
+    notifyListeners();
+  }
+
+  void _onExamEvent(ExamEvent event) {
+    if (_disposed) {
+      return;
+    }
+    switch (event) {
+      case MistakeRecordedEvent():
+        _recordMistake(event);
+      case AttemptSubmittedEvent():
+        _recordAttempt(event);
+      case SectionCompletedEvent():
+        break;
+    }
+  }
+
+  void _recordMistake(MistakeRecordedEvent event) {
+    final int existingIdx = _mistakes.indexWhere(
+      (MistakeEntry m) =>
+          m.paperId == event.paperId &&
+          m.section == event.section &&
+          m.questionNum == event.questionNum,
+    );
+    final String id = existingIdx >= 0
+        ? _mistakes[existingIdx].id
+        : '${event.paperId.value}_${event.section.name}_${event.questionNum.value}';
+    final int wrongCount =
+        existingIdx >= 0 ? _mistakes[existingIdx].wrongCount + 1 : 1;
+
+    final MistakeEntry entry = MistakeEntry(
+      id: id,
+      paperId: event.paperId,
+      section: event.section,
+      questionNum: event.questionNum,
+      userAnswer: event.userAnswer,
+      correctAnswer: event.correctAnswer,
+      recordedAt: DateTime.now(),
+      wrongCount: wrongCount,
+      mastered: false,
+    );
+
+    final List<MistakeEntry> updated = List<MistakeEntry>.of(_mistakes);
+    if (existingIdx >= 0) {
+      updated.removeAt(existingIdx);
+    }
+    updated.insert(0, entry);
+    _mistakes = List<MistakeEntry>.unmodifiable(updated);
+    notifyListeners();
+    unawaited(storage.upsertMistake(entry));
+  }
+
+  void _recordAttempt(AttemptSubmittedEvent event) {
+    final ExamState? state = _examController?.state;
+    if (state == null) {
+      return;
+    }
+    final DateTime now = DateTime.now();
+    final String title = state.paper?.summary.title ??
+        _selectedPaper?.title ??
+        event.paperId.value;
+
+    final AttemptRecord record = AttemptRecord(
+      id: '${event.paperId.value}_${now.microsecondsSinceEpoch}',
+      paperId: event.paperId,
+      paperTitle: title,
+      submittedAt: now,
+      mode: event.mode,
+      result: event.result,
+      totalElapsed: event.totalElapsed,
+      writingDraft: state.writingDraft,
+      translationDraft: state.translationDraft,
+      listeningAnswers: state.listeningAnswers,
+      readingAnswers: state.readingAnswers,
+    );
+
+    _attempts = List<AttemptRecord>.unmodifiable(<AttemptRecord>[
+      record,
+      ..._attempts,
+    ]);
+    notifyListeners();
+    unawaited(_persistSubmittedAttempt(record, event.paperId));
+  }
+
+  Future<void> _persistSubmittedAttempt(
+    AttemptRecord record,
+    PaperId paperId,
+  ) async {
+    await storage.saveAttempt(record);
+    await storage.clearActiveSession(paperId);
+  }
+
+  Future<void> _persistSnapshot(ExamState state) async {
+    final ExamPaper? paper = state.paper;
+    if (paper == null) {
+      return;
+    }
+    final RunningPhase? running = switch (state.phase) {
+      final RunningPhase r => r,
+      PausedVeilPhase(:final resumeTo) => resumeTo,
+      LibraryPhase() || GradedPhase() => null,
+    };
+    if (running == null) {
+      return;
+    }
+    final DateTime now = DateTime.now();
+    _lastSnapshotSavedAt = now;
+
+    final ActiveSessionSnapshot snapshot = ActiveSessionSnapshot(
+      paperId: paper.summary.id,
+      mode: state.mode,
+      currentSection: running.section,
+      activeQuestion: running.activeQuestion,
+      activeReadingSubType: state.activeReadingSubType,
+      activeCarefulPassage: running.activeCarefulPassage,
+      sectionOrder: state.sectionOrder,
+      sectionElapsed: state.sectionElapsed,
+      sectionSubmitted: state.sectionSubmitted,
+      writingDraft: state.writingDraft,
+      translationDraft: state.translationDraft,
+      listeningAnswers: state.listeningAnswers,
+      readingAnswers: state.readingAnswers,
+      eliminations: state.eliminations,
+      flaggedQuestions: state.flaggedQuestions,
+      revealedQuestions: state.revealedQuestions,
+      savedAt: now,
+    );
+    await storage.saveActiveSession(snapshot);
+  }
+
+  void _handleAudioControl(AudioControl cmd) {
+    switch (cmd.action) {
+      case AudioControlAction.play:
+        unawaited(audioEngine.play());
+      case AudioControlAction.pause:
+        unawaited(audioEngine.pause());
+      case AudioControlAction.togglePlayPause:
+        if (_audioState.status == AudioPlaybackStatus.playing) {
+          unawaited(audioEngine.pause());
+        } else {
+          unawaited(audioEngine.play());
+        }
+      case AudioControlAction.seek:
+        final Millis? pos = cmd.position;
+        if (pos != null) {
+          unawaited(audioEngine.seek(pos));
+        }
+      case AudioControlAction.setSpeed:
+        final double? speed = cmd.speed;
+        if (speed != null) {
+          unawaited(audioEngine.setSpeed(speed));
+        }
+    }
+  }
+
+  int? _resolveBiliPage(PaperSummary summary) {
+    switch (summary.listeningSource) {
+      case StandardListening(:final int? biliPage):
+        return biliPage;
+      case SharedListening(:final PaperId sourcePaperId):
+        final PaperSummary? target = _findSummaryById(sourcePaperId);
+        if (target?.listeningSource case StandardListening(:final biliPage)) {
+          return biliPage;
+        }
+        return null;
+      case NoListening():
+        return null;
+    }
+  }
+
+  PaperSummary? _findSummaryById(PaperId id) {
+    for (final PaperSummary summary in _papers) {
+      if (summary.id == id) {
+        return summary;
+      }
+    }
+    return null;
+  }
+
+  _ReportPayload? _buildCurrentReport() {
+    final ExamState? state = _examController?.state;
+    final ExamPaper? paper = state?.paper;
+    if (state == null || paper == null) {
+      return null;
+    }
+    final GradingResult result = switch (state.phase) {
+      GradedPhase(:final result) => result,
+      _ => ExamGrader.grade(
+          paper: paper,
+          writingDraft: state.writingDraft,
+          translationDraft: state.translationDraft,
+          listeningAnswers: state.listeningAnswers,
+          readingAnswers: state.readingAnswers,
+          hasAudio: _examController?.hasAudio ?? paper.hasListening,
+          userListeningKeys: _examListeningKeys,
+          userReadingKeys: _examReadingKeys,
+        ),
+    };
+    final String markdown = MarkdownReportBuilder.build(
+      paper: paper,
+      state: state,
+      result: result,
+    );
+    return _ReportPayload(
+      fileName: '${paper.summary.id.value}_report.md',
+      markdown: markdown,
+    );
+  }
+
+  static bool _shouldPersistImmediately(ExamCommand cmd) {
+    return switch (cmd) {
+      PickOption() ||
+      ClearQuestionAnswer() ||
+      ClearAllReadingSubSection() ||
+      UpdateDraftText() ||
+      JumpToSection() ||
+      SwitchReadingSubType() ||
+      SelectQuestion() ||
+      StepQuestion() ||
+      SelectClozeBlank() ||
+      SelectCarefulPassage() ||
+      ToggleFlag() ||
+      ToggleEliminate() ||
+      RevealPracticeAnswer() ||
+      TogglePauseVeil() ||
+      SubmitAttempt() =>
+        true,
+      TickElapsed() || AudioControl() => false,
+    };
+  }
+
+  @override
+  void dispose() {
+    if (_disposed) {
+      return;
+    }
+    _disposed = true;
+    _tickerTimer?.cancel();
+    _tickerTimer = null;
+    unawaited(_audioStateSub?.cancel());
+    unawaited(_audioFetchSub?.cancel());
+    unawaited(_examStateSub?.cancel());
+    unawaited(_examEventSub?.cancel());
+    _examController?.dispose();
+    super.dispose();
+  }
+}
+
+final class _ReportPayload {
+  const _ReportPayload({
+    required this.fileName,
+    required this.markdown,
+  });
+
+  final String fileName;
+  final String markdown;
+}

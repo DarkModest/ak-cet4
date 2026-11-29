@@ -1,0 +1,17 @@
+=== META ===
+id: 2022_06_3
+title: 2022年6月大学英语四级真题（第3套）
+session: 2022.06
+set: 3
+format: modern
+source_mode: pdf
+listening_mode: shared_with:2022_06_1
+shared_reading_from: 2022_06_1
+bili_page: none
+answer_source: pending_ocr
+
+=== WRITING ===
+Suppose you are going to write a proposal to your school clinic for improving its service. You are to write about its current problems and possible solutions to these problems. You will have 30 minutes te write the proposal. You should write at least 120 words but no more than 180 words.
+
+=== TRANSLATION ===
+从前，有个农夫正在地里耕作，突然看见一只兔子飞奔而过，撞在一棵大树上死了。农夫毫不费力就吃到了免肉，心里非常高兴。他想，"如果总是这样该多好啊！"于是，他不再耕作，每天守候在那棵树旁，等待着能再捡到撞死在树上的兔子。他等呀等，等了一天又一天，田地也荒芜了，却再也没有等到第二只兔子。人们因而都嘲潮笑他把偶然当成了必然。
