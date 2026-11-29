@@ -52,6 +52,11 @@ final class AkCet4Controller extends ChangeNotifier {
   StreamSubscription<ExamEvent>? _examEventSub;
   Timer? _tickerTimer;
   DateTime _lastSnapshotSavedAt = DateTime.fromMillisecondsSinceEpoch(0);
+  int _sessionEpoch = 0;
+  int _audioFetchEpoch = 0;
+  bool _isFetchingAudio = false;
+  Completer<void>? _activeFetchCompleter;
+  Future<void> _pendingKeyWrite = Future<void>.value();
   bool _disposed = false;
 
   List<PaperSummary> get papers => _papers;
@@ -63,6 +68,8 @@ final class AkCet4Controller extends ChangeNotifier {
   ExamController? get examController => _examController;
   AudioPlaybackState get audioState => _audioState;
   AudioFetchEvent? get audioFetchEvent => _audioFetchEvent;
+  bool get isFetchingAudio =>
+      _isFetchingAudio || _audioFetchEvent is AudioFetchProgress;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
@@ -147,15 +154,23 @@ final class AkCet4Controller extends ChangeNotifier {
     if (_disposed) {
       return;
     }
+    final int epoch = ++_sessionEpoch;
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
       final ExamPaper paper = await assetSource.resolveFullPaper(summary.id);
+      if (_disposed || epoch != _sessionEpoch) {
+        return;
+      }
+      await _pendingKeyWrite;
+      if (_disposed || epoch != _sessionEpoch) {
+        return;
+      }
       final Map<QuestionNum, String> userKeys =
           await storage.loadUserKeys(summary.id);
-      if (_disposed) {
+      if (_disposed || epoch != _sessionEpoch) {
         return;
       }
 
@@ -168,20 +183,27 @@ final class AkCet4Controller extends ChangeNotifier {
         paper: paper,
         mode: mode,
       );
+      final bool hasAudio = withAudio &&
+          initialState.sectionOrder.contains(SectionKind.listening) &&
+          paper.hasListening;
       await _activateExamController(
         paper: paper,
         initialState: initialState,
         userKeys: userKeys,
-        hasAudio: withAudio && paper.hasListening,
+        hasAudio: hasAudio,
+        epoch: epoch,
       );
+      if (_disposed || epoch != _sessionEpoch) {
+        return;
+      }
       await _persistSnapshot(initialState);
     } catch (error) {
-      if (_disposed) {
+      if (_disposed || epoch != _sessionEpoch) {
         return;
       }
       _errorMessage = error.toString();
     } finally {
-      if (!_disposed) {
+      if (!_disposed && epoch == _sessionEpoch) {
         _isLoading = false;
         notifyListeners();
       }
@@ -193,6 +215,7 @@ final class AkCet4Controller extends ChangeNotifier {
     if (_disposed || snapshot == null) {
       return;
     }
+    final int epoch = ++_sessionEpoch;
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -200,9 +223,16 @@ final class AkCet4Controller extends ChangeNotifier {
     try {
       final ExamPaper paper =
           await assetSource.resolveFullPaper(snapshot.paperId);
+      if (_disposed || epoch != _sessionEpoch) {
+        return;
+      }
+      await _pendingKeyWrite;
+      if (_disposed || epoch != _sessionEpoch) {
+        return;
+      }
       final Map<QuestionNum, String> userKeys =
           await storage.loadUserKeys(snapshot.paperId);
-      if (_disposed) {
+      if (_disposed || epoch != _sessionEpoch) {
         return;
       }
 
@@ -250,14 +280,18 @@ final class AkCet4Controller extends ChangeNotifier {
         userKeys: userKeys,
         hasAudio: hasAudio,
         restoreState: restored,
+        epoch: epoch,
       );
+      if (_disposed || epoch != _sessionEpoch) {
+        return;
+      }
     } catch (error) {
-      if (_disposed) {
+      if (_disposed || epoch != _sessionEpoch) {
         return;
       }
       _errorMessage = error.toString();
     } finally {
-      if (!_disposed) {
+      if (!_disposed && epoch == _sessionEpoch) {
         _isLoading = false;
         notifyListeners();
       }
@@ -279,6 +313,10 @@ final class AkCet4Controller extends ChangeNotifier {
     if (_disposed) {
       return;
     }
+    final int exitEpoch = ++_sessionEpoch;
+    ++_audioFetchEpoch;
+    _isLoading = false;
+    _isFetchingAudio = false;
     final ExamController? prev = _examController;
     final ExamState? state = prev?.state;
     final PaperId? activeId = state?.paper?.summary.id;
@@ -286,6 +324,7 @@ final class AkCet4Controller extends ChangeNotifier {
     _tickerTimer = null;
     _examController = null;
     _audioFetchEvent = null;
+    _completeActiveFetch();
     notifyListeners();
 
     if (state != null &&
@@ -302,11 +341,16 @@ final class AkCet4Controller extends ChangeNotifier {
     prev?.dispose();
     _examListeningKeys.clear();
     _examReadingKeys.clear();
-    if (_disposed) {
+    if (_disposed || exitEpoch != _sessionEpoch) {
       return;
     }
     if (activeId != null && state?.phase is! GradedPhase) {
-      _pendingResume = await storage.loadActiveSession(activeId);
+      final ActiveSessionSnapshot? resumed =
+          await storage.loadActiveSession(activeId);
+      if (_disposed || exitEpoch != _sessionEpoch) {
+        return;
+      }
+      _pendingResume = resumed;
       notifyListeners();
     }
   }
@@ -339,6 +383,14 @@ final class AkCet4Controller extends ChangeNotifier {
     }
   }
 
+  void _completeActiveFetch() {
+    final Completer<void>? completer = _activeFetchCompleter;
+    _activeFetchCompleter = null;
+    if (completer != null && !completer.isCompleted) {
+      completer.complete();
+    }
+  }
+
   Future<void> fetchBiliAudioForPaper(
     PaperSummary summary, {
     String? sessData,
@@ -351,66 +403,105 @@ final class AkCet4Controller extends ChangeNotifier {
       return;
     }
 
-    final String? cached =
-        await audioFetcher.cachedAudioPath(biliBvid, biliPage);
-    if (_disposed) {
-      return;
-    }
-    if (cached != null && cached.isNotEmpty) {
-      _audioFetchEvent = AudioFetchCompleted(localPath: cached);
-      notifyListeners();
-      await audioEngine.loadFile(cached);
+    final int fetchEpoch = ++_audioFetchEpoch;
+    _completeActiveFetch();
+    await _audioFetchSub?.cancel();
+    _audioFetchSub = null;
+    if (_disposed || fetchEpoch != _audioFetchEpoch) {
       return;
     }
 
-    await _audioFetchSub?.cancel();
-    _audioFetchSub = null;
+    _isFetchingAudio = true;
     _audioFetchEvent = null;
     notifyListeners();
 
-    final Completer<void> completer = Completer<void>();
-    _audioFetchSub = audioFetcher
-        .fetchAudio(biliBvid, biliPage, sessData: sessData)
-        .listen(
-          (AudioFetchEvent event) async {
-            if (_disposed) {
-              if (!completer.isCompleted) {
-                completer.complete();
-              }
-              return;
-            }
-            _audioFetchEvent = event;
+    Completer<void>? completer;
+    try {
+      final String? cached =
+          await audioFetcher.cachedAudioPath(biliBvid, biliPage);
+      if (_disposed || fetchEpoch != _audioFetchEpoch) {
+        return;
+      }
+      if (cached != null && cached.isNotEmpty) {
+        _audioFetchEvent = AudioFetchCompleted(localPath: cached);
+        notifyListeners();
+        try {
+          await audioEngine.loadFile(cached);
+        } catch (error) {
+          if (!_disposed && fetchEpoch == _audioFetchEpoch) {
+            _audioFetchEvent = AudioFetchFailed(message: error.toString());
             notifyListeners();
-            if (event is AudioFetchCompleted) {
-              try {
-                await audioEngine.loadFile(event.localPath);
-              } finally {
-                if (!completer.isCompleted) {
-                  completer.complete();
+          }
+        }
+        return;
+      }
+
+      _audioFetchEvent = const AudioFetchProgress(receivedBytes: 0);
+      notifyListeners();
+
+      final Completer<void> fetchCompleter = Completer<void>();
+      completer = fetchCompleter;
+      _activeFetchCompleter = fetchCompleter;
+      _audioFetchSub = audioFetcher
+          .fetchAudio(biliBvid, biliPage, sessData: sessData)
+          .listen(
+            (AudioFetchEvent event) async {
+              if (_disposed || fetchEpoch != _audioFetchEpoch) {
+                if (!fetchCompleter.isCompleted) {
+                  fetchCompleter.complete();
+                }
+                return;
+              }
+              _audioFetchEvent = event;
+              notifyListeners();
+              if (event is AudioFetchCompleted) {
+                try {
+                  await audioEngine.loadFile(event.localPath);
+                } catch (error) {
+                  if (!_disposed && fetchEpoch == _audioFetchEpoch) {
+                    _audioFetchEvent = AudioFetchFailed(
+                      message: error.toString(),
+                    );
+                    notifyListeners();
+                  }
+                } finally {
+                  if (!fetchCompleter.isCompleted) {
+                    fetchCompleter.complete();
+                  }
+                }
+              } else if (event is AudioFetchFailed) {
+                if (!fetchCompleter.isCompleted) {
+                  fetchCompleter.complete();
                 }
               }
-            } else if (event is AudioFetchFailed) {
-              if (!completer.isCompleted) {
-                completer.complete();
+            },
+            onError: (Object error) {
+              if (!_disposed && fetchEpoch == _audioFetchEpoch) {
+                _audioFetchEvent = AudioFetchFailed(message: error.toString());
+                notifyListeners();
               }
-            }
-          },
-          onError: (Object error) {
-            if (!_disposed) {
-              _audioFetchEvent = AudioFetchFailed(message: error.toString());
-              notifyListeners();
-            }
-            if (!completer.isCompleted) {
-              completer.complete();
-            }
-          },
-          onDone: () {
-            if (!completer.isCompleted) {
-              completer.complete();
-            }
-          },
-        );
-    await completer.future;
+              if (!fetchCompleter.isCompleted) {
+                fetchCompleter.complete();
+              }
+            },
+            onDone: () {
+              if (!fetchCompleter.isCompleted) {
+                fetchCompleter.complete();
+              }
+            },
+          );
+      await fetchCompleter.future;
+    } finally {
+      if (fetchEpoch == _audioFetchEpoch) {
+        _isFetchingAudio = false;
+        if (completer != null && identical(_activeFetchCompleter, completer)) {
+          _activeFetchCompleter = null;
+        }
+        if (!_disposed) {
+          notifyListeners();
+        }
+      }
+    }
   }
 
   Future<void> loadLocalAudioFile(String filePath) async {
@@ -494,10 +585,22 @@ final class AkCet4Controller extends ChangeNotifier {
 
     final PaperId? paperId = paper?.summary.id ?? _selectedPaper?.id;
     if (paperId != null) {
-      await storage.saveUserKeys(
-        paperId,
-        Map<QuestionNum, String>.unmodifiable(_activeUserKeys),
-      );
+      final Map<QuestionNum, String> snapshot =
+          Map<QuestionNum, String>.unmodifiable(_activeUserKeys);
+      _pendingKeyWrite = _pendingKeyWrite.then((_) async {
+        if (_disposed) {
+          return;
+        }
+        try {
+          await storage.saveUserKeys(paperId, snapshot);
+        } catch (error) {
+          if (!_disposed) {
+            _errorMessage = 'Failed to save user keys: $error';
+            notifyListeners();
+          }
+        }
+      });
+      await _pendingKeyWrite;
     }
   }
 
@@ -550,10 +653,11 @@ final class AkCet4Controller extends ChangeNotifier {
     required ExamState initialState,
     required Map<QuestionNum, String> userKeys,
     required bool hasAudio,
+    required int epoch,
     ExamState? restoreState,
   }) async {
     await _teardownExam();
-    if (_disposed) {
+    if (_disposed || epoch != _sessionEpoch) {
       return;
     }
 
@@ -725,8 +829,15 @@ final class AkCet4Controller extends ChangeNotifier {
     AttemptRecord record,
     PaperId paperId,
   ) async {
-    await storage.saveAttempt(record);
-    await storage.clearActiveSession(paperId);
+    try {
+      await storage.saveAttempt(record);
+      await storage.clearActiveSession(paperId);
+    } catch (error) {
+      if (!_disposed) {
+        _errorMessage = 'Failed to save attempt: $error';
+        notifyListeners();
+      }
+    }
   }
 
   Future<void> _persistSnapshot(ExamState state) async {
@@ -874,13 +985,23 @@ final class AkCet4Controller extends ChangeNotifier {
       return;
     }
     _disposed = true;
+    ++_sessionEpoch;
+    ++_audioFetchEpoch;
+    _isFetchingAudio = false;
     _tickerTimer?.cancel();
     _tickerTimer = null;
+    _completeActiveFetch();
     unawaited(_audioStateSub?.cancel());
+    _audioStateSub = null;
     unawaited(_audioFetchSub?.cancel());
+    _audioFetchSub = null;
     unawaited(_examStateSub?.cancel());
+    _examStateSub = null;
     unawaited(_examEventSub?.cancel());
+    _examEventSub = null;
     _examController?.dispose();
+    _examController = null;
+    unawaited(audioEngine.dispose());
     super.dispose();
   }
 }

@@ -849,6 +849,8 @@ class _ListeningAudioBar extends StatelessWidget {
     final int posMs =
         durationMs > 0 ? audio.position.value.clamp(0, durationMs) : 0;
     final bool canFetchBili = _hasBiliPage(summary);
+    final bool isFetchingBili =
+        controller.isFetchingAudio || fetchEvent is AudioFetchProgress;
     final bool missingBiliPage =
         summary.listeningSource is StandardListening && !canFetchBili;
 
@@ -898,9 +900,11 @@ class _ListeningAudioBar extends StatelessWidget {
                 ),
               if (canFetchBili)
                 OutlinedButton.icon(
-                  onPressed: () => unawaited(
-                    controller.fetchBiliAudioForPaper(summary),
-                  ),
+                  onPressed: isFetchingBili
+                      ? null
+                      : () => unawaited(
+                            controller.fetchBiliAudioForPaper(summary),
+                          ),
                   icon: const Icon(Icons.cloud_download_outlined, size: 17),
                   label: const Text('Fetch Bilibili Audio'),
                 ),

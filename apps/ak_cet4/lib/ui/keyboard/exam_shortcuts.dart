@@ -57,6 +57,8 @@ class ExamShortcuts extends StatelessWidget {
         SingleActivator(key): _PickOptionIntent(letter),
       const SingleActivator(LogicalKeyboardKey.keyM): const _MarkOrPickMIntent(),
       const SingleActivator(LogicalKeyboardKey.keyP): const _TogglePauseIntent(),
+      const SingleActivator(LogicalKeyboardKey.keyP, shift: true):
+          const _TogglePauseIntent(forcePause: true),
       for (final (LogicalKeyboardKey key, String letter) in _digitOptionKeys)
         SingleActivator(key): _PickOptionIntent(letter),
       for (final (LogicalKeyboardKey key, String letter)
@@ -165,21 +167,23 @@ class ExamShortcuts extends StatelessWidget {
             }
             return !_isEditableFocused();
           },
-          onInvoke: (_TogglePauseIntent _) {
-            final ExamState? state = controller.examState;
-            final ExamPhase? phase = state?.phase;
-            if (phase is RunningPhase &&
-                phase.section == SectionKind.reading &&
-                state?.activeReadingSubType == ReadingSubType.match) {
-              final List<MatchParagraph> paragraphs =
-                  state?.paper?.match?.paragraphs ?? const <MatchParagraph>[];
-              final bool hasP = paragraphs.any(
-                (MatchParagraph p) => p.letter.trim().toUpperCase() == 'P',
-              );
-              final QuestionNum? q = _activeQuestion();
-              if (hasP && q != null) {
-                controller.dispatch(PickOption(num: q, option: 'P'));
-                return;
+          onInvoke: (_TogglePauseIntent intent) {
+            if (!intent.forcePause) {
+              final ExamState? state = controller.examState;
+              final ExamPhase? phase = state?.phase;
+              if (phase is RunningPhase &&
+                  phase.section == SectionKind.reading &&
+                  state?.activeReadingSubType == ReadingSubType.match) {
+                final List<MatchParagraph> paragraphs =
+                    state?.paper?.match?.paragraphs ?? const <MatchParagraph>[];
+                final bool hasP = paragraphs.any(
+                  (MatchParagraph p) => p.letter.trim().toUpperCase() == 'P',
+                );
+                final QuestionNum? q = _activeQuestion();
+                if (hasP && q != null) {
+                  controller.dispatch(PickOption(num: q, option: 'P'));
+                  return;
+                }
               }
             }
             controller.dispatch(const TogglePauseVeil());
@@ -366,7 +370,9 @@ final class _ToggleFlagIntent extends Intent {
 }
 
 final class _TogglePauseIntent extends Intent {
-  const _TogglePauseIntent();
+  const _TogglePauseIntent({this.forcePause = false});
+
+  final bool forcePause;
 }
 
 final class _JumpToSectionIntent extends Intent {

@@ -45,11 +45,17 @@ final class DriftAppStoragePort implements AppStoragePort {
     return ActiveSessionSnapshot(
       paperId: PaperId(row.paperId),
       mode: _decodeSessionMode(row.modeJson),
-      currentSection: SectionKind.values.byName(row.currentSection),
+      currentSection: _decodeEnumOrDefault(
+        row.currentSection,
+        SectionKind.values,
+        SectionKind.writing,
+      ),
       activeQuestion:
           row.activeQuestion == null ? null : QuestionNum(row.activeQuestion!),
-      activeReadingSubType: ReadingSubType.values.byName(
+      activeReadingSubType: _decodeEnumOrDefault(
         row.activeReadingSubType,
+        ReadingSubType.values,
+        ReadingSubType.cloze,
       ),
       activeCarefulPassage: row.activeCarefulPassage,
       sectionOrder: _decodeSectionOrder(row.sectionOrderJson),
@@ -161,12 +167,19 @@ final class DriftAppStoragePort implements AppStoragePort {
       ($MistakesTable t) => OrderingTerm.desc(t.recordedAt),
     ]);
     final List<Mistake> rows = await query.get();
-    return List<MistakeEntry>.unmodifiable(<MistakeEntry>[
-      for (final Mistake row in rows)
+    final Map<String, SectionKind> sectionByName =
+        SectionKind.values.asNameMap();
+    final List<MistakeEntry> entries = <MistakeEntry>[];
+    for (final Mistake row in rows) {
+      final SectionKind? section = sectionByName[row.section];
+      if (section == null) {
+        continue;
+      }
+      entries.add(
         MistakeEntry(
           id: row.id,
           paperId: PaperId(row.paperId),
-          section: SectionKind.values.byName(row.section),
+          section: section,
           questionNum: QuestionNum(row.questionNum),
           userAnswer: row.userAnswer ?? '',
           correctAnswer: row.correctAnswer,
@@ -174,7 +187,9 @@ final class DriftAppStoragePort implements AppStoragePort {
           wrongCount: row.wrongCount,
           mastered: row.mastered,
         ),
-    ]);
+      );
+    }
+    return List<MistakeEntry>.unmodifiable(entries);
   }
 
   @override
@@ -344,14 +359,32 @@ List<Object?> _decodeJsonList(String raw) {
   return decoded;
 }
 
+T _decodeEnumOrDefault<T extends Enum>(
+  String? name,
+  List<T> values,
+  T fallback,
+) {
+  if (name == null) {
+    return fallback;
+  }
+  return values.asNameMap()[name] ?? fallback;
+}
+
 Set<T> _decodeEnumSet<T extends Enum>(Object? rawList, List<T> values) {
   if (rawList is! List<Object?>) {
     return <T>{};
   }
-  return <T>{
-    for (final Object? item in rawList)
-      if (item is String) values.byName(item),
-  };
+  final Map<String, T> byName = values.asNameMap();
+  final Set<T> result = <T>{};
+  for (final Object? item in rawList) {
+    if (item is String) {
+      final T? value = byName[item];
+      if (value != null) {
+        result.add(value);
+      }
+    }
+  }
+  return result;
 }
 
 String _encodeSessionMode(SessionMode mode) {
@@ -374,18 +407,24 @@ String _encodeSessionMode(SessionMode mode) {
 }
 
 SessionMode _decodeSessionMode(String raw) {
-  final Map<String, Object?> map = _decodeJsonMap(raw);
-  final String? kind = map['kind'] as String?;
-  if (kind == 'practice') {
-    return PracticeMode(
-      sections: _decodeEnumSet(map['sections'], SectionKind.values),
-      readingSubTypes: _decodeEnumSet(
-        map['readingSubTypes'],
-        ReadingSubType.values,
-      ),
-      countUpTimer: (map['countUpTimer'] as bool?) ?? true,
-      instantReveal: (map['instantReveal'] as bool?) ?? false,
-    );
+  try {
+    final Map<String, Object?> map = _decodeJsonMap(raw);
+    final Object? kind = map['kind'];
+    if (kind == 'practice') {
+      final Object? countUp = map['countUpTimer'];
+      final Object? instantReveal = map['instantReveal'];
+      return PracticeMode(
+        sections: _decodeEnumSet(map['sections'], SectionKind.values),
+        readingSubTypes: _decodeEnumSet(
+          map['readingSubTypes'],
+          ReadingSubType.values,
+        ),
+        countUpTimer: countUp is bool ? countUp : true,
+        instantReveal: instantReveal is bool ? instantReveal : false,
+      );
+    }
+  } catch (_) {
+    // Fall back to strict mock mode on corrupt or unknown session mode payloads.
   }
   return const StrictMockMode();
 }
@@ -397,10 +436,27 @@ String _encodeSectionOrder(List<SectionKind> order) {
 }
 
 List<SectionKind> _decodeSectionOrder(String raw) {
-  final List<Object?> list = _decodeJsonList(raw);
-  return List<SectionKind>.unmodifiable(<SectionKind>[
-    for (final Object? item in list) SectionKind.values.byName(item as String),
-  ]);
+  try {
+    final List<Object?> list = _decodeJsonList(raw);
+    final Map<String, SectionKind> byName = SectionKind.values.asNameMap();
+    final List<SectionKind> result = <SectionKind>[];
+    for (final Object? item in list) {
+      if (item is String) {
+        final SectionKind? section = byName[item];
+        if (section != null) {
+          result.add(section);
+        }
+      }
+    }
+    return List<SectionKind>.unmodifiable(result);
+  } catch (_) {
+    return const <SectionKind>[
+      SectionKind.writing,
+      SectionKind.listening,
+      SectionKind.reading,
+      SectionKind.translation,
+    ];
+  }
 }
 
 String _encodeSectionElapsed(Map<SectionKind, Millis> elapsed) {
@@ -411,11 +467,21 @@ String _encodeSectionElapsed(Map<SectionKind, Millis> elapsed) {
 }
 
 Map<SectionKind, Millis> _decodeSectionElapsed(String raw) {
-  final Map<String, Object?> map = _decodeJsonMap(raw);
-  return Map<SectionKind, Millis>.unmodifiable(<SectionKind, Millis>{
-    for (final MapEntry<String, Object?> entry in map.entries)
-      SectionKind.values.byName(entry.key): Millis(entry.value as int),
-  });
+  try {
+    final Map<String, Object?> map = _decodeJsonMap(raw);
+    final Map<String, SectionKind> byName = SectionKind.values.asNameMap();
+    final Map<SectionKind, Millis> result = <SectionKind, Millis>{};
+    for (final MapEntry<String, Object?> entry in map.entries) {
+      final SectionKind? section = byName[entry.key];
+      final Object? value = entry.value;
+      if (section != null && value is int) {
+        result[section] = Millis(value);
+      }
+    }
+    return Map<SectionKind, Millis>.unmodifiable(result);
+  } catch (_) {
+    return const <SectionKind, Millis>{};
+  }
 }
 
 String _encodeSectionSubmitted(Map<SectionKind, bool> submitted) {
@@ -426,11 +492,21 @@ String _encodeSectionSubmitted(Map<SectionKind, bool> submitted) {
 }
 
 Map<SectionKind, bool> _decodeSectionSubmitted(String raw) {
-  final Map<String, Object?> map = _decodeJsonMap(raw);
-  return Map<SectionKind, bool>.unmodifiable(<SectionKind, bool>{
-    for (final MapEntry<String, Object?> entry in map.entries)
-      SectionKind.values.byName(entry.key): entry.value as bool,
-  });
+  try {
+    final Map<String, Object?> map = _decodeJsonMap(raw);
+    final Map<String, SectionKind> byName = SectionKind.values.asNameMap();
+    final Map<SectionKind, bool> result = <SectionKind, bool>{};
+    for (final MapEntry<String, Object?> entry in map.entries) {
+      final SectionKind? section = byName[entry.key];
+      final Object? value = entry.value;
+      if (section != null && value is bool) {
+        result[section] = value;
+      }
+    }
+    return Map<SectionKind, bool>.unmodifiable(result);
+  } catch (_) {
+    return const <SectionKind, bool>{};
+  }
 }
 
 String _encodeQuestionAnswers(Map<QuestionNum, String> answers) {
@@ -493,15 +569,34 @@ List<GrammarError> _decodeGrammarErrors(Object? rawList) {
   if (rawList is! List<Object?>) {
     return const <GrammarError>[];
   }
-  return List<GrammarError>.unmodifiable(<GrammarError>[
-    for (final Object? item in rawList)
-      if (item is Map<String, Object?>)
+  final Map<String, GrammarErrorType> byName =
+      GrammarErrorType.values.asNameMap();
+  final List<GrammarError> result = <GrammarError>[];
+  for (final Object? item in rawList) {
+    if (item is! Map<String, Object?>) {
+      continue;
+    }
+    try {
+      final Object? rawType = item['type'];
+      final GrammarErrorType? type =
+          rawType is String ? byName[rawType] : null;
+      final Object? message = item['message'];
+      if (type == null || message is! String) {
+        continue;
+      }
+      final Object? context = item['context'];
+      result.add(
         GrammarError(
-          type: GrammarErrorType.values.byName(item['type'] as String),
-          message: item['message'] as String,
-          context: (item['context'] as String?) ?? '',
+          type: type,
+          message: message,
+          context: context is String ? context : '',
         ),
-  ]);
+      );
+    } catch (_) {
+      // Skip malformed grammar error entry.
+    }
+  }
+  return List<GrammarError>.unmodifiable(result);
 }
 
 Map<String, Object?> _questionDetailToMap(QuestionGradeDetail detail) {

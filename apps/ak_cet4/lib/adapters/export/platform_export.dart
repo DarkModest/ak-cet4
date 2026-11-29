@@ -132,8 +132,12 @@ final class PlatformExportPort implements ExportPort {
         case ShareResultStatus.dismissed:
           return const ExportCancelled();
         case ShareResultStatus.success:
-        case ShareResultStatus.unavailable:
           return ExportSaved(location: tempFile.path);
+        case ShareResultStatus.unavailable:
+          return const ExportFailed(
+            message:
+                'Sharing is unavailable on this platform; copy the report instead.',
+          );
       }
     } catch (error) {
       return ExportFailed(message: error.toString());

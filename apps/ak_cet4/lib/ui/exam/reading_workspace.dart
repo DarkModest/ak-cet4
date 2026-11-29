@@ -1335,8 +1335,7 @@ class _StickyMatchBanner extends StatelessWidget {
           IconButton(
             tooltip: 'Previous statement',
             onPressed: onPrev,
-            visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
             icon: Icon(Icons.chevron_left, color: tokens.accent, size: 20),
           ),
           const SizedBox(width: 4),
@@ -1355,8 +1354,7 @@ class _StickyMatchBanner extends StatelessWidget {
           IconButton(
             tooltip: 'Next statement',
             onPressed: onNext,
-            visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
             icon: Icon(Icons.chevron_right, color: tokens.accent, size: 20),
           ),
         ],
@@ -1506,7 +1504,7 @@ class _LetterChoiceChip extends StatelessWidget {
           onTap: onTap,
           onLongPress: onEliminate,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 42),
             child: Center(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),

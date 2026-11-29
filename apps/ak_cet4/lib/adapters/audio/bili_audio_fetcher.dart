@@ -15,7 +15,14 @@ final class BiliAudioFetcher implements BiliAudioFetcherPort {
   BiliAudioFetcher({
     Dio? dio,
     Future<Directory> Function()? cacheDirectoryProvider,
-  }) : _dio = dio ?? Dio(),
+  }) : _dio =
+           dio ??
+           Dio(
+             BaseOptions(
+               connectTimeout: const Duration(seconds: 15),
+               receiveTimeout: const Duration(seconds: 30),
+             ),
+           ),
        _cacheDirectoryProvider =
            cacheDirectoryProvider ?? getApplicationCacheDirectory;
 
@@ -51,6 +58,7 @@ final class BiliAudioFetcher implements BiliAudioFetcherPort {
 
   final Dio _dio;
   final Future<Directory> Function() _cacheDirectoryProvider;
+  final Map<String, Future<void>> _inFlightLocks = <String, Future<void>>{};
 
   /// Computes a deterministic Bilibili WBI-signed query string.
   static String signWbiParams(
@@ -123,98 +131,124 @@ final class BiliAudioFetcher implements BiliAudioFetcherPort {
       return;
     }
 
-    final File finalFile = await _finalFile(bvid, page);
-    await finalFile.parent.create(recursive: true);
-    final File partFile = File('${finalFile.path}.part');
-    final String referer = 'https://www.bilibili.com/video/$bvid?p=$page';
-
-    yield const AudioFetchProgress(receivedBytes: 0);
-
-    final String cookie = await _buildCookieHeader(
-      referer: referer,
-      sessData: sessData,
-    );
-
-    final List<String> errors = <String>[];
-    final List<Future<String?> Function()> tierResolvers =
-        <Future<String?> Function()>[
-          () => _resolveTier1Playinfo(
-            bvid: bvid,
-            page: page,
-            referer: referer,
-            cookie: cookie,
-          ),
-          () => _resolveTier2DesktopHtml(
-            bvid: bvid,
-            page: page,
-            referer: referer,
-            cookie: cookie,
-          ),
-          () => _resolveTier3MobileHtml(
-            bvid: bvid,
-            page: page,
-            cookie: cookie,
-          ),
-        ];
-
-    final List<String> tierLabels = <String>[
-      'tier1_playinfo',
-      'tier2_desktop_html',
-      'tier3_mobile_html',
-    ];
-
-    for (int i = 0; i < tierResolvers.length; i++) {
-      final String tierLabel = tierLabels[i];
-      String? audioUrl;
+    final String lockKey = '${bvid}_p$page';
+    while (_inFlightLocks.containsKey(lockKey)) {
       try {
-        audioUrl = await tierResolvers[i]();
-      } catch (error) {
-        errors.add('$tierLabel: $error');
-        continue;
+        await _inFlightLocks[lockKey];
+      } catch (_) {
+        // Prior fetch failed; re-check cache or retry below.
       }
-      if (audioUrl == null || audioUrl.isEmpty) {
-        errors.add('$tierLabel: no audio URL');
-        continue;
+    }
+
+    final Completer<void> lock = Completer<void>();
+    _inFlightLocks[lockKey] = lock.future;
+    try {
+      final String? cachedAfterLock = await cachedAudioPath(bvid, page);
+      if (cachedAfterLock != null) {
+        yield AudioFetchCompleted(localPath: cachedAfterLock);
+        return;
       }
 
-      try {
-        final String downloadReferer = i == 2
-            ? 'https://m.bilibili.com/video/$bvid?p=$page'
-            : referer;
-        final String downloadUserAgent = i == 2
-            ? _mobileUserAgent
-            : _desktopUserAgent;
+      final File finalFile = await _finalFile(bvid, page);
+      await finalFile.parent.create(recursive: true);
+      final File partFile = File('${finalFile.path}.part');
+      final String referer = 'https://www.bilibili.com/video/$bvid?p=$page';
 
-        await for (final AudioFetchEvent event in _downloadToPartAndPromote(
-          audioUrl: audioUrl,
-          partFile: partFile,
-          finalFile: finalFile,
-          referer: downloadReferer,
-          userAgent: downloadUserAgent,
-          cookie: cookie,
-        )) {
-          yield event;
-          if (event is AudioFetchCompleted) {
-            return;
+      yield const AudioFetchProgress(receivedBytes: 0);
+
+      final String cookie = await _buildCookieHeader(
+        referer: referer,
+        sessData: sessData,
+      );
+
+      final List<String> errors = <String>[];
+      final List<Future<String?> Function()> tierResolvers =
+          <Future<String?> Function()>[
+            () => _resolveTier1Playinfo(
+              bvid: bvid,
+              page: page,
+              referer: referer,
+              cookie: cookie,
+            ),
+            () => _resolveTier2DesktopHtml(
+              bvid: bvid,
+              page: page,
+              referer: referer,
+              cookie: cookie,
+            ),
+            () => _resolveTier3MobileHtml(
+              bvid: bvid,
+              page: page,
+              cookie: cookie,
+            ),
+          ];
+
+      final List<String> tierLabels = <String>[
+        'tier1_playinfo',
+        'tier2_desktop_html',
+        'tier3_mobile_html',
+      ];
+
+      for (int i = 0; i < tierResolvers.length; i++) {
+        final String tierLabel = tierLabels[i];
+        String? audioUrl;
+        try {
+          audioUrl = await tierResolvers[i]();
+        } catch (error) {
+          errors.add('$tierLabel: $error');
+          continue;
+        }
+        if (audioUrl == null || audioUrl.isEmpty) {
+          errors.add('$tierLabel: no audio URL');
+          continue;
+        }
+
+        try {
+          final String downloadReferer = i == 2
+              ? 'https://m.bilibili.com/video/$bvid?p=$page'
+              : referer;
+          final String downloadUserAgent = i == 2
+              ? _mobileUserAgent
+              : _desktopUserAgent;
+
+          await for (final AudioFetchEvent event in _downloadToPartAndPromote(
+            audioUrl: audioUrl,
+            partFile: partFile,
+            finalFile: finalFile,
+            referer: downloadReferer,
+            userAgent: downloadUserAgent,
+            cookie: cookie,
+          )) {
+            yield event;
+            if (event is AudioFetchCompleted) {
+              return;
+            }
+          }
+        } catch (error) {
+          errors.add('$tierLabel download: $error');
+          // Clear any stale partial bytes before falling back to another tier
+          // whose stream encoding/length may differ.
+          if (partFile.existsSync()) {
+            partFile.deleteSync();
           }
         }
-      } catch (error) {
-        errors.add('$tierLabel download: $error');
-        // Clear any stale partial bytes before falling back to another tier
-        // whose stream encoding/length may differ.
-        if (partFile.existsSync()) {
-          partFile.deleteSync();
-        }
+      }
+
+      if (partFile.existsSync() && partFile.lengthSync() == 0) {
+        partFile.deleteSync();
+      }
+      final String summary = errors.isEmpty
+          ? 'Failed to fetch audio for $bvid (p$page)'
+          : errors.join('; ');
+      yield AudioFetchFailed(message: summary);
+    } finally {
+      if (identical(_inFlightLocks[lockKey], lock.future)) {
+        unawaited(_inFlightLocks.remove(lockKey));
+      }
+      if (!lock.isCompleted) {
+        lock.complete();
       }
     }
-
-    if (partFile.existsSync() && partFile.lengthSync() == 0) {
-      partFile.deleteSync();
-    }
-    final String summary = errors.isEmpty
-        ? 'Failed to fetch audio for $bvid (p$page)'
-        : errors.join('; ');
-    yield AudioFetchFailed(message: summary);
   }
 
   Future<String> _buildCookieHeader({
@@ -546,8 +580,20 @@ final class BiliAudioFetcher implements BiliAudioFetcherPort {
         );
       }
     } finally {
-      raf.flushSync();
-      raf.closeSync();
+      try {
+        raf.flushSync();
+      } finally {
+        raf.closeSync();
+      }
+    }
+
+    if (totalBytes != null && received != totalBytes) {
+      if (partFile.existsSync()) {
+        partFile.deleteSync();
+      }
+      throw StateError(
+        'Incomplete audio download ($received of $totalBytes bytes)',
+      );
     }
 
     if (!partFile.existsSync() || partFile.lengthSync() <= 0) {

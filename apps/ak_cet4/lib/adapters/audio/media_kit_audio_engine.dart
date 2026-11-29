@@ -171,7 +171,7 @@ final class MediaKitAudioEngine implements AudioEnginePort {
         case AudioInterruptionType.unknown:
           if (_state.status == AudioPlaybackStatus.playing) {
             _pausedByInterruption = true;
-            unawaited(pause());
+            unawaited(_pauseInternal(resetInterruptionFlag: false));
           }
         case AudioInterruptionType.duck:
           break;
@@ -220,7 +220,7 @@ final class MediaKitAudioEngine implements AudioEnginePort {
     if (_isLoadingFile || (_buffering && _sourcePath != null && !_playing)) {
       return AudioPlaybackStatus.loading;
     }
-    if (_playing) {
+    if (_playing && _sourcePath != null) {
       return AudioPlaybackStatus.playing;
     }
     if (_sourcePath != null) {
@@ -290,11 +290,12 @@ final class MediaKitAudioEngine implements AudioEnginePort {
 
   @override
   Future<void> play() async {
-    if (_disposed) {
+    if (_disposed || _sourcePath == null) {
       return;
     }
+    _pausedByInterruption = false;
     await _ensureSystemIntegration();
-    if (_disposed) {
+    if (_disposed || _sourcePath == null) {
       return;
     }
     if (enableSystemIntegration) {
@@ -307,15 +308,29 @@ final class MediaKitAudioEngine implements AudioEnginePort {
     _lastError = null;
     _pausedByInterruption = false;
     final Player player = _ensurePlayer();
-    await player.play();
+    try {
+      await player.play();
+    } catch (error) {
+      if (_disposed) {
+        return;
+      }
+      _playing = false;
+      _lastError = error.toString();
+      _syncWakelock(shouldKeepAwake: false);
+      _emitComputedState();
+    }
   }
 
   @override
-  Future<void> pause() async {
+  Future<void> pause() => _pauseInternal(resetInterruptionFlag: true);
+
+  Future<void> _pauseInternal({required bool resetInterruptionFlag}) async {
     if (_disposed) {
       return;
     }
-    _pausedByInterruption = false;
+    if (resetInterruptionFlag) {
+      _pausedByInterruption = false;
+    }
     _syncWakelock(shouldKeepAwake: false);
     final Player? player = _player;
     if (player != null) {

@@ -36,12 +36,20 @@ def main() -> int:
             return 1
         print(f"SYNC OK: {len(expected)} files")
         return 0
-    if DST_DIR.exists():
-        shutil.rmtree(DST_DIR)
-    for rel, src in expected.items():
-        dst = DST_DIR / rel
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dst)
+    staging = DST_DIR.parent / f".{DST_DIR.name}_staging"
+    if staging.exists():
+        shutil.rmtree(staging)
+    try:
+        for rel, src in expected.items():
+            dst = staging / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+        if DST_DIR.exists():
+            shutil.rmtree(DST_DIR)
+        staging.rename(DST_DIR)
+    finally:
+        if staging.exists():
+            shutil.rmtree(staging)
     print(f"Synced {len(expected)} files to {DST_DIR}")
     return 0
 

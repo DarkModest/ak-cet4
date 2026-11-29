@@ -369,11 +369,11 @@ class _ExitButton extends StatelessWidget {
     return IconButton(
       tooltip: 'Back to Library',
       onPressed: onPressed,
-      visualDensity: compact ? VisualDensity.compact : VisualDensity.standard,
-      padding: compact ? const EdgeInsets.all(6) : const EdgeInsets.all(8),
+      visualDensity: VisualDensity.standard,
+      padding: const EdgeInsets.all(8),
       constraints: BoxConstraints(
-        minWidth: compact ? 34 : 40,
-        minHeight: compact ? 34 : 40,
+        minWidth: compact ? 44 : 40,
+        minHeight: compact ? 44 : 40,
       ),
       icon: Icon(Icons.arrow_back, size: compact ? 18 : 20),
     );
@@ -601,11 +601,11 @@ class _DarkModeButton extends StatelessWidget {
     return IconButton(
       tooltip: dark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
       onPressed: () => unawaited(controller.toggleDarkMode()),
-      visualDensity: compact ? VisualDensity.compact : VisualDensity.standard,
-      padding: compact ? const EdgeInsets.all(5) : const EdgeInsets.all(8),
+      visualDensity: VisualDensity.standard,
+      padding: const EdgeInsets.all(8),
       constraints: BoxConstraints(
-        minWidth: compact ? 32 : 38,
-        minHeight: compact ? 32 : 38,
+        minWidth: compact ? 44 : 38,
+        minHeight: compact ? 44 : 38,
       ),
       icon: Icon(
         dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
@@ -634,11 +634,11 @@ class _PauseButton extends StatelessWidget {
     return IconButton(
       tooltip: isPaused ? 'Resume' : 'Pause Exam',
       onPressed: onPressed,
-      visualDensity: compact ? VisualDensity.compact : VisualDensity.standard,
-      padding: compact ? const EdgeInsets.all(5) : const EdgeInsets.all(8),
+      visualDensity: VisualDensity.standard,
+      padding: const EdgeInsets.all(8),
       constraints: BoxConstraints(
-        minWidth: compact ? 32 : 38,
-        minHeight: compact ? 32 : 38,
+        minWidth: compact ? 44 : 38,
+        minHeight: compact ? 44 : 38,
       ),
       icon: Icon(
         isPaused ? Icons.play_arrow : Icons.pause,
@@ -667,7 +667,7 @@ class _SubmitButton extends StatelessWidget {
           horizontal: compact ? 10 : 14,
           vertical: compact ? 6 : 10,
         ),
-        minimumSize: Size(compact ? 56 : 72, compact ? 34 : 38),
+        minimumSize: Size(compact ? 56 : 72, compact ? 44 : 38),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
       child: Text(
