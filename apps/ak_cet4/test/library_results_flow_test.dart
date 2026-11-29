@@ -1,0 +1,717 @@
+import 'dart:convert';
+
+import 'package:ak_cet4/adapters/assets/flutter_paper_asset_source.dart';
+import 'package:ak_cet4/adapters/memory/in_memory_ports.dart';
+import 'package:ak_cet4/app/ak_cet4_app.dart';
+import 'package:ak_cet4/app/ak_cet4_controller.dart';
+import 'package:cet4_core/cet4_core.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+const String _legacyPaperText = '''
+=== META ===
+id: legacy_2014_06_1
+title: 2014 Legacy No Listening Paper
+session: 2014.06
+set: 1
+format: legacy
+source_mode: synthetic
+listening_mode: none
+answer_source: synthetic fixture
+
+=== WRITING ===
+Write about a healthy campus routine.
+
+=== READING:Cloze ===
+Legacy students [36] the plan and [37] the result.
+
+=== READING:ClozeBank ===
+A) absorb
+B) balance
+C) collect
+
+=== READING:Match:Passages ===
+A) Legacy paragraph one explains planning.
+
+=== READING:Match:Statements ===
+46. The legacy paragraph mentions planning.
+
+=== READING:Careful:Passage 1 ===
+Legacy careful passage about planning a healthy week.
+
+56. What is the legacy passage about?
+A) Planning a healthy week
+B) Buying a new phone
+C) Watching a film
+D) Cooking dinner
+
+=== TRANSLATION ===
+传统的校园生活需要计划。
+
+=== KEYS:Reading ===
+36: A
+46: B
+56: A
+''';
+
+const String _modernPaperText = '''
+=== META ===
+id: modern_2024_06_1
+title: 2024 Modern Flow Paper
+session: 2024.06
+set: 1
+format: modern
+source_mode: synthetic
+listening_mode: standard
+bili_page: 12
+answer_source: synthetic fixture
+warnings: []
+
+=== WRITING ===
+Write a short essay about keeping a balanced campus life. Mention study, exercise and rest.
+
+=== LISTENING:Section A ===
+1. What does the speaker suggest for a balanced week?
+A) Alpha plan
+B) Beta plan
+C) Gamma plan
+D) Delta plan
+2. Why is the reading room quiet?
+A) It is closed today.
+B) It has quiet rules.
+C) It is newly built.
+D) It is very small.
+
+=== READING:Cloze ===
+Students should [26] the weekly plan and [27] the final result carefully.
+
+=== READING:ClozeBank ===
+A) absorb
+B) balance
+C) collect
+D) deliver
+
+=== READING:Match:Passages ===
+A) The first paragraph explains how balance supports steady progress.
+B) The second paragraph explains why rest protects concentration.
+
+=== READING:Match:Statements ===
+36. The first paragraph connects balance with steady progress.
+
+=== READING:Careful:Passage 1 ===
+A balanced campus life combines regular study, exercise and rest. Students who plan their week can protect both energy and focus.
+
+46. What does the passage focus on?
+A) A balanced routine
+B) A faster routine
+C) A costly routine
+D) A lonely routine
+
+=== TRANSLATION ===
+平衡的校园生活需要合理的计划。
+
+=== KEYS:Listening ===
+1: A
+2: B
+
+=== KEYS:Reading ===
+26: A
+36: B
+46: A
+
+=== REFERENCE:Writing ===
+A balanced campus life combines study, exercise and rest. Students should plan the week carefully and keep enough time for sleep.
+''';
+
+const String _noListeningPaperText = '''
+=== META ===
+id: no_listen_2022_12_1
+title: 2022 No Listening Paper
+session: 2022.12
+set: 1
+format: modern
+source_mode: synthetic
+listening_mode: none
+answer_source: synthetic fixture
+
+=== WRITING ===
+Write about planning quiet study time.
+
+=== READING:Cloze ===
+Students [26] a quiet hour and [27] the result.
+
+=== READING:ClozeBank ===
+A) reserve
+B) collect
+C) deliver
+D) ignore
+
+=== READING:Match:Passages ===
+A) Quiet study supports focus.
+
+=== READING:Match:Statements ===
+36. Quiet study supports focus.
+
+=== READING:Careful:Passage 1 ===
+Quiet study time helps students focus and rest.
+
+46. What helps students focus?
+A) Quiet study time
+B) Loud music
+C) Late nights
+D) Fast food
+
+=== TRANSLATION ===
+安静的学习时间有助于集中注意力。
+
+=== KEYS:Reading ===
+26: A
+27: B
+36: A
+46: A
+''';
+
+final class _TestAssetBundle extends CachingAssetBundle {
+  _TestAssetBundle(this._files);
+
+  final Map<String, String> _files;
+
+  @override
+  Future<ByteData> load(String key) async {
+    final String? content = _files[key];
+    if (content == null) {
+      throw StateError('Missing test asset: $key');
+    }
+    return ByteData.sublistView(Uint8List.fromList(utf8.encode(content)));
+  }
+}
+
+final class _FlowHarness {
+  const _FlowHarness({
+    required this.controller,
+    required this.storage,
+    required this.exporter,
+    required this.audioEngine,
+  });
+
+  final AkCet4Controller controller;
+  final InMemoryAppStoragePort storage;
+  final InMemoryExportPort exporter;
+  final InMemoryAudioEnginePort audioEngine;
+}
+
+String _buildIndexJson() {
+  return jsonEncode(<Map<String, Object?>>[
+    <String, Object?>{
+      'id': 'legacy_2014_06_1',
+      'title': '2014 Legacy No Listening Paper',
+      'session': '2014.06',
+      'set': 1,
+      'format': 'legacy',
+      'source_mode': 'synthetic',
+      'listening_mode': 'none',
+      'shared_reading_from': null,
+      'bili_page': 'none',
+      'answer_source': 'synthetic fixture',
+      'has_listening_keys': false,
+      'has_reading_keys': true,
+      'has_ref_writing': false,
+      'has_ref_translation': false,
+      'path': 'legacy_2014_06_1.txt',
+      'warnings': <String>[],
+    },
+    <String, Object?>{
+      'id': 'modern_2024_06_1',
+      'title': '2024 Modern Flow Paper',
+      'session': '2024.06',
+      'set': 1,
+      'format': 'modern',
+      'source_mode': 'synthetic',
+      'listening_mode': 'standard',
+      'shared_reading_from': null,
+      'bili_page': '12',
+      'answer_source': 'synthetic fixture',
+      'has_listening_keys': true,
+      'has_reading_keys': true,
+      'has_ref_writing': true,
+      'has_ref_translation': false,
+      'path': 'modern_2024_06_1.txt',
+      'warnings': <String>[],
+    },
+    <String, Object?>{
+      'id': 'no_listen_2022_12_1',
+      'title': '2022 No Listening Paper',
+      'session': '2022.12',
+      'set': 1,
+      'format': 'modern',
+      'source_mode': 'synthetic',
+      'listening_mode': 'none',
+      'shared_reading_from': null,
+      'bili_page': 'none',
+      'answer_source': 'synthetic fixture',
+      'has_listening_keys': false,
+      'has_reading_keys': true,
+      'has_ref_writing': false,
+      'has_ref_translation': false,
+      'path': 'no_listen_2022_12_1.txt',
+      'warnings': <String>[],
+    },
+  ]);
+}
+
+_TestAssetBundle _buildAssetBundle() {
+  return _TestAssetBundle(<String, String>{
+    'assets/papers/papers_index.json': _buildIndexJson(),
+    'assets/papers/legacy_2014_06_1.txt': _legacyPaperText,
+    'assets/papers/modern_2024_06_1.txt': _modernPaperText,
+    'assets/papers/no_listen_2022_12_1.txt': _noListeningPaperText,
+  });
+}
+
+_FlowHarness _createHarness() {
+  final InMemoryAppStoragePort storage = InMemoryAppStoragePort();
+  final InMemoryExportPort exporter = InMemoryExportPort();
+  final InMemoryAudioEnginePort audioEngine = InMemoryAudioEnginePort();
+  final FlutterPaperAssetSource source = FlutterPaperAssetSource(
+    bundle: _buildAssetBundle(),
+  );
+  final AkCet4Controller controller = AkCet4Controller(
+    source,
+    storage,
+    InMemoryBiliAudioFetcherPort(),
+    audioEngine,
+    exporter,
+    enableTicker: false,
+  );
+  return _FlowHarness(
+    controller: controller,
+    storage: storage,
+    exporter: exporter,
+    audioEngine: audioEngine,
+  );
+}
+
+void _configureDesktopView(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1440, 900);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
+Future<void> _pumpApp(
+  WidgetTester tester,
+  AkCet4Controller controller,
+) async {
+  await tester.pumpWidget(AkCet4App(controller: controller));
+  await tester.pumpAndSettle();
+}
+
+Future<_FlowHarness> _initializeHarness(WidgetTester tester) async {
+  _configureDesktopView(tester);
+  final _FlowHarness harness = _createHarness();
+  addTearDown(harness.controller.dispose);
+  addTearDown(harness.audioEngine.dispose);
+  await harness.controller.initialize();
+  await _pumpApp(tester, harness.controller);
+  return harness;
+}
+
+PaperSummary _findSummary(AkCet4Controller controller, String id) {
+  return controller.papers.firstWhere(
+    (PaperSummary summary) => summary.id.value == id,
+  );
+}
+
+GradingResult _liveResult(AkCet4Controller controller) {
+  final ExamState state = controller.examState!;
+  final ExamPaper paper = state.paper!;
+  final GradingResult phaseResult = (state.phase as GradedPhase).result;
+  final Set<QuestionNum> listeningNums = <QuestionNum>{
+    for (final McqQuestion question in paper.listeningQuestions) question.num,
+  };
+  final Map<QuestionNum, String> listenerKeys = <QuestionNum, String>{};
+  final Map<QuestionNum, String> readerKeys = <QuestionNum, String>{};
+  for (final MapEntry<QuestionNum, String> entry
+      in controller.activeUserKeys.entries) {
+    if (listeningNums.contains(entry.key)) {
+      listenerKeys[entry.key] = entry.value;
+    } else if (paper.readingQuestionSubType(entry.key) != null) {
+      readerKeys[entry.key] = entry.value;
+    }
+  }
+  return ExamGrader.grade(
+    paper: paper,
+    writingDraft: state.writingDraft,
+    translationDraft: state.translationDraft,
+    listeningAnswers: state.listeningAnswers,
+    readingAnswers: state.readingAnswers,
+    hasAudio: phaseResult.hasAudio,
+    userListeningKeys: listenerKeys,
+    userReadingKeys: readerKeys,
+  );
+}
+
+void main() {
+  group('Library filters and badges', () {
+    testWidgets('search, legacy and session chips filter the paper list',
+        (WidgetTester tester) async {
+      await _initializeHarness(tester);
+
+      expect(find.text('2014 Legacy No Listening Paper'), findsOneWidget);
+      expect(find.text('2024 Modern Flow Paper'), findsOneWidget);
+      expect(find.text('2022 No Listening Paper'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField).first, '2024_06_1');
+      await tester.pump();
+      expect(find.text('2024 Modern Flow Paper'), findsOneWidget);
+      expect(find.text('2014 Legacy No Listening Paper'), findsNothing);
+      expect(find.text('2022 No Listening Paper'), findsNothing);
+
+      await tester.tap(find.byTooltip('Clear search'));
+      await tester.pump();
+      expect(find.text('2014 Legacy No Listening Paper'), findsOneWidget);
+      expect(find.text('2022 No Listening Paper'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(FilterChip, 'Legacy'));
+      await tester.pump();
+      expect(find.text('2014 Legacy No Listening Paper'), findsOneWidget);
+      expect(find.text('2024 Modern Flow Paper'), findsNothing);
+      expect(find.text('2022 No Listening Paper'), findsNothing);
+      expect(find.text('legacy'), findsOneWidget);
+      expect(find.text('No Listening'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(FilterChip, 'All'));
+      await tester.pump();
+      expect(find.text('legacy'), findsOneWidget);
+      expect(find.text('No Listening'), findsNWidgets(2));
+
+      await tester.tap(find.widgetWithText(FilterChip, '2024'));
+      await tester.pump();
+      expect(find.text('2024 Modern Flow Paper'), findsOneWidget);
+      expect(find.text('2014 Legacy No Listening Paper'), findsNothing);
+      expect(find.text('2022 No Listening Paper'), findsNothing);
+    });
+  });
+
+  group('Resume banner flow', () {
+    testWidgets('Resume restores the active session cleanly',
+        (WidgetTester tester) async {
+      _configureDesktopView(tester);
+      final _FlowHarness harness = _createHarness();
+      addTearDown(harness.controller.dispose);
+      addTearDown(harness.audioEngine.dispose);
+
+      final ActiveSessionSnapshot snapshot = ActiveSessionSnapshot(
+        paperId: const PaperId('modern_2024_06_1'),
+        mode: const StrictMockMode(),
+        currentSection: SectionKind.writing,
+        sectionOrder: const <SectionKind>[
+          SectionKind.writing,
+          SectionKind.listening,
+          SectionKind.reading,
+          SectionKind.translation,
+        ],
+        sectionElapsed: const <SectionKind, Millis>{
+          SectionKind.writing: Millis(90000),
+        },
+        sectionSubmitted: const <SectionKind, bool>{},
+        writingDraft: 'Resumed draft text that should survive.',
+        translationDraft: '',
+        listeningAnswers: const <QuestionNum, String>{},
+        readingAnswers: const <QuestionNum, String>{},
+        savedAt: DateTime(2024, 6, 1, 9, 30),
+      );
+      await harness.storage.saveActiveSession(snapshot);
+      await harness.controller.initialize();
+      await _pumpApp(tester, harness.controller);
+
+      expect(
+        find.textContaining('In-progress session: 2024 Modern Flow Paper'),
+        findsOneWidget,
+      );
+      expect(find.text('Resume'), findsOneWidget);
+      expect(find.text('Discard'), findsOneWidget);
+
+      await tester.tap(find.text('Resume'));
+      await tester.pumpAndSettle();
+
+      final ExamState? state = harness.controller.examState;
+      expect(state, isNotNull);
+      expect(state!.phase, isA<RunningPhase>());
+      expect(
+        (state.phase as RunningPhase).section,
+        SectionKind.writing,
+      );
+      expect(state.writingDraft, 'Resumed draft text that should survive.');
+      expect(harness.controller.pendingResume, isNull);
+      expect(find.text('Part I · Writing'), findsOneWidget);
+    });
+
+    testWidgets('Discard clears the pending session from storage',
+        (WidgetTester tester) async {
+      _configureDesktopView(tester);
+      final _FlowHarness harness = _createHarness();
+      addTearDown(harness.controller.dispose);
+      addTearDown(harness.audioEngine.dispose);
+
+      final ActiveSessionSnapshot snapshot = ActiveSessionSnapshot(
+        paperId: const PaperId('no_listen_2022_12_1'),
+        mode: const StrictMockMode(),
+        currentSection: SectionKind.reading,
+        activeQuestion: const QuestionNum(26),
+        sectionOrder: const <SectionKind>[
+          SectionKind.writing,
+          SectionKind.reading,
+          SectionKind.translation,
+        ],
+        sectionElapsed: const <SectionKind, Millis>{
+          SectionKind.reading: Millis(60000),
+        },
+        sectionSubmitted: const <SectionKind, bool>{},
+        writingDraft: '',
+        translationDraft: '',
+        listeningAnswers: const <QuestionNum, String>{},
+        readingAnswers: const <QuestionNum, String>{QuestionNum(26): 'A'},
+        savedAt: DateTime(2022, 12, 1, 10, 15),
+      );
+      await harness.storage.saveActiveSession(snapshot);
+      await harness.controller.initialize();
+      await _pumpApp(tester, harness.controller);
+
+      expect(
+        find.textContaining('In-progress session: 2022 No Listening Paper'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Discard'));
+      await tester.pumpAndSettle();
+
+      expect(harness.controller.pendingResume, isNull);
+      expect(
+        find.textContaining('In-progress session: 2022 No Listening Paper'),
+        findsNothing,
+      );
+      expect(
+        await harness.storage.loadActiveSession(
+          const PaperId('no_listen_2022_12_1'),
+        ),
+        isNull,
+      );
+    });
+  });
+
+  group('Practice results flow', () {
+    testWidgets('instant reveal, grammar errors, key editing, export and tabs',
+        (WidgetTester tester) async {
+      final _FlowHarness harness = await _initializeHarness(tester);
+      final AkCet4Controller controller = harness.controller;
+      final PaperSummary summary = _findSummary(
+        controller,
+        'modern_2024_06_1',
+      );
+
+      await controller.startExam(
+        summary,
+        const PracticeMode(
+          sections: <SectionKind>{
+            SectionKind.writing,
+            SectionKind.listening,
+            SectionKind.reading,
+          },
+          readingSubTypes: <ReadingSubType>{ReadingSubType.cloze},
+          instantReveal: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      const String essay =
+          'Yesterday i go to university and teh pay attention on this problem. '
+          'Protect enviroment because more and more people live in the modern '
+          'society. i i forget to write the final sentence without a period';
+      await tester.enterText(find.byType(TextField).first, essay);
+      await tester.pump();
+      expect(controller.examState!.writingDraft, essay);
+
+      controller.dispatch(const SubmitAttempt());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Beta plan'));
+      await tester.pump();
+      expect(
+        controller.examState!.listeningAnswers[const QuestionNum(1)],
+        'B',
+      );
+      expect(find.textContaining('Answer Key: A'), findsOneWidget);
+
+      controller.dispatch(
+        const PickOption(num: QuestionNum(2), option: 'B'),
+      );
+      await tester.pump();
+      controller.dispatch(const SubmitAttempt());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('balance'));
+      await tester.pump();
+      expect(
+        controller.examState!.readingAnswers[const QuestionNum(26)],
+        'B',
+      );
+      expect(find.textContaining('Answer Key: A'), findsOneWidget);
+
+      await tester.tap(find.text('[27]'));
+      await tester.pump();
+      await tester.tap(find.text('collect'));
+      await tester.pump();
+      expect(
+        controller.examState!.readingAnswers[const QuestionNum(27)],
+        'C',
+      );
+      expect(
+        find.textContaining('No answer key available for Q27'),
+        findsOneWidget,
+      );
+
+      controller.dispatch(const SubmitAttempt());
+      await tester.pumpAndSettle();
+
+      final GradingResult initialResult = _liveResult(controller);
+      expect(initialResult.hasAudio, isTrue);
+      expect(find.text('Score Breakdown'), findsOneWidget);
+      expect(find.text('${initialResult.total710}'), findsOneWidget);
+      expect(
+        find.text('Writing 6-Category Grammar Check'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('enviroment'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('pay attention on'),
+        findsOneWidget,
+      );
+      expect(find.text('拼写 (spelling): 1'), findsOneWidget);
+
+      expect(
+        find.text('Missing Answer Keys (1) — User Key Editor'),
+        findsOneWidget,
+      );
+      final Finder keyField = find.byType(TextField).first;
+      await tester.ensureVisible(keyField);
+      await tester.pumpAndSettle();
+      await tester.enterText(keyField, 'C');
+      await tester.pumpAndSettle();
+
+      final GradingResult keyedResult = _liveResult(controller);
+      expect(keyedResult.total710, isNot(initialResult.total710));
+      await tester.drag(find.byType(ListView).first, const Offset(0, 600));
+      await tester.pumpAndSettle();
+      expect(find.text('${keyedResult.total710}'), findsOneWidget);
+      expect(find.text('${initialResult.total710}'), findsNothing);
+
+      final Finder referenceButton = find.text('Show [REFERENCE]');
+      await tester.ensureVisible(referenceButton);
+      await tester.pumpAndSettle();
+      await tester.tap(referenceButton);
+      await tester.pumpAndSettle();
+      expect(find.text('[REFERENCE]'), findsOneWidget);
+      expect(find.text('Hide [REFERENCE]'), findsOneWidget);
+
+      await tester.tap(find.text('Export .md'));
+      await tester.pumpAndSettle();
+      expect(
+        harness.exporter.lastMarkdownFileName,
+        'modern_2024_06_1_report.md',
+      );
+      expect(harness.exporter.lastMarkdownContent, isNotNull);
+      expect(
+        harness.exporter.lastMarkdownContent,
+        contains('2024 Modern Flow Paper'),
+      );
+
+      await tester.tap(find.text('Back to Library'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pumpAndSettle();
+      expect(controller.examState, isNull);
+      expect(find.text('AK CET-4'), findsOneWidget);
+
+      await tester.tap(find.text('History (1)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Attempt History'), findsOneWidget);
+      expect(find.text('2024 Modern Flow Paper'), findsOneWidget);
+
+      await tester.tap(find.text('Mistakes (2)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Mistake Notebook'), findsOneWidget);
+      expect(find.text('Q1'), findsOneWidget);
+      expect(find.text('Q26'), findsOneWidget);
+
+      await tester.tap(find.byType(Switch).first);
+      await tester.pumpAndSettle();
+      expect(
+        controller.mistakes.where((MistakeEntry m) => m.mastered).length,
+        1,
+      );
+      final List<MistakeEntry> storedMistakes =
+          await harness.storage.listMistakes();
+      expect(storedMistakes, hasLength(2));
+
+      await tester.tap(find.widgetWithText(FilterChip, 'Unmastered only'));
+      await tester.pumpAndSettle();
+      expect(find.text('Mastered'), findsOneWidget);
+    });
+
+    testWidgets('no-listening grading shows the 461.5 to 710 scale note',
+        (WidgetTester tester) async {
+      final _FlowHarness harness = await _initializeHarness(tester);
+      final AkCet4Controller controller = harness.controller;
+      final PaperSummary summary = _findSummary(
+        controller,
+        'no_listen_2022_12_1',
+      );
+
+      await controller.startExam(
+        summary,
+        const PracticeMode(
+          sections: <SectionKind>{SectionKind.reading},
+          readingSubTypes: <ReadingSubType>{ReadingSubType.cloze},
+          instantReveal: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      controller.dispatch(
+        const PickOption(num: QuestionNum(26), option: 'A'),
+      );
+      controller.dispatch(const SelectClozeBlank(QuestionNum(27)));
+      controller.dispatch(
+        const PickOption(num: QuestionNum(27), option: 'B'),
+      );
+      controller.dispatch(const SubmitAttempt());
+      await tester.pumpAndSettle();
+
+      final GradingResult result = _liveResult(controller);
+      expect(result.hasAudio, isFalse);
+      expect(result.total710, lessThan(710));
+      expect(
+        find.textContaining('Listening was skipped/inactive'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining(
+          '${result.rawSubtotal} / 461.5',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining(
+          'pro-rated to ${result.total710} / 710',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Skipped (461.5 base)'), findsOneWidget);
+    });
+  });
+}

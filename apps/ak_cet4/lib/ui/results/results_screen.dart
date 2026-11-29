@@ -213,17 +213,18 @@ class _ResultsScreenState extends State<ResultsScreen> {
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: <Widget>[
-          Row(
-            mainAxisSize: MainAxisSize.min,
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
               OutlinedButton.icon(
                 onPressed: () => unawaited(controller.exitToLibrary()),
                 icon: const Icon(Icons.arrow_back_rounded, size: 16),
                 label: const Text('Back to Library'),
               ),
-              const SizedBox(width: 12),
               ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
+                constraints: const BoxConstraints(maxWidth: 340),
                 child: Text(
                   paper.summary.title,
                   overflow: TextOverflow.ellipsis,
@@ -341,10 +342,10 @@ class _ResultsScreenState extends State<ResultsScreen> {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: <Widget>[
                       Text(
                         '${result.total710}',
@@ -356,7 +357,6 @@ class _ResultsScreenState extends State<ResultsScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 6),
                       Text(
                         '/ 710',
                         style: AkCet4Theme.tabularStyle(
@@ -367,7 +367,6 @@ class _ResultsScreenState extends State<ResultsScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 10),
                       _buildTag(
                         label: tierLabel,
                         fg: totalColor,

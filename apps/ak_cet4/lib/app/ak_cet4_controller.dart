@@ -279,8 +279,15 @@ final class AkCet4Controller extends ChangeNotifier {
     if (_disposed) {
       return;
     }
-    final ExamState? state = _examController?.state;
+    final ExamController? prev = _examController;
+    final ExamState? state = prev?.state;
     final PaperId? activeId = state?.paper?.summary.id;
+    _tickerTimer?.cancel();
+    _tickerTimer = null;
+    _examController = null;
+    _audioFetchEvent = null;
+    notifyListeners();
+
     if (state != null &&
         (state.phase is RunningPhase || state.phase is PausedVeilPhase)) {
       await _persistSnapshot(state);
@@ -288,15 +295,20 @@ final class AkCet4Controller extends ChangeNotifier {
     await audioEngine.pause();
     await _audioFetchSub?.cancel();
     _audioFetchSub = null;
-    _audioFetchEvent = null;
-    await _teardownExam();
+    await _examStateSub?.cancel();
+    _examStateSub = null;
+    await _examEventSub?.cancel();
+    _examEventSub = null;
+    prev?.dispose();
+    _examListeningKeys.clear();
+    _examReadingKeys.clear();
     if (_disposed) {
       return;
     }
     if (activeId != null && state?.phase is! GradedPhase) {
       _pendingResume = await storage.loadActiveSession(activeId);
+      notifyListeners();
     }
-    notifyListeners();
   }
 
   void dispatch(ExamCommand cmd) {
