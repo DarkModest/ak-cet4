@@ -17,15 +17,13 @@ import zipfile
 import pymupdf
 
 
-DEFAULT_PAPERS_ROOT = Path(r"c:\git-repo\ak-cet4\cet4-papers\四级真题")
-DEFAULT_SPARSE_ROOT = Path(
-    r"C:\Users\Dark_Modest\.gemini\antigravity\brain\a81b120d-0488-43b5-a0c9-784aee34deef\scratch\cet46-sparse\四级真题"
+from pipeline_paths import (
+    DEFAULT_CACHE_ROOT,
+    DEFAULT_HTML_PATH,
+    DEFAULT_OUT_DIR,
+    DEFAULT_PAPERS_ROOT,
+    DEFAULT_SPARSE_ROOT,
 )
-DEFAULT_CACHE_ROOT = Path(
-    r"C:\Users\Dark_Modest\.gemini\antigravity\brain\a81b120d-0488-43b5-a0c9-784aee34deef\scratch\phase1_cache"
-)
-DEFAULT_HTML_PATH = Path(r"c:\git-repo\ak-cet4\ak-cet4.html")
-DEFAULT_OUT_DIR = Path(r"c:\git-repo\ak-cet4\papers")
 
 CN_NUM_MAP = {"一": 1, "二": 2, "三": 3, "四": 4, "1": 1, "2": 2, "3": 3, "4": 4}
 W_NS = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
@@ -1389,7 +1387,11 @@ def render_canonical_txt(spec: PaperSpec, content: PaperContent) -> str:
     return "\n\n".join(blocks).rstrip() + "\n"
 
 
-def build_single_paper(spec: PaperSpec, skip_missing_ocr: bool) -> PaperContent:
+def build_single_paper(
+    spec: PaperSpec,
+    skip_missing_ocr: bool,
+    cache_root: Path = DEFAULT_CACHE_ROOT,
+) -> PaperContent:
     pdf_lines = extract_pdf_lines(spec.pdf_path, spec.page_range)
     if spec.session == "2019.12" and spec.docx_path and spec.docx_path.exists():
         docx_lines = extract_docx_lines(spec.docx_path)
@@ -1415,7 +1417,7 @@ def build_single_paper(spec: PaperSpec, skip_missing_ocr: bool) -> PaperContent:
             content.source_mode = "pdf"
 
         if spec.paper_id in ("2021_06_1", "2021_06_2", "2021_06_3"):
-            rep_file = DEFAULT_CACHE_ROOT / "ocr" / "2021_06_repair.json"
+            rep_file = cache_root / "ocr" / "2021_06_repair.json"
             if rep_file.exists():
                 rep_pages = json.loads(rep_file.read_text(encoding="utf-8")).get(spec.paper_id, {})
                 rep_lines = [ln for pg in sorted(rep_pages, key=int) for ln in rep_pages[pg]]
@@ -1463,10 +1465,11 @@ def build_single_paper(spec: PaperSpec, skip_missing_ocr: bool) -> PaperContent:
 def run_build(args: argparse.Namespace) -> int:
     bili_parts = load_bili_parts(Path(args.html_path))
     sess_filter = {s.strip() for s in args.sessions.split(",") if s.strip()} if args.sessions else None
+    cache_root = Path(args.cache_root)
     specs = discover_paper_specs(
         Path(args.papers_root),
         Path(args.sparse_root),
-        Path(args.cache_root),
+        cache_root,
         bili_parts,
         sess_filter,
     )
@@ -1476,7 +1479,11 @@ def run_build(args: argparse.Namespace) -> int:
     index_entries: list[dict[str, object]] = []
 
     for spec in specs:
-        content = build_single_paper(spec, skip_missing_ocr=args.skip_missing_ocr)
+        content = build_single_paper(
+            spec,
+            skip_missing_ocr=args.skip_missing_ocr,
+            cache_root=cache_root,
+        )
         folder = spec.session.replace(".", "_")
         rel_path = f"{folder}/{spec.paper_id}.txt"
         atomic_write_text(out_dir / rel_path, render_canonical_txt(spec, content))

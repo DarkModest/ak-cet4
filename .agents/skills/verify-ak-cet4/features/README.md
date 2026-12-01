@@ -13,7 +13,7 @@ Read this index before driving the Flutter app. Feature recipes use the real use
 
 ## Driving conventions
 
-- Run app tests from `apps/ak_cet4`; commands shown in feature files use the Flutter executable at `C:\Users\Dark_Modest\AppData\Local\flutter_sdk\flutter\bin\flutter.bat` and the required environment variables.
+- Run app tests from `apps/ak_cet4`; resolve the Flutter executable portably via `FLUTTER_BIN`, `FLUTTER_ROOT` (`bin/flutter.bat`), `Get-Command flutter.bat` (`PATH`), or `%LOCALAPPDATA%\flutter_sdk\flutter\bin\flutter.bat` along with the required environment variables.
 - Prefer paper card text, visible button names, tooltips, semantics, and keyboard events over coordinates.
 - Each described test uses its declared fixture. A synthetic fixture proves that test journey, not that a particular real bundled paper has identical content.
 - A storage mutation is proven by a second read of the SQLite row or port value. Keep proof files; cleanup removes only run scratch state.

@@ -92,12 +92,13 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File $Verify cleanup -RunId $
 The direct driver command (useful for an isolated rerun after `launch` and `doctor`) is:
 
 ```powershell
+$Flutter = if ($env:FLUTTER_BIN) { $env:FLUTTER_BIN } elseif ($env:FLUTTER_ROOT) { Join-Path $env:FLUTTER_ROOT 'bin\flutter.bat' } elseif ($cmd = Get-Command flutter.bat -ErrorAction SilentlyContinue) { $cmd.Source } else { Join-Path $env:LOCALAPPDATA 'flutter_sdk\flutter\bin\flutter.bat' }
 $env:FLUTTER_STORAGE_BASE_URL = 'https://mirrors.cloud.tencent.com/flutter'
 $env:PUB_HOSTED_URL = 'https://mirrors.tuna.tsinghua.edu.cn/dart-pub'
 $env:AK_CET4_VERIFY_DB = "$env:TEMP\ak-cet4-verify-$RunId\data\ak_cet4.sqlite"
 $env:AK_CET4_VERIFY_PROOF_DIR = "$env:TEMP\ak-cet4-verify-proof\$RunId"
 Push-Location apps/ak_cet4
-& 'C:\Users\Dark_Modest\AppData\Local\flutter_sdk\flutter\bin\flutter.bat' test --timeout 30s '../../.agents/skills/verify-ak-cet4/scripts/verify_ak_cet4_test.dart' --plain-name 'verify-ak-cet4 drive'
+& $Flutter test --timeout 30s '../../.agents/skills/verify-ak-cet4/scripts/verify_ak_cet4_test.dart' --plain-name 'verify-ak-cet4 drive'
 Pop-Location
 ```
 

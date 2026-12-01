@@ -1,7 +1,7 @@
 """Reading-section parser fixes for Translation, ClozeBank and Match passages.
 
 This module provides drop-in replacements for the corresponding helpers in
-``c:\\git-repo\\ak-cet4\\tools\\paper-pipeline\\build_corpus.py`` that repair the
+``tools/paper-pipeline/build_corpus.py`` that repair the
 OCR artifacts found in several 2020-2022 papers:
 
 * ``split_major_parts_v2``  - recognises ``Part   Translation`` headers that
@@ -22,7 +22,7 @@ from pathlib import Path
 # ---------------------------------------------------------------------------
 # Import the canonical implementation from the paper-pipeline package.
 # ---------------------------------------------------------------------------
-_PIPELINE_DIR = Path(r"c:\git-repo\ak-cet4\tools\paper-pipeline")
+_PIPELINE_DIR = Path(__file__).resolve().parent
 if str(_PIPELINE_DIR) not in sys.path:
     sys.path.insert(0, str(_PIPELINE_DIR))
 

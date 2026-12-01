@@ -6,3 +6,4 @@
 *.pyc
 .flutter-plugins
 .flutter-plugins-dependencies
+.cache/

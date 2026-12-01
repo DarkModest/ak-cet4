@@ -11,13 +11,10 @@ import time
 import zipfile
 
 
-DEFAULT_SPARSE_ROOT = Path(
-    r"C:\Users\Dark_Modest\.gemini\antigravity\brain\a81b120d-0488-43b5-a0c9-784aee34deef\scratch\cet46-sparse\四级真题"
-)
-DEFAULT_CACHE_ROOT = Path(
-    r"C:\Users\Dark_Modest\.gemini\antigravity\brain\a81b120d-0488-43b5-a0c9-784aee34deef\scratch\phase1_cache"
-)
-DEFAULT_SOFFICE = Path(r"C:\Program Files\LibreOffice\program\soffice.COM")
+from pipeline_paths import DEFAULT_CACHE_ROOT, DEFAULT_SPARSE_ROOT, resolve_default_soffice
+
+
+DEFAULT_SOFFICE = resolve_default_soffice()
 MIN_SESSION = "2016.06"
 
 

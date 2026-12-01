@@ -12,7 +12,31 @@ param(
 $ErrorActionPreference = 'Stop'
 $RepoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..\..'))
 $AppRoot = Join-Path $RepoRoot 'apps\ak_cet4'
-$Flutter = 'C:\Users\Dark_Modest\AppData\Local\flutter_sdk\flutter\bin\flutter.bat'
+function Resolve-FlutterExecutable {
+    if ($env:FLUTTER_BIN -and (Test-Path -LiteralPath $env:FLUTTER_BIN -PathType Leaf)) {
+        return $env:FLUTTER_BIN
+    }
+    if ($env:FLUTTER_ROOT) {
+        foreach ($rel in @('bin\flutter.bat', 'bin\flutter')) {
+            $candidate = Join-Path $env:FLUTTER_ROOT $rel
+            if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+                return $candidate
+            }
+        }
+    }
+    foreach ($name in @('flutter.bat', 'flutter')) {
+        $cmd = Get-Command $name -ErrorAction SilentlyContinue
+        if ($cmd -and $cmd.Source -and (Test-Path -LiteralPath $cmd.Source -PathType Leaf)) {
+            return $cmd.Source
+        }
+    }
+    if ($env:LOCALAPPDATA) {
+        return (Join-Path $env:LOCALAPPDATA 'flutter_sdk\flutter\bin\flutter.bat')
+    }
+    return 'flutter'
+}
+
+$Flutter = Resolve-FlutterExecutable
 $ScratchRoot = Join-Path $env:TEMP "ak-cet4-verify-$RunId"
 $DataDirectory = Join-Path $ScratchRoot 'data'
 $DatabasePath = Join-Path $DataDirectory 'ak_cet4.sqlite'
@@ -66,7 +90,7 @@ function Load-RunState {
 
 function Invoke-Flutter([string[]] $Arguments, [string] $Label, [string] $Mode) {
     if (-not (Test-Path -LiteralPath $Flutter -PathType Leaf)) {
-        throw "Flutter executable not found: $Flutter"
+        throw "Flutter executable not found: $Flutter. Set FLUTTER_BIN, FLUTTER_ROOT, add flutter to PATH, or install under %LOCALAPPDATA%\flutter_sdk."
     }
     $env:FLUTTER_STORAGE_BASE_URL = 'https://mirrors.cloud.tencent.com/flutter'
     $env:PUB_HOSTED_URL = 'https://mirrors.tuna.tsinghua.edu.cn/dart-pub'
