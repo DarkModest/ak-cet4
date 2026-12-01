@@ -57,17 +57,29 @@ DoSubmit(targetSec, elMap) ==
   IF targetSec \notin Range(sectionOrder) \/ targetSec \in submitted THEN
     UNCHANGED vars
   ELSE
-    LET newSubmitted == submitted \cup {targetSec}
+    LET reconciledEl == IF runningElapsed > elMap[curSec]
+                        THEN [elMap EXCEPT ![curSec] = runningElapsed]
+                        ELSE elMap
+        newSubmitted == submitted \cup {targetSec}
         newCompleted == [completedCount EXCEPT ![targetSec] = @ + 1]
-        nextS == NextUnsubmitted(sectionOrder, targetSec, newSubmitted)
-    IN IF nextS # "none" THEN
-         /\ submitted' = newSubmitted
-         /\ completedCount' = newCompleted
-         /\ curSec' = nextS
-         /\ runningElapsed' = elMap[nextS]
-         /\ elapsed' = elMap
-         /\ UNCHANGED <<mode, hasAudio, instantReveal, sectionOrder, allowedSubtypes,
-                      phase, resumeSec, resumeElapsed, totalElapsed, answers, revealed, mistakes>>
+        allSubmitted == Range(sectionOrder) \subseteq newSubmitted
+    IN IF ~allSubmitted THEN
+         IF targetSec = curSec THEN
+           LET nextS == NextUnsubmitted(sectionOrder, targetSec, newSubmitted)
+           IN /\ submitted' = newSubmitted
+              /\ completedCount' = newCompleted
+              /\ curSec' = nextS
+              /\ runningElapsed' = reconciledEl[nextS]
+              /\ elapsed' = reconciledEl
+              /\ UNCHANGED <<mode, hasAudio, instantReveal, sectionOrder, allowedSubtypes,
+                           phase, resumeSec, resumeElapsed, totalElapsed, answers, revealed, mistakes>>
+         ELSE
+           /\ submitted' = newSubmitted
+           /\ completedCount' = newCompleted
+           /\ elapsed' = reconciledEl
+           /\ UNCHANGED <<mode, hasAudio, instantReveal, sectionOrder, allowedSubtypes,
+                        phase, curSec, resumeSec, resumeElapsed, runningElapsed,
+                        totalElapsed, answers, revealed, mistakes>>
        ELSE
          LET lWrong == (hasAudio /\ "listening" \in Range(sectionOrder) /\ "qL" \notin revealed /\ answers["qL"] # "right")
              cWrong == ("reading" \in Range(sectionOrder) /\ "cloze" \in allowedSubtypes /\ "qC" \notin revealed /\ answers["qC"] # "right")
@@ -75,9 +87,9 @@ DoSubmit(targetSec, elMap) ==
          IN
          /\ submitted' = newSubmitted
          /\ completedCount' = newCompleted
-         /\ elapsed' = elMap
+         /\ elapsed' = reconciledEl
          /\ phase' = "graded"
-         /\ totalElapsed' = SumElapsed(elMap, sectionOrder)
+         /\ totalElapsed' = SumElapsed(reconciledEl, sectionOrder)
          /\ mistakes' = [
               qL |-> mistakes["qL"] + (IF lWrong THEN 1 ELSE 0),
               qC |-> mistakes["qC"] + (IF cWrong THEN 1 ELSE 0),
@@ -177,7 +189,7 @@ RevealPractice(q) ==
   /\ phase = "running"
   /\ mode = "practice"
   /\ q \in Questions
-  /\ \/ (q = "qL" /\ "listening" \in Range(sectionOrder))
+  /\ \/ q = "qL"
      \/ (q \in {"qC", "qK"} /\ SubtypeOf(q) \in allowedSubtypes)
   /\ LET already == q \in revealed
          isWrong == answers[q] = "wrong"

@@ -1,0 +1,108 @@
+---
+name: verify-ak-cet4
+description: "Verify ak-cet4's Flutter desktop-style UI, bundled CET-4 paper assets, exam/resume flows, and Drift SQLite persistence. Use before changing or reviewing user-facing behavior, storage, keyboard shortcuts, audio fallbacks, grading, or export; on Windows, use the documented headless Flutter widget-test stand-in rather than launching native binaries."
+---
+
+# ak-cet4 verification
+
+This skill verifies the primary user surface: the Flutter `AkCet4App` paper library, exam workspaces, and results screens. The repository also contains the separate `cet4_core` package and asset-sync tooling; this run does not replace their independent unit-test coverage. The runnable Windows surface here is a headless `flutter test --timeout 30s` harness, not a native desktop executable.
+
+## Isolation and prerequisites
+
+- Run from the repository root in Windows PowerShell. Use a unique alphanumeric `-RunId` for every run. The helper refuses to reuse an active run ID.
+- Each run gets an empty `%TEMP%\ak-cet4-verify-<RunId>\data\` directory and its own `ak_cet4.sqlite`; evidence is stored separately at `%TEMP%\ak-cet4-verify-proof\<RunId>\` and must survive cleanup.
+- Never drive an app instance or database not created by this run. The widget test constructs its own `AkCet4App`; it does not use or mutate the user's default application-support database.
+- Keep `FLUTTER_STORAGE_BASE_URL=https://mirrors.cloud.tencent.com/flutter` and `PUB_HOSTED_URL=https://mirrors.tuna.tsinghua.edu.cn/dart-pub` set for every Flutter/Dart invocation.
+- One-time worktree setup, from `apps/ak_cet4`: `flutter.bat pub get` with those environment variables. The dependency resolver can complete before Flutter reports Windows Developer Mode symlink support missing; `.dart_tool/package_config.json` must exist before the test harness can resolve packages. Do not run this if dependencies are already resolved.
+
+## Launch
+
+From the repository root, start a fresh isolated verification run (replace the sample ID with a unique token):
+
+```powershell
+$RunId = 'local-20260616-a'
+$Verify = '.agents/skills/verify-ak-cet4/scripts/verify.ps1'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $Verify launch -RunId $RunId
+```
+
+`launch` refuses existing state/evidence for that ID; creates the empty temp data directory, isolated SQLite file path (the file is initially absent), proof directory, and stdout transcript; and runs `python tools/sync_assets.py --check`. A successful launch reports 70 indexed papers and `SYNC OK: 71 files`. The actual usable app launch occurs in `drive`: the Flutter widget harness loads the real `AkCet4App`, `FlutterPaperAssetSource`, bundled index and paper text, then renders the library. A rendered `AK CET-4` library with paper cards is the ready state.
+
+## Doctor
+
+After `launch`, run:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $Verify doctor -RunId $RunId
+```
+
+Doctor does not modify tracked app or production files. It verifies asset sync in check-only mode, confirms both bundled fonts and the index plus all 70 paper `.txt` files exist, runs `flutter analyze`, then runs the standalone SQLite sanity test through the verification Dart test file. That test opens the isolated on-disk `AppDatabase(NativeDatabase(File(...)))`, reads defaults through `DriftAppStoragePort`, and verifies the migrated SQLite tables. Do not continue to drive if any check fails.
+
+## Drive
+
+Run the mapped end-to-end user journey:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $Verify drive -RunId $RunId
+```
+
+This invokes the exact test file shipped at `.agents/skills/verify-ak-cet4/scripts/verify_ak_cet4_test.dart` via `flutter.bat test --timeout 30s --plain-name "verify-ak-cet4 drive"`. The driver starts from the library, selects the real `2016年6月大学英语四级真题（第1套）` paper card, chooses `Start Strict Mock`, enters a draft in the visible `Your Composition` editor, selects `Back to Library` by its tooltip, verifies the visible in-progress `Resume` banner, and chooses `Resume`. It checks the restored writing workspace and queries the actual `active_sessions` SQLite row on disk. The fetcher/audio engine/export interfaces are replaced only at their production port boundaries, so this journey performs no external audio, platform-channel, or export calls.
+
+Stable handles and supported controls observed in this codebase:
+
+- Library tabs: `Papers (N)`, `Mistakes (N)`, and `History (N)`; paper search hint `Search by title, session (e.g. 2024_06), or paper id...`; paper card titles open the session launcher.
+- Session launcher buttons: `Start Strict Mock`, `Start Practice`; practice choices `Writing`, `Listening`, `Reading`, `Translation`, `Cloze`, `Match`, `Careful`, `Count-up Timer`, and `Instant Answer Reveal`.
+- Exam header sections: `Writing`, `Listening`, `Reading`, `Translation`; reading subtype chips `Cloze`, `Match`, `Careful`; tooltip `Back to Library`.
+- Exam bottom-bar tooltips: `Previous question`, `Next question`, `Flag question`/`Unflag question`, and `Clear answer`; viewport widths below 720 hide inline question pills behind the question badge/jump sheet.
+- Keyboard shortcuts when an editable field is not focused: `A`–`D` or `1`–`4` pick objective options; `Shift+A`–`Shift+D` or `Shift+1`–`Shift+4` eliminate; `Backspace`/`Delete` clear; arrows or `Enter` step; `Shift+F` flags; `P` toggles the pause veil; `Ctrl+1`–`Ctrl+4` jump sections; `Ctrl+Enter` submits. On cloze, letters may select word-bank entries; in match, `P` picks paragraph P when available. Shortcuts are guarded while a text editor is focused.
+- Results screen buttons: `Back to Library`, `Export .md`, and `Copy AI Prompt`.
+
+## Evidence
+
+Each run records evidence under `%TEMP%\ak-cet4-verify-proof\<RunId>\`:
+
+- `evidence.json`: feature ID and user actions, visible state transitions, real asset index/paper path, selected paper ID, isolated DB path, persisted SQLite row values, DB file size and SHA-256, and proof artifact paths.
+- `evidence.md`: human-readable summary of the same user-path and persistence proof.
+- `stdout.txt`: launch, doctor, analyze, Flutter test output, and exit statuses.
+- `database.snapshot.sqlite`: a closed, checkpointed copy of the verification database containing the active session row; this snapshot survives deletion of the scratch data directory.
+
+The proof captures the actions and resulting UI states, and independently confirms the on-disk database row and copied database file. It is not a screenshot claim: this host's headless widget test has no native window capture. No external HTTP/audio or platform export is called in the drive proof; those boundaries are fake/in-memory by design, and their real adapter behavior remains covered by their own tests.
+
+## Cleanup
+
+After a successful or failed run, remove only that run's scratch directory and state manifest:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $Verify cleanup -RunId $RunId
+```
+
+Cleanup removes `%TEMP%\ak-cet4-verify-<RunId>\` (including the temp SQLite file and any `-wal`/`-shm` sidecars) and its state manifest. It never deletes `%TEMP%\ak-cet4-verify-proof\<RunId>\`; require `evidence.json`, `evidence.md`, `stdout.txt`, and `database.snapshot.sqlite` to remain after cleanup. Never clean up the named proof directory as part of ordinary teardown.
+
+## Helpers
+
+All shipped helper invocations, run from the repo root in PowerShell:
+
+```powershell
+$Verify = '.agents/skills/verify-ak-cet4/scripts/verify.ps1'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $Verify launch -RunId $RunId
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $Verify doctor -RunId $RunId
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $Verify drive -RunId $RunId
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $Verify cleanup -RunId $RunId
+```
+
+The direct driver command (useful for an isolated rerun after `launch` and `doctor`) is:
+
+```powershell
+$env:FLUTTER_STORAGE_BASE_URL = 'https://mirrors.cloud.tencent.com/flutter'
+$env:PUB_HOSTED_URL = 'https://mirrors.tuna.tsinghua.edu.cn/dart-pub'
+$env:AK_CET4_VERIFY_DB = "$env:TEMP\ak-cet4-verify-$RunId\data\ak_cet4.sqlite"
+$env:AK_CET4_VERIFY_PROOF_DIR = "$env:TEMP\ak-cet4-verify-proof\$RunId"
+Push-Location apps/ak_cet4
+& 'C:\Users\Dark_Modest\AppData\Local\flutter_sdk\flutter\bin\flutter.bat' test --timeout 30s '../../.agents/skills/verify-ak-cet4/scripts/verify_ak_cet4_test.dart' --plain-name 'verify-ak-cet4 drive'
+Pop-Location
+```
+
+## Honest stand-in vs native Windows gap
+
+Verified stand-in: Flutter's headless widget-test binding renders real `AkCet4App` and loads real bundled `FlutterPaperAssetSource` assets; Drift opens a real temporary SQLite file using `NativeDatabase`; keyboard, viewport, storage, audio, HTTP, and platform/export boundaries can be exercised in that process. This run does not validate an installed or launched Windows executable.
+
+Not verified here: native Windows runner build/startup, Windows platform-channel registration and window lifecycle, native file-save/share dialogs, actual media_kit playback/device output, OS audio-session and wakelock behavior, and interactive native keyboard/viewport behavior. Native validation requires Windows Developer Mode or another supported symlink setup plus a working native build environment; do not run `flutter build windows`, `flutter run`, or `flutter doctor` on this host as the configured native media_kit CMake path can hang on external downloads. These steps stay unverified until a native Windows run is performed separately.

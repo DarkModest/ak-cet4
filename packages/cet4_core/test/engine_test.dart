@@ -1058,5 +1058,60 @@ void main() {
       expect(invalidReveal.state.revealedQuestions, isEmpty);
       expect(invalidReveal.events, isEmpty);
     });
+
+    test('Submitting non-current section keeps RunningPhase.section and elapsed until current submits',
+        () {
+      final ExamPaper paper = _buildTestPaper();
+      final ExamState start = ExamReducer.initialState(
+        paper: paper,
+        mode: const PracticeMode(
+          sections: <SectionKind>{
+            SectionKind.writing,
+            SectionKind.listening,
+            SectionKind.reading,
+          },
+        ),
+      );
+      expect((start.phase as RunningPhase).section, SectionKind.writing);
+
+      final ReduceOutput ticked = ExamReducer.reduce(
+        start,
+        const TickElapsed(Millis(4000)),
+      );
+      expect((ticked.state.phase as RunningPhase).elapsed, const Millis(4000));
+
+      final ReduceOutput listeningSubmit = ExamReducer.reduce(
+        ticked.state,
+        const SubmitAttempt(section: SectionKind.listening),
+      );
+      final RunningPhase afterListeningSubmit =
+          listeningSubmit.state.phase as RunningPhase;
+      expect(afterListeningSubmit.section, SectionKind.writing);
+      expect(afterListeningSubmit.elapsed, const Millis(4000));
+      expect(listeningSubmit.state.sectionSubmitted[SectionKind.listening], isTrue);
+      expect(
+        listeningSubmit.state.sectionSubmitted[SectionKind.writing] ?? false,
+        isFalse,
+      );
+
+      final ReduceOutput writingSubmit = ExamReducer.reduce(
+        listeningSubmit.state,
+        const SubmitAttempt(),
+      );
+      final RunningPhase afterWritingSubmit =
+          writingSubmit.state.phase as RunningPhase;
+      expect(afterWritingSubmit.section, SectionKind.reading);
+      expect(writingSubmit.state.sectionSubmitted[SectionKind.writing], isTrue);
+
+      final ReduceOutput readingSubmit = ExamReducer.reduce(
+        writingSubmit.state,
+        const SubmitAttempt(),
+      );
+      expect(readingSubmit.state.phase, isA<GradedPhase>());
+      expect(
+        readingSubmit.state.sectionSubmitted[SectionKind.reading],
+        isTrue,
+      );
+    });
   });
 }
