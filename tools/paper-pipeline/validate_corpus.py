@@ -13,7 +13,7 @@ import tempfile
 import zipfile
 
 
-DEFAULT_PAPERS_DIR = Path(r"c:\git-repo\ak-cet4\papers")
+DEFAULT_PAPERS_DIR = Path(__file__).resolve().parents[2] / "papers"
 MAX_ZIP_BYTES = int(0.7 * 1024 * 1024)
 REQUIRED_META_FIELDS = (
     "id",
