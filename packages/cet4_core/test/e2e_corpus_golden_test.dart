@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:cet4_core/cet4_core.dart';
@@ -46,6 +47,27 @@ Map<PaperId, String> _loadRawById(Directory papersDir) {
 ExamPaper _resolve(PaperId id, Map<PaperId, String> rawById) =>
     PaperCorpusParser.resolvePaper(id: id, rawById: rawById);
 
+Map<String, dynamic> _loadBaselineResults() {
+  final File fromPackage = File('test/baseline_results.json');
+  if (fromPackage.existsSync()) {
+    return jsonDecode(fromPackage.readAsStringSync()) as Map<String, dynamic>;
+  }
+  final File fromRoot = File('packages/cet4_core/test/baseline_results.json');
+  if (fromRoot.existsSync()) {
+    return jsonDecode(fromRoot.readAsStringSync()) as Map<String, dynamic>;
+  }
+  throw StateError(
+    'Unable to locate baseline_results.json from ${Directory.current.path}',
+  );
+}
+
+const Map<String, PaperId> _modernSamplePaperIds = <String, PaperId>{
+  '2019.06四级真题（第1套）.pdf': PaperId('2019_06_1'),
+  '2023年6月第1套英语四级真题.pdf': PaperId('2023_06_1'),
+  '2025.06四级真题第1套.pdf': PaperId('2025_06_1'),
+  'cet4_2026_06_1.pdf': PaperId('2026_06_1'),
+};
+
 void main() {
   final Directory papersDir = _locatePapersDir();
   final String indexJson =
@@ -53,6 +75,7 @@ void main() {
   final List<PaperSummary> indexEntries =
       PaperCorpusParser.parseIndex(indexJson);
   final Map<PaperId, String> rawById = _loadRawById(papersDir);
+  final Map<String, dynamic> baseline = _loadBaselineResults();
 
   group('real corpus golden e2e', () {
     test('every index entry has raw text available', () {
@@ -149,13 +172,24 @@ void main() {
 
       expect(controller.phase, isA<GradedPhase>());
       final GradingResult result = (controller.phase as GradedPhase).result;
-      expect(result.w710, 7);
-      expect(result.l710, 149);
-      expect(result.r710, 58);
-      expect(result.t710, 71);
-      expect(result.rawSubtotal, 285);
-      expect(result.total710, 285);
-      expect(result.translation15, 10);
+      final Map<String, dynamic> fixture =
+          baseline['gradingFixture'] as Map<String, dynamic>;
+      final Map<String, dynamic> noAudioScaling =
+          baseline['noAudioScaling'] as Map<String, dynamic>;
+      final List<dynamic> expectedWErrors = fixture['wErrors'] as List<dynamic>;
+      final List<dynamic> expectedTErrors = fixture['tErrors'] as List<dynamic>;
+      final int lCorrect = fixture['lCorrect'] as int;
+      final int lTotal = fixture['lTotal'] as int;
+      final int rCorrect = fixture['rCorrect'] as int;
+      final int rTotal = fixture['rTotal'] as int;
+
+      expect(result.w710, fixture['w710']);
+      expect(result.l710, fixture['l710']);
+      expect(result.r710, fixture['r710']);
+      expect(result.t710, fixture['t710']);
+      expect(result.rawSubtotal, fixture['rawSubtotal']);
+      expect(result.total710, fixture['total710']);
+      expect(result.translation15, fixture['translation15']);
 
       final GradingResult noAudio = ExamGrader.grade(
         paper: paper,
@@ -165,20 +199,21 @@ void main() {
         readingAnswers: controller.state.readingAnswers,
         hasAudio: false,
       );
-      expect(noAudio.rawSubtotal, 136);
-      expect(noAudio.total710, 209);
-      expect(result.wErrors, hasLength(7));
-      expect(result.lCorrect, 15);
-      expect(result.lTotal, 25);
-      expect(result.rCorrect, 7);
-      expect(result.rTotal, 30);
+      expect(noAudio.rawSubtotal, noAudioScaling['rawSubtotal']);
+      expect(noAudio.total710, noAudioScaling['total710']);
+      expect(result.wErrors, hasLength(expectedWErrors.length));
+      expect(result.tErrors, hasLength(expectedTErrors.length));
+      expect(result.lCorrect, lCorrect);
+      expect(result.lTotal, lTotal);
+      expect(result.rCorrect, rCorrect);
+      expect(result.rTotal, rTotal);
       expect(
         result.lDetails.where((QuestionGradeDetail d) => d.isCorrect == false),
-        hasLength(10),
+        hasLength(lTotal - lCorrect),
       );
       expect(
         result.rDetails.where((QuestionGradeDetail d) => d.isCorrect == false),
-        hasLength(23),
+        hasLength(rTotal - rCorrect),
       );
       expect(controller.state.sectionSubmitted.values.every((bool? v) => v == true), isTrue);
 
@@ -187,9 +222,93 @@ void main() {
         state: controller.state,
         result: result,
       );
-      expect(markdown, contains('# SYSTEM INSTRUCTION'));
+      expect(markdown, isNotEmpty);
+      if (fixture['mdHasSystemInstruction'] == true) {
+        expect(markdown, contains('# SYSTEM INSTRUCTION'));
+      }
       expect(markdown, contains('2026年6月大学英语四级真题（第1套）'));
       controller.dispose();
+    });
+
+    test('modern baseline samples match resolved corpus papers', () {
+      final List<Map<String, dynamic>> modernSamples =
+          (baseline['samples'] as List<dynamic>)
+              .cast<Map<String, dynamic>>()
+              .where((Map<String, dynamic> s) => s['isLegacy'] == false)
+              .toList();
+      expect(modernSamples, hasLength(_modernSamplePaperIds.length));
+
+      for (final Map<String, dynamic> sample in modernSamples) {
+        final String fileName = sample['fileName'] as String;
+        final PaperId? paperId = _modernSamplePaperIds[fileName];
+        expect(paperId, isNotNull, reason: 'Unmapped sample $fileName');
+
+        final ExamPaper paper = _resolve(paperId!, rawById);
+        expect(
+          paper.listeningQuestions.length,
+          greaterThanOrEqualTo(sample['listeningTotalQ'] as int),
+          reason: paperId.value,
+        );
+
+        final List<Map<String, dynamic>> readingSections =
+            (sample['readingSections'] as List<dynamic>)
+                .cast<Map<String, dynamic>>();
+        for (final Map<String, dynamic> section in readingSections) {
+          final int expectedQuestions = section['questionCount'] as int;
+          switch (section['type'] as String) {
+            case 'cloze':
+              expect(paper.cloze, isNotNull, reason: paperId.value);
+              expect(
+                paper.cloze!.blankNums.length,
+                greaterThanOrEqualTo(expectedQuestions),
+                reason: paperId.value,
+              );
+              expect(
+                paper.cloze!.wordBank.length,
+                greaterThanOrEqualTo(section['wordBankCount'] as int),
+                reason: paperId.value,
+              );
+            case 'match':
+              expect(paper.match, isNotNull, reason: paperId.value);
+              expect(
+                paper.match!.statements.length,
+                greaterThanOrEqualTo(expectedQuestions),
+                reason: paperId.value,
+              );
+              expect(
+                paper.match!.paragraphs.length,
+                greaterThanOrEqualTo(section['paragraphCount'] as int),
+                reason: paperId.value,
+              );
+            case 'careful':
+              expect(paper.careful, isNotNull, reason: paperId.value);
+              final int carefulCount = paper.careful!.passages.fold<int>(
+                0,
+                (int sum, CarefulPassage p) => sum + p.questions.length,
+              );
+              expect(
+                carefulCount,
+                greaterThanOrEqualTo(expectedQuestions),
+                reason: paperId.value,
+              );
+            default:
+              fail('Unexpected reading section type: ${section['type']}');
+          }
+        }
+
+        expect(paper.listeningKeys, hasLength(25), reason: paperId.value);
+        expect(paper.readingKeys, hasLength(30), reason: paperId.value);
+        expect(
+          paper.summary.listeningSource,
+          isA<StandardListening>(),
+          reason: paperId.value,
+        );
+        expect(
+          (paper.summary.listeningSource as StandardListening).biliPage,
+          int.parse(sample['matchedBiliPage'] as String),
+          reason: paperId.value,
+        );
+      }
     });
 
     test('out-of-order translation submit wraps instead of grading', () {

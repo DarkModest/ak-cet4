@@ -1,0 +1,306 @@
+{
+  "capturedAt": "2026-11-28T01:17:39.227Z",
+  "appVersion": "1.3.1",
+  "samples": [
+    {
+      "path": "四级真题/2014.06/真题PDF/2014年6月四级真题第1套.pdf",
+      "fileName": "2014年6月四级真题第1套.pdf",
+      "numPages": 13,
+      "isLegacy": true,
+      "writingPromptChars": 305,
+      "writingPromptPreview": "For this part, you are allowed 30 minutes to write a short essay on the following question. You should write at least 12",
+      "listeningSectionCount": 3,
+      "listeningTotalQ": 25,
+      "listeningSampleQ1": {
+        "num": "1",
+        "stem": "",
+        "optionCount": 4
+      },
+      "readingSections": [
+        {
+          "type": "cloze",
+          "title": "选词填空 (Section A)",
+          "questionCount": 10,
+          "wordBankCount": 15,
+          "paragraphCount": 0,
+          "warnings": []
+        },
+        {
+          "type": "match",
+          "title": "段落匹配 (Section B)",
+          "questionCount": 10,
+          "wordBankCount": 0,
+          "paragraphCount": 0,
+          "warnings": []
+        },
+        {
+          "type": "careful",
+          "title": "仔细阅读 (Section C)",
+          "questionCount": 10,
+          "wordBankCount": 0,
+          "paragraphCount": 0,
+          "warnings": []
+        }
+      ],
+      "readingTotalQ": 30,
+      "translationZhChars": 184,
+      "translationPreview": "中国应进一步发展核能，因为核电目前只占其总发电量的 2％。该比例在所有核国家中居第 30 位，几乎是最低的。2011 年 3 月日本核电站事故后，中国的核能开发",
+      "listeningKeyCount": 0,
+      "readingKeyCount": 0,
+      "matchedBiliPage": "2"
+    },
+    {
+      "path": "四级真题/2019.06/真题PDF/2019.06四级真题（第1套）.pdf",
+      "fileName": "2019.06四级真题（第1套）.pdf",
+      "numPages": 10,
+      "isLegacy": false,
+      "writingPromptChars": 255,
+      "writingPromptPreview": "For this part, you are allowed 30 minutes to write a news report to your campus newspaper on a volunteer activity organi",
+      "listeningSectionCount": 3,
+      "listeningTotalQ": 25,
+      "listeningSampleQ1": {
+        "num": "1",
+        "stem": "",
+        "optionCount": 4
+      },
+      "readingSections": [
+        {
+          "type": "cloze",
+          "title": "选词填空 (Section A)",
+          "questionCount": 8,
+          "wordBankCount": 11,
+          "paragraphCount": 0,
+          "warnings": [
+            "词汇库仅识别到 11/15 个词（可返回 Step 2 核对补充）"
+          ]
+        },
+        {
+          "type": "match",
+          "title": "段落匹配 (Section B)",
+          "questionCount": 10,
+          "wordBankCount": 0,
+          "paragraphCount": 0,
+          "warnings": []
+        },
+        {
+          "type": "careful",
+          "title": "仔细阅读 (Section C)",
+          "questionCount": 10,
+          "wordBankCount": 0,
+          "paragraphCount": 0,
+          "warnings": []
+        }
+      ],
+      "readingTotalQ": 28,
+      "translationZhChars": 152,
+      "translationPreview": "灯笼起源于东汉， 最初主要用于照明。 在唐代， 人们用红灯笼来庆祝安定的生活。从那时起，灯笼在中国的许多地方流行起来。灯笼通常用色彩鲜艳的薄纸制作，形状和尺寸各",
+      "listeningKeyCount": 0,
+      "readingKeyCount": 0,
+      "matchedBiliPage": "32"
+    },
+    {
+      "path": "四级真题/2023.06/真题PDF/2023年6月第1套英语四级真题.pdf",
+      "fileName": "2023年6月第1套英语四级真题.pdf",
+      "numPages": 8,
+      "isLegacy": false,
+      "writingPromptChars": 329,
+      "writingPromptPreview": "Directions; Suppose your university is conducting a survey to collect students' opinions of online classes. You are to w",
+      "listeningSectionCount": 3,
+      "listeningTotalQ": 25,
+      "listeningSampleQ1": {
+        "num": "1",
+        "stem": "",
+        "optionCount": 4
+      },
+      "readingSections": [
+        {
+          "type": "cloze",
+          "title": "选词填空 (Section A)",
+          "questionCount": 10,
+          "wordBankCount": 15,
+          "paragraphCount": 0,
+          "warnings": []
+        },
+        {
+          "type": "match",
+          "title": "段落匹配 (Section B)",
+          "questionCount": 10,
+          "wordBankCount": 0,
+          "paragraphCount": 13,
+          "warnings": []
+        },
+        {
+          "type": "careful",
+          "title": "仔细阅读 (Section C)",
+          "questionCount": 10,
+          "wordBankCount": 0,
+          "paragraphCount": 0,
+          "warnings": []
+        }
+      ],
+      "readingTotalQ": 30,
+      "translationZhChars": 148,
+      "translationPreview": "中国越来越重视终身教育，发展继续教育是构建终身教育体系的有效途径。高校作为人才培养的基地，拥有先进的教学理念和优越的教学资源，理应成为继续教育的办学主体。因此，",
+      "listeningKeyCount": 0,
+      "readingKeyCount": 0,
+      "matchedBiliPage": "15"
+    },
+    {
+      "path": "四级真题/2025.06/真题PDF/2025.06四级真题第1套.pdf",
+      "fileName": "2025.06四级真题第1套.pdf",
+      "numPages": 9,
+      "isLegacy": false,
+      "writingPromptChars": 278,
+      "writingPromptPreview": "Suppose your university is seeking students' opinions on the necessity of making College Chinese a compulsory course. Yo",
+      "listeningSectionCount": 3,
+      "listeningTotalQ": 25,
+      "listeningSampleQ1": {
+        "num": "1",
+        "stem": "",
+        "optionCount": 4
+      },
+      "readingSections": [
+        {
+          "type": "cloze",
+          "title": "选词填空 (Section A)",
+          "questionCount": 10,
+          "wordBankCount": 9,
+          "paragraphCount": 0,
+          "warnings": [
+            "词汇库仅识别到 9/15 个词（可返回 Step 2 核对补充）"
+          ]
+        },
+        {
+          "type": "match",
+          "title": "段落匹配 (Section B)",
+          "questionCount": 10,
+          "wordBankCount": 0,
+          "paragraphCount": 13,
+          "warnings": []
+        },
+        {
+          "type": "careful",
+          "title": "仔细阅读 (Section C)",
+          "questionCount": 10,
+          "wordBankCount": 0,
+          "paragraphCount": 0,
+          "warnings": []
+        }
+      ],
+      "readingTotalQ": 30,
+      "translationZhChars": 171,
+      "translationPreview": "被誉为“杂交水稻（hybrid rice）之父”的袁隆平和他的科研团队克服重重困难，研发出了一种超级杂交水稻。这项技术获得了举世公认的巨大成功。通过这项技术的应",
+      "listeningKeyCount": 0,
+      "readingKeyCount": 0,
+      "matchedBiliPage": "7"
+    },
+    {
+      "path": "四级真题/2026.06/真题PDF/cet4_2026_06_1.pdf",
+      "fileName": "cet4_2026_06_1.pdf",
+      "numPages": 8,
+      "isLegacy": false,
+      "writingPromptChars": 296,
+      "writingPromptPreview": "Suppose the university newspaper is inviting submissions from the students for its coming edition on future applications",
+      "listeningSectionCount": 3,
+      "listeningTotalQ": 25,
+      "listeningSampleQ1": {
+        "num": "1",
+        "stem": "",
+        "optionCount": 4
+      },
+      "readingSections": [
+        {
+          "type": "cloze",
+          "title": "选词填空 (Section A)",
+          "questionCount": 10,
+          "wordBankCount": 15,
+          "paragraphCount": 0,
+          "warnings": []
+        },
+        {
+          "type": "match",
+          "title": "段落匹配 (Section B)",
+          "questionCount": 10,
+          "wordBankCount": 0,
+          "paragraphCount": 12,
+          "warnings": []
+        },
+        {
+          "type": "careful",
+          "title": "仔细阅读 (Section C)",
+          "questionCount": 10,
+          "wordBankCount": 0,
+          "paragraphCount": 0,
+          "warnings": []
+        }
+      ],
+      "readingTotalQ": 30,
+      "translationZhChars": 172,
+      "translationPreview": "中国有句老话：“一日为师，终身为父”。 在中国人的观念里，老师不仅传授知识，更教给学生做人的道理。 在古代，学生初次见老师时要举行隆重的仪式，足见老师地位之高。",
+      "listeningKeyCount": 0,
+      "readingKeyCount": 0,
+      "matchedBiliPage": "2"
+    }
+  ],
+  "gradingFixture": {
+    "paperFile": "cet4_2026_06_1.pdf",
+    "hasAudio": true,
+    "usedSyntheticKeys": true,
+    "w710": 7,
+    "l710": 149,
+    "r710": 58,
+    "t710": 71,
+    "rawSubtotal": 285,
+    "total710": 285,
+    "writing15": 1,
+    "translation15": 10,
+    "wErrors": [
+      {
+        "type": "article",
+        "msg": "\"to university\" → \"university\" 前可能缺少冠词 a/an/the",
+        "context": "to university"
+      },
+      {
+        "type": "sv",
+        "msg": "\"he go\" → 应为 \"he goes\"（第三人称单数）",
+        "context": "he go"
+      },
+      {
+        "type": "collocation",
+        "msg": "\"pay attention on\" → 应为 \"pay attention to\"",
+        "context": "pay attention on"
+      },
+      {
+        "type": "spelling",
+        "msg": "\"enviroment\" → 正确拼写为 \"environment\"?",
+        "context": "enviroment"
+      },
+      {
+        "type": "chinglish",
+        "msg": "\"more and more people\" → 建议 \"an increasing number of people\"（避免中式英语）",
+        "context": "more and more people"
+      },
+      {
+        "type": "chinglish",
+        "msg": "\"in the modern society\" → 建议 \"in modern society\"（避免中式英语）",
+        "context": "in the modern society"
+      },
+      {
+        "type": "tense",
+        "msg": "出现 \"Yesterday\"，提示可能需要过去时，但未检测到相应动词形式",
+        "context": "Yesterday"
+      }
+    ],
+    "tErrors": [],
+    "lCorrect": 15,
+    "lTotal": 25,
+    "rCorrect": 7,
+    "rTotal": 30,
+    "mdCharCount": 33204,
+    "mdHasSystemInstruction": true
+  },
+  "noAudioScaling": {
+    "rawSubtotal": 136,
+    "total710": 209
+  }
+}

@@ -1,6 +1,23 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:cet4_core/src/grading/grading.dart';
 import 'package:cet4_core/src/model/models.dart';
 import 'package:test/test.dart';
+
+Map<String, dynamic> _loadBaselineResults() {
+  final File fromPackage = File('test/baseline_results.json');
+  if (fromPackage.existsSync()) {
+    return jsonDecode(fromPackage.readAsStringSync()) as Map<String, dynamic>;
+  }
+  final File fromRoot = File('packages/cet4_core/test/baseline_results.json');
+  if (fromRoot.existsSync()) {
+    return jsonDecode(fromRoot.readAsStringSync()) as Map<String, dynamic>;
+  }
+  throw StateError(
+    'Unable to locate baseline_results.json from ${Directory.current.path}',
+  );
+}
 
 ExamPaper _buildFixturePaper() {
   final List<McqQuestion> listeningQuestions = <McqQuestion>[
@@ -131,6 +148,12 @@ ExamPaper _buildFixturePaper() {
 }
 
 void main() {
+  final Map<String, dynamic> baseline = _loadBaselineResults();
+  final Map<String, dynamic> fixture =
+      baseline['gradingFixture'] as Map<String, dynamic>;
+  final Map<String, dynamic> noAudioScaling =
+      baseline['noAudioScaling'] as Map<String, dynamic>;
+
   group('GrammarChecker', () {
     test('countWords and levenshtein', () {
       expect(GrammarChecker.countWords(''), 0);
@@ -162,46 +185,20 @@ void main() {
 
       final List<GrammarError> errors =
           GrammarChecker.detectErrors(sampleEssay);
+      final List<dynamic> expectedWErrors = fixture['wErrors'] as List<dynamic>;
 
       expect(
-        errors.map((GrammarError e) => (e.type, e.message, e.context)).toList(),
-        const <(GrammarErrorType, String, String)>[
-          (
-            GrammarErrorType.article,
-            '"to university" → "university" 前可能缺少冠词 a/an/the',
-            'to university',
-          ),
-          (
-            GrammarErrorType.sv,
-            '"he go" → 应为 "he goes"（第三人称单数）',
-            'he go',
-          ),
-          (
-            GrammarErrorType.collocation,
-            '"pay attention on" → 应为 "pay attention to"',
-            'pay attention on',
-          ),
-          (
-            GrammarErrorType.spelling,
-            '"enviroment" → 正确拼写为 "environment"?',
-            'enviroment',
-          ),
-          (
-            GrammarErrorType.chinglish,
-            '"more and more people" → 建议 "an increasing number of people"（避免中式英语）',
-            'more and more people',
-          ),
-          (
-            GrammarErrorType.chinglish,
-            '"in the modern society" → 建议 "in modern society"（避免中式英语）',
-            'in the modern society',
-          ),
-          (
-            GrammarErrorType.tense,
-            '出现 "Yesterday"，提示可能需要过去时，但未检测到相应动词形式',
-            'Yesterday',
-          ),
-        ],
+        errors
+            .map((GrammarError e) => (e.type.key, e.message, e.context))
+            .toList(),
+        expectedWErrors.map((dynamic entry) {
+          final Map<String, dynamic> item = entry as Map<String, dynamic>;
+          return (
+            item['type'] as String,
+            item['msg'] as String,
+            item['context'] as String,
+          );
+        }).toList(),
       );
     });
 
@@ -250,23 +247,25 @@ void main() {
         translationDraft: translationDraft,
         listeningAnswers: listeningAnswers,
         readingAnswers: readingAnswers,
-        hasAudio: true,
+        hasAudio: fixture['hasAudio'] as bool,
       );
+      final List<dynamic> expectedWErrors = fixture['wErrors'] as List<dynamic>;
+      final List<dynamic> expectedTErrors = fixture['tErrors'] as List<dynamic>;
 
-      expect(withAudio.writing15, 1);
-      expect(withAudio.translation15, 10);
-      expect(withAudio.w710, 7);
-      expect(withAudio.l710, 149);
-      expect(withAudio.r710, 58);
-      expect(withAudio.t710, 71);
-      expect(withAudio.rawSubtotal, 285);
-      expect(withAudio.total710, 285);
-      expect(withAudio.lCorrect, 15);
-      expect(withAudio.lTotal, 25);
-      expect(withAudio.rCorrect, 7);
-      expect(withAudio.rTotal, 30);
-      expect(withAudio.tErrors, isEmpty);
-      expect(withAudio.wErrors, hasLength(7));
+      expect(withAudio.writing15, fixture['writing15']);
+      expect(withAudio.translation15, fixture['translation15']);
+      expect(withAudio.w710, fixture['w710']);
+      expect(withAudio.l710, fixture['l710']);
+      expect(withAudio.r710, fixture['r710']);
+      expect(withAudio.t710, fixture['t710']);
+      expect(withAudio.rawSubtotal, fixture['rawSubtotal']);
+      expect(withAudio.total710, fixture['total710']);
+      expect(withAudio.lCorrect, fixture['lCorrect']);
+      expect(withAudio.lTotal, fixture['lTotal']);
+      expect(withAudio.rCorrect, fixture['rCorrect']);
+      expect(withAudio.rTotal, fixture['rTotal']);
+      expect(withAudio.tErrors, hasLength(expectedTErrors.length));
+      expect(withAudio.wErrors, hasLength(expectedWErrors.length));
 
       final GradingResult noAudio = ExamGrader.grade(
         paper: paper,
@@ -277,8 +276,8 @@ void main() {
         hasAudio: false,
       );
 
-      expect(noAudio.rawSubtotal, 136);
-      expect(noAudio.total710, 209);
+      expect(noAudio.rawSubtotal, noAudioScaling['rawSubtotal']);
+      expect(noAudio.total710, noAudioScaling['total710']);
       expect(noAudio.hasAudio, isFalse);
     });
 
