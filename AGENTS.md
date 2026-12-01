@@ -3,7 +3,7 @@
 ## Workflow rules
 
 1. Commit every completed `feat`, `fix`, `test`, or `chore` change directly with `git commit` after running its verification commands. Never leave verified changes uncommitted in the working tree unless the user explicitly asks to hold them.
-2. In the final reply for any committed change, report each commit's exact line delta (`+insertions / -deletions` from `git show --shortstat`), modified files and summary, and full `commit message`.
+2. In the final reply for any committed change, report each commit starting with `Commit <N> (<sha>): <full commit message>. <shortstat>` (e.g. `Commit 2 (1c019d9): test(pipeline): add portable path resolution tests. 1 file changed, 175 insertions(+)`) on its own first line, followed by modified files and summary on subsequent lines.
 3. Keep `packages/cet4_core/test/baseline_results.json` as the single source of truth for v1.3.1 golden values. Never duplicate expected scores or grammar error lists as bare literals in tests.
 4. Retain a verbatim `tlc.out` receipt under `.agents/skills/verify-exam-engine/receipts/` whenever updating `ExamReducer.tla` or state-count claims in `.agents/skills/verify-exam-engine/SKILL.md`.
 5. Never hardcode user-specific or machine-specific absolute paths; always use repo-relative paths and system or environment variables (`PATH`, `LOCALAPPDATA`, `FLUTTER_ROOT`, `AK_CET4_CACHE_ROOT`, etc.).
