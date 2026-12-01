@@ -1,0 +1,190 @@
+# iOS & iPadOS TestFlight Release Workflow
+#
+# Required GitHub Repository Secrets:
+#   IOS_BUILD_CERTIFICATE_BASE64     - Base64-encoded Apple Distribution .p12 certificate
+#   IOS_P12_PASSWORD                 - Password protecting the .p12 certificate
+#   IOS_PROVISIONING_PROFILE_BASE64  - Base64-encoded App Store .mobileprovision for io.github.darkmodest.akCet4
+#   KEYCHAIN_PASSWORD                - Temporary password for the ephemeral macOS build keychain
+#   IOS_TEAM_ID                      - Apple Developer 10-character Team ID
+#   APP_STORE_CONNECT_API_KEY_ID     - App Store Connect API Key ID
+#   APP_STORE_CONNECT_API_ISSUER_ID  - App Store Connect API Issuer ID
+#   APP_STORE_CONNECT_API_KEY_P8     - App Store Connect API private key (.p8 PEM contents or base64)
+#
+# Optional GitHub Repository Secret:
+#   IOS_PROVISIONING_PROFILE_SPECIFIER - Provisioning profile name or UUID for ExportOptions.plist
+#                                        (defaults to the :Name field extracted from the .mobileprovision)
+
+name: iOS TestFlight Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload_to_testflight:
+        description: "Upload IPA to App Store Connect / TestFlight"
+        required: false
+        type: boolean
+        default: true
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  release-ios:
+    name: Build and release iOS IPA
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Validate paper corpus
+        run: python tools/paper-pipeline/validate_corpus.py --strict
+
+      - name: Check Flutter asset sync
+        run: python tools/sync_assets.py --check
+
+      - name: Verify proofread report is up to date
+        run: git diff --exit-code papers/proofread_report.md
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: "stable"
+          cache: true
+
+      - name: Run cet4_core tests
+        run: cd packages/cet4_core && dart pub get && dart test
+
+      - name: Run ak_cet4 tests
+        run: cd apps/ak_cet4 && flutter pub get && flutter test
+
+      - name: Install signing certificate, provisioning profile, and ExportOptions.plist
+        env:
+          IOS_BUILD_CERTIFICATE_BASE64: ${{ secrets.IOS_BUILD_CERTIFICATE_BASE64 }}
+          IOS_P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          IOS_PROVISIONING_PROFILE_SPECIFIER: ${{ secrets.IOS_PROVISIONING_PROFILE_SPECIFIER }}
+        run: |
+          set -euo pipefail
+
+          KEYCHAIN_PATH="$RUNNER_TEMP/build.keychain-db"
+          CERT_PATH="$RUNNER_TEMP/certificate.p12"
+          PROFILE_TMP="$RUNNER_TEMP/profile.mobileprovision"
+          PROFILE_PLIST="$RUNNER_TEMP/profile.plist"
+          PROFILES_DIR="$HOME/Library/MobileDevice/Provisioning Profiles"
+
+          printf '%s' "$IOS_BUILD_CERTIFICATE_BASE64" | base64 --decode > "$CERT_PATH"
+          printf '%s' "$IOS_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$PROFILE_TMP"
+
+          security cms -D -i "$PROFILE_TMP" > "$PROFILE_PLIST"
+          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c "Print :UUID" "$PROFILE_PLIST")
+          PROFILE_NAME=$(/usr/libexec/PlistBuddy -c "Print :Name" "$PROFILE_PLIST")
+          SPECIFIER="${IOS_PROVISIONING_PROFILE_SPECIFIER:-$PROFILE_NAME}"
+
+          mkdir -p "$PROFILES_DIR"
+          cp "$PROFILE_TMP" "$PROFILES_DIR/${PROFILE_UUID}.mobileprovision"
+          echo "PROFILE_UUID=$PROFILE_UUID" >> "$GITHUB_ENV"
+
+          security delete-keychain "$KEYCHAIN_PATH" 2>/dev/null || true
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$IOS_P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security list-keychains -d user -s "$KEYCHAIN_PATH" login.keychain-db
+
+          CODE_SIGN_ID=$(security find-identity -v -p codesigning "$KEYCHAIN_PATH" | awk -F'"' '/1\)/{print $2; exit}')
+          CODE_SIGN_ID="${CODE_SIGN_ID:-Apple Distribution}"
+
+          printf '\n' >> apps/ak_cet4/ios/Flutter/Release.xcconfig
+          cat >> apps/ak_cet4/ios/Flutter/Release.xcconfig <<EOF
+          DEVELOPMENT_TEAM = ${IOS_TEAM_ID}
+          CODE_SIGN_STYLE = Manual
+          CODE_SIGN_IDENTITY[sdk=iphoneos*] = ${CODE_SIGN_ID}
+          PROVISIONING_PROFILE_SPECIFIER = ${SPECIFIER}
+          EOF
+
+          EXPORT_SPECIFIER="$SPECIFIER" python - <<'PY'
+          import os
+          import pathlib
+          import plistlib
+
+          plist_path = pathlib.Path(os.environ["RUNNER_TEMP"]) / "ExportOptions.plist"
+          data = {
+              "method": "app-store-connect",
+              "teamID": os.environ["IOS_TEAM_ID"],
+              "signingStyle": "manual",
+              "provisioningProfiles": {
+                  "io.github.darkmodest.akCet4": os.environ["EXPORT_SPECIFIER"],
+              },
+          }
+          plist_path.write_bytes(plistlib.dumps(data))
+          PY
+
+      - name: Build iOS IPA
+        working-directory: apps/ak_cet4
+        run: flutter build ipa --release --export-options-plist="$RUNNER_TEMP/ExportOptions.plist"
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ak-cet4-ios-ipa
+          path: apps/ak_cet4/build/ios/ipa/*.ipa
+
+      - name: Upload IPA to TestFlight
+        if: ${{ github.event_name == 'push' || inputs.upload_to_testflight }}
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+        run: |
+          set -euo pipefail
+
+          IPA_PATH=$(find apps/ak_cet4/build/ios/ipa -maxdepth 1 -name '*.ipa' | head -n 1)
+          if [ -z "$IPA_PATH" ]; then
+            echo "Error: No IPA found in apps/ak_cet4/build/ios/ipa" >&2
+            exit 1
+          fi
+
+          KEYS_DIR="$HOME/.appstoreconnect/private_keys"
+          KEY_FILE="$KEYS_DIR/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8"
+          mkdir -p "$KEYS_DIR"
+
+          if printf '%s' "$APP_STORE_CONNECT_API_KEY_P8" | grep -q "BEGIN PRIVATE KEY"; then
+            printf '%s\n' "$APP_STORE_CONNECT_API_KEY_P8" > "$KEY_FILE"
+          else
+            printf '%s' "$APP_STORE_CONNECT_API_KEY_P8" | base64 --decode > "$KEY_FILE"
+          fi
+          chmod 600 "$KEY_FILE"
+
+          xcrun altool --upload-app \
+            --type ios \
+            --file "$IPA_PATH" \
+            --apiKey "$APP_STORE_CONNECT_API_KEY_ID" \
+            --apiIssuer "$APP_STORE_CONNECT_API_ISSUER_ID"
+
+      - name: Clean up signing assets and API key
+        if: always()
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+        run: |
+          security delete-keychain "$RUNNER_TEMP/build.keychain-db" 2>/dev/null || true
+          if [ -n "${PROFILE_UUID:-}" ]; then
+            rm -f "$HOME/Library/MobileDevice/Provisioning Profiles/${PROFILE_UUID}.mobileprovision"
+          fi
+          rm -f \
+            "$RUNNER_TEMP/certificate.p12" \
+            "$RUNNER_TEMP/profile.mobileprovision" \
+            "$RUNNER_TEMP/profile.plist" \
+            "$RUNNER_TEMP/ExportOptions.plist"
+          if [ -n "${APP_STORE_CONNECT_API_KEY_ID:-}" ]; then
+            rm -f "$HOME/.appstoreconnect/private_keys/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8"
+          fi
+          git checkout -- apps/ak_cet4/ios/Flutter/Release.xcconfig 2>/dev/null || true
