@@ -70,7 +70,7 @@ python tools/paper-pipeline/validate_corpus.py --strict
 python tools/sync_assets.py --check
 ```
 
-若修改了 `papers/` 下的真题文本或索引，可执行不带 `--check` 的 `python tools/sync_assets.py` 将改动同步至 `apps/ak_cet4/assets/papers/`。
+若修改了 `papers/` 下的真题文本或索引，可执行不带 `--check` 的 `python tools/sync_assets.py` 将改动同步至 `apps/ak_cet4/assets/papers/`。macOS 与 Linux 默认若无 `python` 别名可改用 `python3`。
 
 ### Dart 核心包与 Flutter 应用测试
 
@@ -94,7 +94,7 @@ cd apps/ak_cet4
 flutter test tool/verify_bili_playback.dart
 ```
 
-该测试会在线解析默认测试分 P（可通过环境变量 `BILI_BVID`、`BILI_PAGE`、`LIBMPV_PATH`、`KEEP_AUDIO=1` 覆盖），校验下载文件头并验证 `media_kit` 的跳转与倍速播放。
+该测试会在线解析默认测试分 P（可通过环境变量 `BILI_BVID`、`BILI_PAGE`、`LIBMPV_PATH`、`KEEP_AUDIO=1` 覆盖；Windows 无原生构建目录时需通过 `LIBMPV_PATH` 指向 `libmpv-2.dll`），校验下载文件头并验证 `media_kit` 的跳转与倍速播放。
 
 ### TLC 状态机形式化验证
 
