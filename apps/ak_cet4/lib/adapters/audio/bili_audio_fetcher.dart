@@ -19,7 +19,7 @@ final class BiliAudioFetcher implements BiliAudioFetcherPort {
            dio ??
            Dio(
              BaseOptions(
-               connectTimeout: const Duration(seconds: 15),
+               connectTimeout: const Duration(seconds: 8),
                receiveTimeout: const Duration(seconds: 30),
              ),
            ),
@@ -162,8 +162,9 @@ final class BiliAudioFetcher implements BiliAudioFetcherPort {
       );
 
       final List<String> errors = <String>[];
-      final List<Future<String?> Function()> tierResolvers =
-          <Future<String?> Function()>[
+      final Set<String> attemptedUrls = <String>{};
+      final List<Future<List<String>> Function()> tierResolvers =
+          <Future<List<String>> Function()>[
             () => _resolveTier1Playinfo(
               bvid: bvid,
               page: page,
@@ -191,46 +192,54 @@ final class BiliAudioFetcher implements BiliAudioFetcherPort {
 
       for (int i = 0; i < tierResolvers.length; i++) {
         final String tierLabel = tierLabels[i];
-        String? audioUrl;
+        List<String> candidateUrls;
         try {
-          audioUrl = await tierResolvers[i]();
+          candidateUrls = await tierResolvers[i]();
         } catch (error) {
           errors.add('$tierLabel: $error');
           continue;
         }
-        if (audioUrl == null || audioUrl.isEmpty) {
+        if (candidateUrls.isEmpty) {
           errors.add('$tierLabel: no audio URL');
           continue;
         }
 
-        try {
-          final String downloadReferer = i == 2
-              ? 'https://m.bilibili.com/video/$bvid?p=$page'
-              : referer;
-          final String downloadUserAgent = i == 2
-              ? _mobileUserAgent
-              : _desktopUserAgent;
+        final String downloadReferer = i == 2
+            ? 'https://m.bilibili.com/video/$bvid?p=$page'
+            : referer;
+        final String downloadUserAgent = i == 2
+            ? _mobileUserAgent
+            : _desktopUserAgent;
 
-          await for (final AudioFetchEvent event in _downloadToPartAndPromote(
-            audioUrl: audioUrl,
-            partFile: partFile,
-            finalFile: finalFile,
-            referer: downloadReferer,
-            userAgent: downloadUserAgent,
-            cookie: cookie,
-          )) {
-            yield event;
-            if (event is AudioFetchCompleted) {
-              return;
+        bool tierHadUnattemptedUrl = false;
+        for (final String audioUrl in candidateUrls) {
+          if (!attemptedUrls.add(audioUrl)) {
+            continue;
+          }
+          tierHadUnattemptedUrl = true;
+          try {
+            await for (final AudioFetchEvent event in _downloadToPartAndPromote(
+              audioUrl: audioUrl,
+              partFile: partFile,
+              finalFile: finalFile,
+              referer: downloadReferer,
+              userAgent: downloadUserAgent,
+              cookie: cookie,
+            )) {
+              yield event;
+              if (event is AudioFetchCompleted) {
+                return;
+              }
+            }
+          } catch (error) {
+            errors.add('$tierLabel download: $error');
+            if (partFile.existsSync()) {
+              partFile.deleteSync();
             }
           }
-        } catch (error) {
-          errors.add('$tierLabel download: $error');
-          // Clear any stale partial bytes before falling back to another tier
-          // whose stream encoding/length may differ.
-          if (partFile.existsSync()) {
-            partFile.deleteSync();
-          }
+        }
+        if (!tierHadUnattemptedUrl) {
+          errors.add('$tierLabel: all candidate URLs already attempted');
         }
       }
 
@@ -294,7 +303,7 @@ final class BiliAudioFetcher implements BiliAudioFetcherPort {
     };
   }
 
-  Future<String?> _resolveTier1Playinfo({
+  Future<List<String>> _resolveTier1Playinfo({
     required String bvid,
     required int page,
     required String referer,
@@ -307,7 +316,7 @@ final class BiliAudioFetcher implements BiliAudioFetcherPort {
       cookie: cookie,
     );
     if (cid == null) {
-      return null;
+      return const <String>[];
     }
 
     final Map<String, String> headers = _desktopHeaders(
@@ -336,9 +345,9 @@ final class BiliAudioFetcher implements BiliAudioFetcherPort {
           'https://api.bilibili.com/x/player/wbi/playurl?$query',
           options: Options(headers: headers),
         );
-        final String? wbiUrl = _extractAudioUrlFromPlayinfo(wbiRes.data);
-        if (wbiUrl != null) {
-          return wbiUrl;
+        final List<String> wbiUrls = _extractAudioUrlsFromPlayinfo(wbiRes.data);
+        if (wbiUrls.isNotEmpty) {
+          return wbiUrls;
         }
       } catch (_) {
         // Fall through to legacy playurl endpoint.
@@ -356,7 +365,7 @@ final class BiliAudioFetcher implements BiliAudioFetcherPort {
       },
       options: Options(headers: headers),
     );
-    return _extractAudioUrlFromPlayinfo(legacyRes.data);
+    return _extractAudioUrlsFromPlayinfo(legacyRes.data);
   }
 
   Future<int?> _resolveCid({
@@ -433,7 +442,7 @@ final class BiliAudioFetcher implements BiliAudioFetcherPort {
     }
   }
 
-  Future<String?> _resolveTier2DesktopHtml({
+  Future<List<String>> _resolveTier2DesktopHtml({
     required String bvid,
     required int page,
     required String referer,
@@ -449,16 +458,16 @@ final class BiliAudioFetcher implements BiliAudioFetcherPort {
     final String html = htmlRes.data ?? '';
     final RegExpMatch? match = _playinfoRe.firstMatch(html);
     if (match == null) {
-      return null;
+      return const <String>[];
     }
     final String? jsonText = match.group(1);
     if (jsonText == null || jsonText.isEmpty) {
-      return null;
+      return const <String>[];
     }
-    return _extractAudioUrlFromPlayinfo(jsonDecode(jsonText));
+    return _extractAudioUrlsFromPlayinfo(jsonDecode(jsonText));
   }
 
-  Future<String?> _resolveTier3MobileHtml({
+  Future<List<String>> _resolveTier3MobileHtml({
     required String bvid,
     required int page,
     required String cookie,
@@ -482,11 +491,11 @@ final class BiliAudioFetcher implements BiliAudioFetcherPort {
       final String? jsonText = playinfoMatch.group(1);
       if (jsonText != null && jsonText.isNotEmpty) {
         try {
-          final String? url = _extractAudioUrlFromPlayinfo(
+          final List<String> urls = _extractAudioUrlsFromPlayinfo(
             jsonDecode(jsonText),
           );
-          if (url != null) {
-            return url;
+          if (urls.isNotEmpty) {
+            return urls;
           }
         } catch (_) {
           // Continue to regex fallbacks on mobile HTML.
@@ -494,20 +503,26 @@ final class BiliAudioFetcher implements BiliAudioFetcherPort {
       }
     }
 
+    final List<String> fallbackUrls = <String>[];
+    final Set<String> seen = <String>{};
+
     final RegExpMatch? videoMatch = _videoTagSrcRe.firstMatch(html);
     if (videoMatch != null) {
       final String? src = _unescapeUrl(videoMatch.group(1));
-      if (src != null) {
-        return src;
+      if (src != null && seen.add(src)) {
+        fallbackUrls.add(src);
       }
     }
 
     final RegExpMatch? baseUrlMatch = _baseUrlJsonRe.firstMatch(html);
     if (baseUrlMatch != null) {
-      return _unescapeUrl(baseUrlMatch.group(1));
+      final String? baseUrl = _unescapeUrl(baseUrlMatch.group(1));
+      if (baseUrl != null && seen.add(baseUrl)) {
+        fallbackUrls.add(baseUrl);
+      }
     }
 
-    return null;
+    return fallbackUrls;
   }
 
   Stream<AudioFetchEvent> _downloadToPartAndPromote({
@@ -665,14 +680,31 @@ final class BiliAudioFetcher implements BiliAudioFetcherPort {
     return isPartial ? offset + contentLength : contentLength;
   }
 
-  static String? _extractAudioUrlFromPlayinfo(Object? rawPayload) {
+  static List<String> _extractAudioUrlsFromPlayinfo(Object? rawPayload) {
     final Map<String, dynamic>? root = _asJsonMap(rawPayload);
     if (root == null) {
-      return null;
+      return const <String>[];
     }
     final int? code = _asInt(root['code']);
     if (code != null && code != 0) {
-      return null;
+      return const <String>[];
+    }
+
+    final List<String> urls = <String>[];
+    final Set<String> seen = <String>{};
+    void addUrl(Object? raw) {
+      final String? url = _nonEmptyString(raw);
+      if (url != null && seen.add(url)) {
+        urls.add(url);
+      }
+    }
+
+    void addUrlList(Object? rawList) {
+      if (rawList is List<dynamic>) {
+        for (final Object? entry in rawList) {
+          addUrl(entry);
+        }
+      }
     }
 
     final Map<String, dynamic> data = _asJsonMap(root['data']) ?? root;
@@ -688,38 +720,27 @@ final class BiliAudioFetcher implements BiliAudioFetcherPort {
             (_asInt(a['bandwidth']) ?? 0).compareTo(_asInt(b['bandwidth']) ?? 0),
       );
       for (final Map<String, dynamic> stream in audioStreams) {
-        final String? primary =
-            _nonEmptyString(stream['baseUrl']) ??
-            _nonEmptyString(stream['base_url']);
-        if (primary != null) {
-          return primary;
-        }
-        final Object? backups = stream['backupUrl'] ?? stream['backup_url'];
-        if (backups is List<dynamic>) {
-          for (final Object? backup in backups) {
-            final String? backupUrl = _nonEmptyString(backup);
-            if (backupUrl != null) {
-              return backupUrl;
-            }
-          }
-        }
+        addUrl(stream['baseUrl']);
+        addUrl(stream['base_url']);
+        addUrlList(stream['backupUrl']);
+        addUrlList(stream['backup_url']);
       }
     }
 
     final Object? rawDurl = data['durl'];
     if (rawDurl is List<dynamic> && rawDurl.isNotEmpty) {
-      final Map<String, dynamic>? firstDurl = _asJsonMap(rawDurl.first);
-      final String? durl = _nonEmptyString(firstDurl?['url']);
-      if (durl != null) {
-        return durl;
-      }
-      final Object? backups = firstDurl?['backup_url'];
-      if (backups is List<dynamic> && backups.isNotEmpty) {
-        return _nonEmptyString(backups.first);
+      for (final Object? entry in rawDurl) {
+        final Map<String, dynamic>? durl = _asJsonMap(entry);
+        if (durl == null) {
+          continue;
+        }
+        addUrl(durl['url']);
+        addUrlList(durl['backup_url']);
+        addUrlList(durl['backupUrl']);
       }
     }
 
-    return null;
+    return urls;
   }
 
   static Map<String, dynamic>? _asJsonMap(Object? value) {

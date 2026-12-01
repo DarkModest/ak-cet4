@@ -1,0 +1,40 @@
+{
+  "verifiedAt": "2026-12-01T15:26:35+08:00",
+  "command": "flutter test --timeout 120s tool/verify_bili_playback.dart",
+  "libmpv": "mpv-dev-x86_64-20230924-git-652a1dd.7z (md5 cd738e16e2a19626d7cfa48801524f8c)",
+  "bvid": "BV1oP411X7gX",
+  "page": 2,
+  "fileBytes": 7954564,
+  "ftypBrand": "iso5",
+  "progressEventCount": 1458,
+  "durationMs": 970408,
+  "seekCheckpoints": [
+    {
+      "targetMs": 30000,
+      "observedMs": 30000
+    },
+    {
+      "targetMs": 120000,
+      "observedMs": 120000
+    },
+    {
+      "targetMs": 115000,
+      "observedMs": 115000
+    }
+  ],
+  "speedCheckpoints": [
+    {
+      "targetSpeed": 0.8,
+      "observedSpeed": 0.8
+    },
+    {
+      "targetSpeed": 1.2,
+      "observedSpeed": 1.2
+    },
+    {
+      "targetSpeed": 1.0,
+      "observedSpeed": 1.0
+    }
+  ],
+  "finalStatus": "paused"
+}

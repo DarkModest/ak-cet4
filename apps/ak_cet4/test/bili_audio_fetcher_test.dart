@@ -454,6 +454,160 @@ void main() {
       expect(await partFile.exists(), isFalse);
       expect(await File(finalPath).exists(), isFalse);
     });
+
+    test('falls back to backupUrl on same tier when primary baseUrl fails',
+        () async {
+      const String bvid = 'BV1backup001';
+      const String primaryUrl = 'https://primary.cdn.example.com/audio/low.m4a';
+      const String backup1Url = 'https://backup1.cdn.example.com/audio/b1.m4a';
+      const String backup2Url = 'https://backup2.cdn.example.com/audio/b2.m4a';
+
+      backend.wbiPlayurlPayload = _playinfoPayload(
+        <Map<String, dynamic>>[
+          <String, dynamic>{
+            'bandwidth': 32000,
+            'baseUrl': primaryUrl,
+            'backupUrl': <String>[backup1Url, backup2Url],
+          },
+          <String, dynamic>{
+            'bandwidth': 96000,
+            'baseUrl': 'https://primary.cdn.example.com/audio/high.m4a',
+          },
+        ],
+      );
+      backend.audioExceptions[primaryUrl] = DioExceptionType.connectionTimeout;
+      backend.audioUrlResponses[backup1Url] = const _AudioAttempt(
+        statusCode: 502,
+        body: <int>[],
+      );
+      backend.audioUrlResponses[backup2Url] = const _AudioAttempt(
+        statusCode: 200,
+        body: _defaultAudioBytes,
+      );
+
+      final List<AudioFetchEvent> events =
+          await fetcher.fetchAudio(bvid, 1).toList();
+
+      final AudioFetchCompleted completed =
+          events.whereType<AudioFetchCompleted>().single;
+      expect(await File(completed.localPath).readAsBytes(), _defaultAudioBytes);
+      expect(
+        backend.audioRequests.map((RequestOptions r) => r.uri.toString()),
+        <String>[primaryUrl, backup1Url, backup2Url],
+      );
+      expect(
+        backend.requests.any(
+          (RequestOptions r) =>
+              r.uri.path == '/x/player/playurl' ||
+              r.uri.host == 'www.bilibili.com' ||
+              r.uri.host == 'm.bilibili.com',
+        ),
+        isFalse,
+      );
+    });
+
+    test('deduplicates candidate URLs across streams and tiers while falling back',
+        () async {
+      const String bvid = 'BV1dedup0001';
+      const String urlA = 'https://cdn.example.com/audio/a.m4a';
+      const String urlB = 'https://cdn.example.com/audio/b.m4a';
+      const String urlC = 'https://cdn.example.com/audio/c.m4a';
+      const String urlD = 'https://cdn.example.com/audio/d.m4a';
+
+      backend.wbiPlayurlPayload = _playinfoPayload(
+        <Map<String, dynamic>>[
+          <String, dynamic>{
+            'bandwidth': 32000,
+            'baseUrl': urlA,
+            'backupUrl': <String>[urlB],
+          },
+          <String, dynamic>{
+            'bandwidth': 64000,
+            'baseUrl': urlB,
+            'backupUrl': <String>[urlC],
+          },
+        ],
+      );
+      backend.desktopHtml =
+          '<html><script>window.__playinfo__ = ${jsonEncode(_playinfoPayload(<Map<String, dynamic>>[
+            <String, dynamic>{
+              'bandwidth': 32000,
+              'baseUrl': urlA,
+              'backupUrl': <String>[urlC, urlD],
+            },
+          ]))}</script></html>';
+
+      backend.audioUrlResponses[urlA] = const _AudioAttempt(
+        statusCode: 502,
+        body: <int>[],
+      );
+      backend.audioUrlResponses[urlB] = const _AudioAttempt(
+        statusCode: 502,
+        body: <int>[],
+      );
+      backend.audioUrlResponses[urlC] = const _AudioAttempt(
+        statusCode: 502,
+        body: <int>[],
+      );
+      backend.audioUrlResponses[urlD] = const _AudioAttempt(
+        statusCode: 200,
+        body: _defaultAudioBytes,
+      );
+
+      final List<AudioFetchEvent> events =
+          await fetcher.fetchAudio(bvid, 1).toList();
+
+      final AudioFetchCompleted completed =
+          events.whereType<AudioFetchCompleted>().single;
+      expect(await File(completed.localPath).readAsBytes(), _defaultAudioBytes);
+      expect(
+        backend.audioRequests.map((RequestOptions r) => r.uri.toString()),
+        <String>[urlA, urlB, urlC, urlD],
+      );
+      expect(
+        backend.requests.any(
+          (RequestOptions r) => r.uri.host == 'm.bilibili.com',
+        ),
+        isFalse,
+      );
+    });
+
+    test('falls back to durl backup_url when durl primary url fails', () async {
+      const String bvid = 'BV1durl00001';
+      const String durlPrimary = 'https://cdn.example.com/audio/durl-primary.m4a';
+      const String durlBackup = 'https://cdn.example.com/audio/durl-backup.m4a';
+
+      backend.wbiPlayurlPayload = <String, dynamic>{
+        'code': 0,
+        'data': <String, dynamic>{
+          'durl': <Map<String, dynamic>>[
+            <String, dynamic>{
+              'url': durlPrimary,
+              'backup_url': <String>[durlBackup],
+            },
+          ],
+        },
+      };
+      backend.audioUrlResponses[durlPrimary] = const _AudioAttempt(
+        statusCode: 502,
+        body: <int>[],
+      );
+      backend.audioUrlResponses[durlBackup] = const _AudioAttempt(
+        statusCode: 200,
+        body: _defaultAudioBytes,
+      );
+
+      final List<AudioFetchEvent> events =
+          await fetcher.fetchAudio(bvid, 1).toList();
+
+      final AudioFetchCompleted completed =
+          events.whereType<AudioFetchCompleted>().single;
+      expect(await File(completed.localPath).readAsBytes(), _defaultAudioBytes);
+      expect(
+        backend.audioRequests.map((RequestOptions r) => r.uri.toString()),
+        <String>[durlPrimary, durlBackup],
+      );
+    });
   });
 }
 
@@ -472,6 +626,10 @@ final class _AudioAttempt {
 final class _FakeBili implements HttpClientAdapter {
   final List<RequestOptions> requests = <RequestOptions>[];
   final List<_AudioAttempt> audioAttempts = <_AudioAttempt>[];
+  final Map<String, DioExceptionType> audioExceptions =
+      <String, DioExceptionType>{};
+  final Map<String, _AudioAttempt> audioUrlResponses =
+      <String, _AudioAttempt>{};
 
   Map<String, dynamic> spiPayload = _spiPayload();
   Map<String, dynamic> viewPayload = _viewPayload(1001);
@@ -487,7 +645,8 @@ final class _FakeBili implements HttpClientAdapter {
   List<RequestOptions> get audioRequests {
     return requests
         .where(
-          (RequestOptions request) => request.uri.host == 'cdn.example.com',
+          (RequestOptions request) =>
+              request.uri.host.endsWith('cdn.example.com'),
         )
         .toList();
   }
@@ -520,8 +679,13 @@ final class _FakeBili implements HttpClientAdapter {
     if (uri.host == 'm.bilibili.com') {
       return _htmlResponse(mobileHtml);
     }
-    if (uri.host == 'cdn.example.com') {
-      return _audioResponse(options);
+    if (uri.host.endsWith('cdn.example.com')) {
+      final String url = uri.toString();
+      final DioExceptionType? errorType = audioExceptions[url];
+      if (errorType != null) {
+        throw DioException(requestOptions: options, type: errorType);
+      }
+      return _audioResponse(options, override: audioUrlResponses[url]);
     }
     throw StateError('Unexpected request in test backend: $uri');
   }
@@ -529,10 +693,14 @@ final class _FakeBili implements HttpClientAdapter {
   @override
   void close({bool force = false}) {}
 
-  ResponseBody _audioResponse(RequestOptions options) {
-    final _AudioAttempt attempt = audioAttempts.isNotEmpty
-        ? audioAttempts.removeAt(0)
-        : const _AudioAttempt(statusCode: 200, body: _defaultAudioBytes);
+  ResponseBody _audioResponse(
+    RequestOptions options, {
+    _AudioAttempt? override,
+  }) {
+    final _AudioAttempt attempt = override ??
+        (audioAttempts.isNotEmpty
+            ? audioAttempts.removeAt(0)
+            : const _AudioAttempt(statusCode: 200, body: _defaultAudioBytes));
 
     final Map<String, List<String>> headers = <String, List<String>>{
       HttpHeaders.contentLengthHeader: <String>['${attempt.body.length}'],
