@@ -8,7 +8,6 @@ import shutil
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_PAPERS_ROOT = REPO_ROOT / "cet4-papers" / "四级真题"
 DEFAULT_HTML_PATH = REPO_ROOT / "ak-cet4.html"
 DEFAULT_OUT_DIR = REPO_ROOT / "papers"
 
@@ -21,6 +20,10 @@ def resolve_env_path(env_var: str, fallback: Path) -> Path:
     return fallback
 
 
+DEFAULT_PAPERS_ROOT = resolve_env_path(
+    "AK_CET4_PAPERS_ROOT",
+    REPO_ROOT / ".cache" / "cet4-papers" / "四级真题",
+)
 DEFAULT_CACHE_ROOT = resolve_env_path(
     "AK_CET4_CACHE_ROOT",
     REPO_ROOT / ".cache" / "phase1_cache",

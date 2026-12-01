@@ -1,6 +1,6 @@
 # AK-CET4
 
-AK-CET4 已从单文件网页工具重构为基于 Dart 与 Flutter 的跨平台原生大学英语四级模拟考试应用。当前工程覆盖 Windows、macOS、Linux、Android、iOS 与 iPadOS。仓库同时原样保留 v1.3.1 单文件网页版 `ak-cet4.html` 与原始可搜索真题集 `cet4-papers/`。
+AK-CET4 已从单文件网页工具重构为基于 Dart 与 Flutter 的跨平台原生大学英语四级模拟考试应用。当前工程覆盖 Windows、macOS、Linux、Android、iOS 与 iPadOS。仓库同时原样保留 v1.3.1 单文件网页版 `ak-cet4.html`。
 
 ## 项目概览
 
@@ -10,11 +10,10 @@ AK-CET4 已从单文件网页工具重构为基于 Dart 与 Flutter 的跨平台
 - `apps/ak_cet4` 为 Flutter 原生应用。应用集成了 `material_ui` 界面组件、Drift SQLite 本地持久化、B 站音频流拉取器 `BiliAudioFetcher`、`media_kit` 音频播放器与原生文件导出适配层。
 - `papers/` 保存 70 份经过严格格式校验的规范 `.txt` 真题文本及索引 `papers/papers_index.json`。同步脚本会将其镜像至 `apps/ak_cet4/assets/papers/` 并打入安装包。
 - `ak-cet4.html` 为 v1.3.1 单文件纯前端基线版本，保留在仓库根目录供离线浏览器直接使用。
-- `cet4-papers/` 收录 92 份可搜索真题 PDF，仅供个人本地导入 `ak-cet4.html` 或核对原文，不打入 Flutter 安装包。
 
 ## 题库与模式
 
-应用内置 `2016.06` 至 `2026.06` 共 24 个考次、70 份规范 `.txt` 真题。当前语料均已通过严格模式检验且保持 0 错误，zip 压缩后体积为 610,373 bytes（0.582 MB，见 [proofread_report.md](papers/proofread_report.md)）。`2014` 至 `2015` 早期旧题型考次尚未纳入当前内置语料，原始 PDF 仍保留在 `cet4-papers/` 中。
+应用内置 `2016.06` 至 `2026.06` 共 24 个考次、70 份规范 `.txt` 真题。当前语料均已通过严格模式检验且保持 0 错误，zip 压缩后体积为 610,373 bytes（0.582 MB，见 [proofread_report.md](papers/proofread_report.md)）。`2014` 至 `2015` 早期旧题型考次尚未纳入当前内置语料，可通过 `ak-cet4.html` 本地导入 PDF 使用。
 
 应用提供全真模考与自由练习两种作答模式，并配套本地存储、评分分析与音频能力。
 
@@ -137,11 +136,10 @@ iOS 与 iPadOS 发布了自动化工作流 [.github/workflows/ios-testflight.yml
 
 ## 参考基线与许可协议
 
-### 单文件 HTML 版与原始 PDF 题库
+### 单文件 HTML 版
 
 - **单文件网页版。** 在线地址为 <https://darkmodest.github.io/ak-cet4/ak-cet4.html>，也可下载 [`ak-cet4.html`](ak-cet4.html) 后用现代浏览器本地打开。该文件已内联 PDF.js、docx、worker 与中文字体 CMap，本地 PDF 解析离线可用，仅使用 B 站在线听力时需要联网。
-- **可搜索真题 PDF。** [`cet4-papers/`](cet4-papers/) 收录了整理自 `CET46-Resources` 的 92 份可搜索四级真题 PDF。处理清单见 [`cet4-papers/manifest.json`](cet4-papers/manifest.json)，说明见 [`cet4-papers/README.md`](cet4-papers/README.md)，校验结果见 [`cet4-papers/VALIDATION.md`](cet4-papers/VALIDATION.md)。该目录不参与 Flutter 安装包构建。
 
 ### 版权与许可协议
 
-代码部分以 [MIT](LICENSE) 协议开源。`cet4-papers/` 与 `papers/` 中的真题试卷内容版权归原出版方所有，仅供个人学习与备考使用，不属于本项目的 MIT 授权范围。
+代码部分以 [MIT](LICENSE) 协议开源。`papers/` 中的真题试卷内容版权归原出版方所有，仅供个人学习与备考使用，不属于本项目的 MIT 授权范围。

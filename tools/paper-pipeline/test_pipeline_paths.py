@@ -35,6 +35,7 @@ class PipelinePathsTests(unittest.TestCase):
     def _clean_env(self) -> dict[str, str]:
         env = dict(os.environ)
         for key in (
+            "AK_CET4_PAPERS_ROOT",
             "AK_CET4_CACHE_ROOT",
             "AK_CET4_SPARSE_ROOT",
             "AK_CET4_SOFFICE",
@@ -82,16 +83,19 @@ class PipelinePathsTests(unittest.TestCase):
 
     def test_env_overrides_respected(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
+            custom_papers = Path(tmp) / "custom_papers"
             custom_cache = Path(tmp) / "custom_cache"
             custom_sparse = Path(tmp) / "custom_sparse"
             custom_soffice = Path(tmp) / "custom_soffice"
             overrides = {
+                "AK_CET4_PAPERS_ROOT": str(custom_papers),
                 "AK_CET4_CACHE_ROOT": str(custom_cache),
                 "AK_CET4_SPARSE_ROOT": str(custom_sparse),
                 "AK_CET4_SOFFICE": str(custom_soffice),
             }
             with mock.patch.dict(os.environ, overrides, clear=False):
                 importlib.reload(pipeline_paths)
+                self.assertEqual(pipeline_paths.DEFAULT_PAPERS_ROOT, custom_papers)
                 self.assertEqual(pipeline_paths.DEFAULT_CACHE_ROOT, custom_cache)
                 self.assertEqual(pipeline_paths.DEFAULT_SPARSE_ROOT, custom_sparse)
                 self.assertEqual(pipeline_paths.resolve_default_soffice(), custom_soffice)
