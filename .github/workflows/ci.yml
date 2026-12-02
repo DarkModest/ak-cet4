@@ -28,6 +28,9 @@ jobs:
       - name: Validate paper corpus
         run: python tools/paper-pipeline/validate_corpus.py --strict
 
+      - name: Run paper pipeline tests
+        run: python -m unittest discover -s tools/paper-pipeline -p "test_*.py" -v
+
       - name: Check Flutter asset sync
         run: python tools/sync_assets.py --check
 

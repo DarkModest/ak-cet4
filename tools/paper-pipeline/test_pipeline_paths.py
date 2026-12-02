@@ -152,6 +152,18 @@ class PipelinePathsTests(unittest.TestCase):
             self.assertIn("Sample cloze text", content.cloze_passage)
             self.assertIn("这是来自自定义缓存目录的翻译内容。", content.translation)
 
+    def test_discover_paper_specs_missing_papers_root_raises(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            missing_papers = Path(tmp) / "missing_papers"
+            with self.assertRaises(FileNotFoundError) as ctx:
+                build_corpus.discover_paper_specs(
+                    papers_root=missing_papers,
+                    sparse_root=Path(tmp) / "sparse",
+                    cache_root=Path(tmp) / "cache",
+                    bili_parts={},
+                )
+            self.assertIn("AK_CET4_PAPERS_ROOT", str(ctx.exception))
+
     def test_no_hardcoded_user_or_machine_paths_in_pipeline_or_verify_skill(self) -> None:
         repo_root = pipeline_paths.REPO_ROOT
         verify_root = repo_root / ".agents" / "skills" / "verify-ak-cet4"

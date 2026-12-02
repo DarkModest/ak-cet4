@@ -245,6 +245,10 @@ def discover_paper_specs(
     sessions_filter: set[str] | None = None,
 ) -> list[PaperSpec]:
     """Build deterministic PaperSpec registry for 2016.06 - 2026.06."""
+    if not papers_root.is_dir():
+        raise FileNotFoundError(
+            f"Papers root not found: {papers_root}. Pass --papers-root or set AK_CET4_PAPERS_ROOT."
+        )
     specs: list[PaperSpec] = []
     for sess_dir in sorted(papers_root.iterdir()):
         if not sess_dir.is_dir():

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -11,13 +12,53 @@ import 'package:crypto/crypto.dart';
 import 'package:cet4_core/cet4_core.dart';
 import 'package:drift/drift.dart' show QueryRow;
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 const String _paperId = '2016_06_1';
 const String _paperTitle = '2016年6月大学英语四级真题（第1套）';
 const String _draft =
     'Verification proof draft: a learner can resume a real paper.';
+
+Future<T> _runRealAsync<T>(
+  WidgetTester tester,
+  Future<T> Function() action,
+) async {
+  T? result;
+  await tester.runAsync(() async {
+    result = await action();
+  });
+  return result as T;
+}
+
+Future<void> _waitUntilRealAsync(
+  WidgetTester tester,
+  FutureOr<bool> Function() condition, {
+  required String reason,
+  Duration timeout = const Duration(seconds: 10),
+}) async {
+  final Stopwatch stopwatch = Stopwatch()..start();
+  bool satisfied = false;
+  while (stopwatch.elapsed < timeout) {
+    await tester.pump();
+    satisfied = await _runRealAsync(tester, () async => await condition());
+    if (satisfied) {
+      return;
+    }
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 25)),
+    );
+  }
+  await tester.pump();
+  satisfied = await _runRealAsync(tester, () async => await condition());
+  expect(satisfied, isTrue, reason: reason);
+}
+
+Future<ActiveSession?> _queryActiveSession(AppDatabase database) {
+  return (database.select(database.activeSessions)
+        ..where(($ActiveSessionsTable row) => row.paperId.equals(_paperId)))
+      .getSingleOrNull();
+}
 
 String get _databasePath {
   final String? value = Platform.environment['AK_CET4_VERIFY_DB'];
@@ -91,7 +132,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     final File databaseFile = File(_databasePath);
-    expect(await databaseFile.parent.exists(), isTrue);
+    expect(await _runRealAsync(tester, databaseFile.parent.exists), isTrue);
     final AppDatabase database = AppDatabase(NativeDatabase(databaseFile));
     final DriftAppStoragePort storage = DriftAppStoragePort(database);
     final InMemoryAudioEnginePort audioEngine = InMemoryAudioEnginePort();
@@ -109,17 +150,20 @@ void main() {
       if (!disposed) {
         await tester.pumpWidget(const SizedBox.shrink());
         controller.dispose();
-        await database.close();
+        await _runRealAsync(tester, database.close);
       }
     });
 
-    await controller.initialize();
+    await _runRealAsync(tester, controller.initialize);
     expect(controller.papers, hasLength(70));
     final PaperSummary summary = controller.papers.singleWhere(
       (PaperSummary paper) => paper.id.value == _paperId,
     );
     expect(summary.title, _paperTitle);
-    final String realPaperText = await assetSource.loadPaperText(summary.path);
+    final String realPaperText = await _runRealAsync(
+      tester,
+      () => assetSource.loadPaperText(summary.path),
+    );
     expect(realPaperText, isNotEmpty);
     expect(realPaperText, contains('=== WRITING ==='));
 
@@ -142,6 +186,11 @@ void main() {
     visibleStates.add('Session launcher shows Start Strict Mock.');
 
     await tester.tap(find.text('Start Strict Mock'));
+    await _waitUntilRealAsync(
+      tester,
+      () => controller.examState != null && !controller.isLoading,
+      reason: 'startExam must resolve paper and finish loading',
+    );
     await tester.pumpAndSettle();
     expect(controller.examState, isNotNull);
     expect(controller.examState!.phase, isA<RunningPhase>());
@@ -162,19 +211,14 @@ void main() {
     actions.add('Type a draft in the visible Your Composition editor.');
 
     ActiveSession? persistedRow;
-    await tester.runAsync(() async {
-      for (int attempt = 0; attempt < 40; attempt++) {
-        persistedRow =
-            await (database.select(database.activeSessions)..where(
-                  ($ActiveSessionsTable row) => row.paperId.equals(_paperId),
-                ))
-                .getSingleOrNull();
-        if (persistedRow?.writingDraft == _draft) {
-          break;
-        }
-        await Future<void>.delayed(const Duration(milliseconds: 25));
-      }
-    });
+    await _waitUntilRealAsync(
+      tester,
+      () async {
+        persistedRow = await _queryActiveSession(database);
+        return persistedRow?.writingDraft == _draft;
+      },
+      reason: 'a real active_sessions row must be saved to disk',
+    );
     expect(
       persistedRow,
       isNotNull,
@@ -188,6 +232,11 @@ void main() {
     );
 
     await tester.tap(find.byTooltip('Back to Library'));
+    await _waitUntilRealAsync(
+      tester,
+      () => controller.pendingResume != null && !controller.isLoading,
+      reason: 'exitToLibrary must persist and load pendingResume',
+    );
     await tester.pumpAndSettle();
     expect(
       find.textContaining('In-progress session: $_paperTitle'),
@@ -201,6 +250,11 @@ void main() {
     );
 
     await tester.tap(find.text('Resume'));
+    await _waitUntilRealAsync(
+      tester,
+      () => controller.examState != null && !controller.isLoading,
+      reason: 'resumePendingSession must restore examState and finish loading',
+    );
     await tester.pumpAndSettle();
     expect(controller.examState, isNotNull);
     expect(controller.examState!.phase, isA<RunningPhase>());
@@ -218,11 +272,10 @@ void main() {
     actions.add('Choose Resume from the library banner.');
     visibleStates.add('Writing workspace restored with the saved draft.');
 
-    persistedRow =
-        await (database.select(database.activeSessions)..where(
-              ($ActiveSessionsTable row) => row.paperId.equals(_paperId),
-            ))
-            .getSingleOrNull();
+    persistedRow = await _runRealAsync(
+      tester,
+      () => _queryActiveSession(database),
+    );
     expect(persistedRow, isNotNull);
     expect(persistedRow!.writingDraft, _draft);
     final Map<String, Object?> databaseRow = <String, Object?>{
@@ -235,15 +288,19 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
     controller.dispose();
-    await database.close();
+    await _runRealAsync(tester, database.close);
     disposed = true;
 
     final Directory proof = Directory(_proofDirectory);
-    await proof.create(recursive: true);
-    final File snapshot = await databaseFile.copy(
-      '${proof.path}${Platform.pathSeparator}database.snapshot.sqlite',
-    );
-    final List<int> dbBytes = await snapshot.readAsBytes();
+    late final File snapshot;
+    late final List<int> dbBytes;
+    await _runRealAsync(tester, () async {
+      await proof.create(recursive: true);
+      snapshot = await databaseFile.copy(
+        '${proof.path}${Platform.pathSeparator}database.snapshot.sqlite',
+      );
+      dbBytes = await snapshot.readAsBytes();
+    });
     expect(dbBytes, isNotEmpty);
 
     final Map<String, Object?> evidence = <String, Object?>{
@@ -290,30 +347,32 @@ void main() {
     final File jsonFile = File(
       '${proof.path}${Platform.pathSeparator}evidence.json',
     );
-    await jsonFile.writeAsString(
-      const JsonEncoder.withIndent('  ').convert(evidence),
-    );
     final File markdownFile = File(
       '${proof.path}${Platform.pathSeparator}evidence.md',
     );
-    await markdownFile.writeAsString(
-      <String>[
-        '# ak-cet4 verification proof',
-        '',
-        '- Result: **passed**',
-        '- Feature: `library-resume-real-assets-drift-sqlite`',
-        '- Real paper: `$_paperId` — $_paperTitle',
-        '- Asset source: `assets/papers/papers_index.json` and `assets/papers/${summary.path}`',
-        '- Actions: ${actions.join(' → ')}',
-        '- Visible states: ${visibleStates.join(' → ')}',
-        '- SQLite row: `${jsonEncode(databaseRow)}`',
-        '- SQLite snapshot: `${snapshot.path}` (${dbBytes.length} bytes, SHA-256 `${sha256.convert(dbBytes)}`)',
-        '- External network/audio/export calls: 0',
-        '',
-        'The snapshot is copied after closing the temp database. Cleanup removes only the scratch directory; this proof directory is independent.',
-        '',
-      ].join('\n'),
-    );
+    await _runRealAsync(tester, () async {
+      await jsonFile.writeAsString(
+        const JsonEncoder.withIndent('  ').convert(evidence),
+      );
+      await markdownFile.writeAsString(
+        <String>[
+          '# ak-cet4 verification proof',
+          '',
+          '- Result: **passed**',
+          '- Feature: `library-resume-real-assets-drift-sqlite`',
+          '- Real paper: `$_paperId` — $_paperTitle',
+          '- Asset source: `assets/papers/papers_index.json` and `assets/papers/${summary.path}`',
+          '- Actions: ${actions.join(' → ')}',
+          '- Visible states: ${visibleStates.join(' → ')}',
+          '- SQLite row: `${jsonEncode(databaseRow)}`',
+          '- SQLite snapshot: `${snapshot.path}` (${dbBytes.length} bytes, SHA-256 `${sha256.convert(dbBytes)}`)',
+          '- External network/audio/export calls: 0',
+          '',
+          'The snapshot is copied after closing the temp database. Cleanup removes only the scratch directory; this proof directory is independent.',
+          '',
+        ].join('\n'),
+      );
+    });
     stdout.writeln(
       'DRIVE PROOF OK: paper=$_paperId; indexed=${controller.papers.length}; '
       'active_sessions row persisted and draft restored; sqlite_snapshot_bytes=${dbBytes.length}; '

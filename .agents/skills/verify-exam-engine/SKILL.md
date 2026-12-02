@@ -13,7 +13,7 @@ Unit tests verify scripted transitions, while TLC exhaustively checks all reacha
 
 ## Sync-Commit SHA
 
-- **Verified code baseline:** `e2c2889` (`git rev-parse HEAD` checked against `packages/cet4_core` and `apps/ak_cet4` callers)
+- **Verified code baseline:** `232f9fe` (`git rev-parse HEAD` checked against `packages/cet4_core` and `apps/ak_cet4` callers)
 - Advance this SHA only after confirming the TLA+ model, code-to-model mapping, and Dart tests still match the code at the new commit (see `/maintain-formal-verification-skill`).
 
 ## Coverage Map
