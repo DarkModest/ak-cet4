@@ -103,8 +103,31 @@ Push-Location apps/ak_cet4
 Pop-Location
 ```
 
-## Honest stand-in vs native Windows gap
+## Native Windows run
 
-Verified stand-in: Flutter's headless widget-test binding renders real `AkCet4App` and loads real bundled `FlutterPaperAssetSource` assets; Drift opens a real temporary SQLite file using `NativeDatabase`; keyboard, viewport, storage, audio, HTTP, and platform/export boundaries can be exercised in that process. This run does not validate an installed or launched Windows executable.
+The headless `drive` harness above stays the regression gate, but a real Windows build can also be launched on this host. Two artifacts are downloaded during a native build and both stall behind the corporate TLS interception; seed them first:
 
-Not verified here: native Windows runner build/startup, Windows platform-channel registration and window lifecycle, native file-save/share dialogs, actual media_kit playback/device output, OS audio-session and wakelock behavior, and interactive native keyboard/viewport behavior. Native validation requires Windows Developer Mode or another supported symlink setup plus a working native build environment; do not run `flutter build windows`, `flutter run`, or `flutter doctor` on this host as the configured native media_kit CMake path can hang on external downloads. These steps stay unverified until a native Windows run is performed separately.
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .agents/skills/verify-ak-cet4/scripts/seed_native_windows_assets.ps1
+```
+
+The script fetches with `curl.exe --ssl-no-revoke`, verifies the media_kit libmpv archive by MD5 (`cd738e16e2a19626d7cfa48801524f8c`) and the prebuilt SQLite DLL by SHA-256 (`3f59880b…424c`), then writes them to the exact paths the build reads:
+
+| Artifact | Consumer | Destination |
+|---|---|---|
+| `mpv-dev-x86_64-20230924-git-652a1dd.7z` | `media_kit_libs_windows_audio` CMake | `apps/ak_cet4/build/windows/x64/` |
+| `sqlite3.dll` | `package:sqlite3` build hook | `apps/ak_cet4/.dart_tool/hooks_runner/shared/sqlite3/build/download-3f59880b/` |
+
+`build/` and `.dart_tool/` are both ignored, so re-running `flutter clean` re-seeds through the same script. Then, from `apps/ak_cet4`:
+
+```powershell
+flutter run -d windows
+```
+
+Prerequisites this host already has: Flutter stable on `E:\flutter` with `E:\flutter\bin` on the user `PATH`, `FLUTTER_ROOT`, `PUB_HOSTED_URL=https://mirrors.tuna.tsinghua.edu.cn/dart-pub` and `FLUTTER_STORAGE_BASE_URL=https://mirrors.cloud.tencent.com/flutter`; Visual Studio 2022 Community with the Desktop C++ workload (`MSVC 14.44`, Windows SDK `10.0.26100.0`); Windows Developer Mode enabled for plugin symlinks.
+
+Do not export `HTTP_PROXY`/`HTTPS_PROXY` for `flutter run`: the build hook inherits them and then cannot reach GitHub, and the tool also fails to attach to the VM Service through them.
+
+Observed on a working run: the library renders 70 papers, `Start Strict Mock` opens the writing workspace with a 30:00 countdown, the section chips and bottom question pills navigate, option clicks and `A`–`D` shortcuts both answer, and the row lands in `%APPDATA%\io.github.darkmodest\ak_cet4\ak_cet4.sqlite` (`active_sessions.listening_answers_json` = `{"1":"B"}`) with the resume banner offered on relaunch.
+
+Still unverified by this path: native file-save/share dialogs, actual media_kit playback and device output (the Bilibili fetch and local-file pick paths open, but no audio was played), OS audio-session and wakelock behavior. Those stay covered only by their own unit tests.
