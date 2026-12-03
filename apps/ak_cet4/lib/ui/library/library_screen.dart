@@ -12,10 +12,7 @@ import '../settings/settings_dialog.dart';
 enum _LibraryTab { papers, mistakes, history }
 
 class LibraryScreen extends StatefulWidget {
-  const LibraryScreen({
-    super.key,
-    required this.controller,
-  });
+  const LibraryScreen({super.key, required this.controller});
 
   final AkCet4Controller controller;
 
@@ -63,12 +60,24 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   ),
                 Expanded(
                   child: switch (_activeTab) {
-                    _LibraryTab.papers =>
-                      _buildPapersTab(context, tokens, controller, s),
-                    _LibraryTab.mistakes =>
-                      _buildMistakesTab(context, tokens, controller, s),
-                    _LibraryTab.history =>
-                      _buildHistoryTab(context, tokens, controller, s),
+                    _LibraryTab.papers => _buildPapersTab(
+                      context,
+                      tokens,
+                      controller,
+                      s,
+                    ),
+                    _LibraryTab.mistakes => _buildMistakesTab(
+                      context,
+                      tokens,
+                      controller,
+                      s,
+                    ),
+                    _LibraryTab.history => _buildHistoryTab(
+                      context,
+                      tokens,
+                      controller,
+                      s,
+                    ),
                   },
                 ),
               ],
@@ -119,10 +128,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 ],
               ),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 7,
-                  vertical: 2,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(
                   color: tokens.bgSubtle,
                   borderRadius: BorderRadius.circular(999),
@@ -142,8 +148,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
             ],
           );
 
-          final Widget controls =
-              _buildHeaderControls(context, tokens, controller, s);
+          final Widget controls = _buildHeaderControls(
+            context,
+            tokens,
+            controller,
+            s,
+          );
           final Widget tabs = _buildTabSwitcher(tokens, controller, s);
 
           if (wide) {
@@ -152,10 +162,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 title,
                 const SizedBox(width: 20),
                 Expanded(
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: tabs,
-                  ),
+                  child: Align(alignment: Alignment.centerLeft, child: tabs),
                 ),
                 const SizedBox(width: 12),
                 controls,
@@ -191,9 +198,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final ButtonStyle iconBtnStyle = IconButton.styleFrom(
       backgroundColor: tokens.bgPage,
       side: BorderSide(color: tokens.borderHairline),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       padding: const EdgeInsets.all(8),
       minimumSize: const Size(34, 34),
     );
@@ -218,8 +223,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   onTap: controller.fontScale <= 0.76
                       ? null
                       : () => unawaited(
-                            controller.setFontScale(controller.fontScale - 0.1),
-                          ),
+                          controller.setFontScale(controller.fontScale - 0.1),
+                        ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
@@ -238,11 +243,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   ),
                 ),
               ),
-              Container(
-                width: 1,
-                height: 18,
-                color: tokens.borderHairline,
-              ),
+              Container(width: 1, height: 18, color: tokens.borderHairline),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 child: Text(
@@ -256,11 +257,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   ),
                 ),
               ),
-              Container(
-                width: 1,
-                height: 18,
-                color: tokens.borderHairline,
-              ),
+              Container(width: 1, height: 18, color: tokens.borderHairline),
               Tooltip(
                 message: s.increaseFontTooltip,
                 child: InkWell(
@@ -270,8 +267,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   onTap: controller.fontScale >= 1.99
                       ? null
                       : () => unawaited(
-                            controller.setFontScale(controller.fontScale + 0.1),
-                          ),
+                          controller.setFontScale(controller.fontScale + 0.1),
+                        ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
@@ -475,10 +472,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       Text(
                         s.sessionMeta(sectionLabel, savedLabel),
                         style: AkCet4Theme.tabularStyle(
-                          TextStyle(
-                            fontSize: 12,
-                            color: tokens.textSecondary,
-                          ),
+                          TextStyle(fontSize: 12, color: tokens.textSecondary),
                         ),
                       ),
                     ],
@@ -522,8 +516,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final bool isHorizontal = constraints.maxWidth >= 520;
-        final double minBodyHeight =
-            (constraints.maxHeight - 32).clamp(0.0, double.infinity);
+        final double minBodyHeight = (constraints.maxHeight - 32).clamp(
+          0.0,
+          double.infinity,
+        );
 
         return SingleChildScrollView(
           padding: const EdgeInsets.all(16),
@@ -574,7 +570,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
         .map((PaperSummary summary) => summary.setNumber)
         .toSet()
         .toList();
-    final bool hasSelection = _selectedYear != null ||
+    final bool hasSelection =
+        _selectedYear != null ||
         _selectedMonth != null ||
         _selectedSetNumber != null;
 
@@ -680,10 +677,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 Container(height: 1, color: tokens.borderHairline),
                 setField,
                 Container(height: 1, color: tokens.borderHairline),
-                SizedBox(
-                  height: 44,
-                  child: Center(child: clearButton),
-                ),
+                SizedBox(height: 44, child: Center(child: clearButton)),
               ],
             ),
     );
@@ -696,9 +690,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     AppStrings s,
   ) {
     final List<MistakeEntry> items = _unmasteredOnly
-        ? controller.mistakes
-            .where((MistakeEntry m) => !m.mastered)
-            .toList()
+        ? controller.mistakes.where((MistakeEntry m) => !m.mastered).toList()
         : controller.mistakes;
 
     return Center(
@@ -802,10 +794,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 const SizedBox(height: 6),
                 Text(
                   paperLabel,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: tokens.textSecondary,
-                  ),
+                  style: TextStyle(fontSize: 13, color: tokens.textSecondary),
                 ),
                 const SizedBox(height: 6),
                 Wrap(
@@ -920,8 +909,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final String dateLabel = _formatTimestamp(record.submittedAt);
     final String durationLabel = _formatDuration(record.totalElapsed);
     final int score = record.result.total710;
-    final Color scoreColor =
-        score >= 425 ? tokens.statusPass : tokens.statusError;
+    final Color scoreColor = score >= 425
+        ? tokens.statusPass
+        : tokens.statusError;
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -963,10 +953,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     Text(
                       '$dateLabel  •  $durationLabel',
                       style: AkCet4Theme.tabularStyle(
-                        TextStyle(
-                          fontSize: 12,
-                          color: tokens.textSecondary,
-                        ),
+                        TextStyle(fontSize: 12, color: tokens.textSecondary),
                       ),
                     ),
                   ],
@@ -994,10 +981,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     Text(
                       s.noAudioRawSubtotal(record.result.rawSubtotal),
                       style: AkCet4Theme.tabularStyle(
-                        TextStyle(
-                          fontSize: 11,
-                          color: tokens.textMuted,
-                        ),
+                        TextStyle(fontSize: 11, color: tokens.textMuted),
                       ),
                     ),
                 ],
@@ -1033,8 +1017,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
     AkCet4Controller controller,
     AttemptRecord record,
   ) async {
-    final ExamPaper paper =
-        await controller.assetSource.resolveFullPaper(record.paperId);
+    final ExamPaper paper = await controller.assetSource.resolveFullPaper(
+      record.paperId,
+    );
     final ExamState state = ExamState(
       paper: paper,
       mode: record.mode,
@@ -1064,16 +1049,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
       if (!context.mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(s.markdownCopiedSnackbar)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(s.markdownCopiedSnackbar)));
     } catch (error) {
       if (!context.mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(s.failedToBuildReport(error))),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(s.failedToBuildReport(error))));
     }
   }
 
@@ -1161,9 +1144,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
       if (!context.mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(s.failedToLoadReport(error))),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(s.failedToLoadReport(error))));
     }
   }
 
@@ -1197,10 +1179,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           Text(
             subtitle,
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 13,
-              color: tokens.textSecondary,
-            ),
+            style: TextStyle(fontSize: 13, color: tokens.textSecondary),
           ),
         ],
       ),
@@ -1246,11 +1225,7 @@ Widget _buildAkMetaBadge({
     ),
     child: Text(
       label,
-      style: TextStyle(
-        fontSize: 11,
-        fontWeight: FontWeight.w600,
-        color: fg,
-      ),
+      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: fg),
     ),
   );
 }
@@ -1281,23 +1256,21 @@ final class _PaperCascadeIndex {
 
     final Map<(String, String), List<PaperSummary>> papersByYearMonth =
         <(String, String), List<PaperSummary>>{
-      for (final MapEntry<(String, String), List<PaperSummary>> entry
-          in buckets.entries)
-        entry.key: List<PaperSummary>.unmodifiable(
-          List<PaperSummary>.of(entry.value)
-            ..sort((PaperSummary a, PaperSummary b) {
-              final int bySet = a.setNumber.compareTo(b.setNumber);
-              return bySet != 0 ? bySet : a.id.value.compareTo(b.id.value);
-            }),
-        ),
-    };
+          for (final MapEntry<(String, String), List<PaperSummary>> entry
+              in buckets.entries)
+            entry.key: List<PaperSummary>.unmodifiable(
+              List<PaperSummary>.of(entry.value)
+                ..sort((PaperSummary a, PaperSummary b) {
+                  final int bySet = a.setNumber.compareTo(b.setNumber);
+                  return bySet != 0 ? bySet : a.id.value.compareTo(b.id.value);
+                }),
+            ),
+        };
 
     return _PaperCascadeIndex._(
       List<String>.unmodifiable(years),
       Map<String, List<String>>.unmodifiable(monthsByYear),
-      Map<(String, String), List<PaperSummary>>.unmodifiable(
-        papersByYearMonth,
-      ),
+      Map<(String, String), List<PaperSummary>>.unmodifiable(papersByYearMonth),
     );
   }
 
@@ -1341,9 +1314,8 @@ final class _PaperCascadeIndex {
 
   static (String, String) _parseSession(String session) {
     final String trimmed = session.trim();
-    final RegExpMatch? fullMatch = RegExp(
-      r'^(\d{4})[.\-_/\s]+(\d{1,2})$',
-    ).firstMatch(trimmed);
+    final RegExpMatch? fullMatch = RegExp(r'^(\d{4})[.\-_/\s]+(\d{1,2})$')
+        .firstMatch(trimmed);
     if (fullMatch != null) {
       return (fullMatch.group(1)!, fullMatch.group(2)!.padLeft(2, '0'));
     }
@@ -1389,8 +1361,9 @@ class _AkDropdownFieldState<T> extends State<_AkDropdownField<T>> {
     final bool isEnabled = widget.enabled && widget.items.isNotEmpty;
     final T? current = widget.value;
     final bool hasValue = current != null;
-    final String displayText =
-        hasValue ? widget.itemLabel(current) : widget.placeholder;
+    final String displayText = hasValue
+        ? widget.itemLabel(current)
+        : widget.placeholder;
 
     return PopupMenuButton<T>(
       enabled: isEnabled,
@@ -1441,11 +1414,7 @@ class _AkDropdownFieldState<T> extends State<_AkDropdownField<T>> {
                     ),
                     if (item == widget.value) ...<Widget>[
                       const SizedBox(width: 8),
-                      Icon(
-                        Icons.check_rounded,
-                        size: 16,
-                        color: tokens.accent,
-                      ),
+                      Icon(Icons.check_rounded, size: 16, color: tokens.accent),
                     ],
                   ],
                 ),
@@ -1490,8 +1459,9 @@ class _AkDropdownFieldState<T> extends State<_AkDropdownField<T>> {
                       style: AkCet4Theme.tabularStyle(
                         TextStyle(
                           fontSize: 13,
-                          fontWeight:
-                              hasValue ? FontWeight.w600 : FontWeight.w400,
+                          fontWeight: hasValue
+                              ? FontWeight.w600
+                              : FontWeight.w400,
                           color: hasValue
                               ? tokens.textPrimary
                               : tokens.textMuted,
@@ -1567,7 +1537,8 @@ class _SelectedPaperPanelState extends State<_SelectedPaperPanel> {
       listenable: widget.controller,
       builder: (BuildContext context, Widget? _) {
         final AppStrings s = AppStrings.of(context);
-        final bool canStartPractice = _sections.isNotEmpty &&
+        final bool canStartPractice =
+            _sections.isNotEmpty &&
             (!_sections.contains(SectionKind.reading) ||
                 _readingSubTypes.isNotEmpty);
 
@@ -1595,10 +1566,7 @@ class _SelectedPaperPanelState extends State<_SelectedPaperPanel> {
                 Text(
                   s.sessionSetLabel(summary.session, summary.setNumber),
                   style: AkCet4Theme.tabularStyle(
-                    TextStyle(
-                      fontSize: 13,
-                      color: tokens.textSecondary,
-                    ),
+                    TextStyle(fontSize: 13, color: tokens.textSecondary),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -1739,21 +1707,21 @@ class _SelectedPaperPanelState extends State<_SelectedPaperPanel> {
                 OutlinedButton.icon(
                   onPressed: canStartPractice
                       ? () => unawaited(
-                            widget.controller.startExam(
-                              summary,
-                              PracticeMode(
-                                sections: Set<SectionKind>.of(_sections),
-                                readingSubTypes: Set<ReadingSubType>.of(
-                                  _readingSubTypes,
-                                ),
-                                countUpTimer: _countUpTimer,
-                                instantReveal: _instantReveal,
+                          widget.controller.startExam(
+                            summary,
+                            PracticeMode(
+                              sections: Set<SectionKind>.of(_sections),
+                              readingSubTypes: Set<ReadingSubType>.of(
+                                _readingSubTypes,
                               ),
-                              withAudio:
-                                  _sections.contains(SectionKind.listening) &&
-                                      _hasListening,
+                              countUpTimer: _countUpTimer,
+                              instantReveal: _instantReveal,
                             ),
-                          )
+                            withAudio:
+                                _sections.contains(SectionKind.listening) &&
+                                _hasListening,
+                          ),
+                        )
                       : null,
                   icon: const Icon(Icons.tune_rounded, size: 18),
                   label: Text(s.startPracticeLabel),
@@ -1771,25 +1739,32 @@ class _SelectedPaperPanelState extends State<_SelectedPaperPanel> {
     PaperSummary summary,
     AppStrings s,
   ) {
-    final (String listeningLabel, Color listeningFg, Color listeningBg) =
-        switch (summary.listeningSource) {
-      NoListening() =>
-        (s.noListeningBadge, tokens.textSecondary, tokens.bgSubtle),
-      StandardListening() =>
-        (s.standardAudioBadge, tokens.statusPass, tokens.statusPassBg),
+    final (
+      String listeningLabel,
+      Color listeningFg,
+      Color listeningBg,
+    ) = switch (summary.listeningSource) {
+      NoListening() => (
+        s.noListeningBadge,
+        tokens.textSecondary,
+        tokens.bgSubtle,
+      ),
+      StandardListening() => (
+        s.standardAudioBadge,
+        tokens.statusPass,
+        tokens.statusPassBg,
+      ),
     };
 
-    final (String keysLabel, Color keysFg, Color keysBg) =
-        (!summary.hasListeningKeys && !summary.hasReadingKeys)
-            ? (s.noKeysBadge, tokens.statusError, tokens.statusErrorBg)
-            : (summary.listeningSource is! NoListening &&
-                    !summary.hasListeningKeys)
-                ? (
-                    s.noListeningKeysBadge,
-                    tokens.statusFlag,
-                    tokens.statusFlagBg,
-                  )
-                : (s.answerKeysBadge, tokens.statusPass, tokens.statusPassBg);
+    final (
+      String keysLabel,
+      Color keysFg,
+      Color keysBg,
+    ) = !widget.controller.paperHasObjectiveKeys(summary)
+        ? (s.noKeysBadge, tokens.statusError, tokens.statusErrorBg)
+        : (summary.listeningSource is! NoListening && !summary.hasListeningKeys)
+        ? (s.noListeningKeysBadge, tokens.statusFlag, tokens.statusFlagBg)
+        : (s.answerKeysBadge, tokens.statusPass, tokens.statusPassBg);
 
     return Wrap(
       spacing: 6,
@@ -1806,11 +1781,7 @@ class _SelectedPaperPanelState extends State<_SelectedPaperPanel> {
           fg: listeningFg,
           bg: listeningBg,
         ),
-        _buildAkMetaBadge(
-          label: keysLabel,
-          fg: keysFg,
-          bg: keysBg,
-        ),
+        _buildAkMetaBadge(label: keysLabel, fg: keysFg, bg: keysBg),
         if (summary.warnings.isNotEmpty)
           _buildAkMetaBadge(
             label: s.warningCountBadge(summary.warnings.length),
@@ -1859,8 +1830,8 @@ class _SelectedPaperPanelState extends State<_SelectedPaperPanel> {
           onPressed: isFetching
               ? null
               : () => unawaited(
-                    widget.controller.fetchBiliAudioForPaper(summary),
-                  ),
+                  widget.controller.fetchBiliAudioForPaper(summary),
+                ),
           icon: const Icon(Icons.download_rounded, size: 16),
           label: Text(s.prefetchAudioLabel),
         ),

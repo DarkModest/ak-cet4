@@ -29,8 +29,7 @@ Directory _locatePapersDir() {
 Map<PaperId, String> _loadRawById(Directory papersDir) {
   final RegExp idRe = RegExp(r'^id:[ \t]*(\S+)[ \t]*$', multiLine: true);
   final Map<PaperId, String> rawById = <PaperId, String>{};
-  for (final FileSystemEntity entity
-      in papersDir.listSync(recursive: true)) {
+  for (final FileSystemEntity entity in papersDir.listSync(recursive: true)) {
     if (entity is! File || !entity.path.endsWith('.txt')) {
       continue;
     }
@@ -88,6 +87,60 @@ void main() {
       );
     });
 
+    test('entries without own reading keys inherit complete keys and grade',
+        () {
+      final List<PaperSummary> noOwnReadingKeys = indexEntries
+          .where((PaperSummary entry) => !entry.hasReadingKeys)
+          .toList(growable: false);
+      expect(noOwnReadingKeys, hasLength(6));
+
+      final PaperKeyIndex keyIndex = PaperKeyIndex(indexEntries);
+      for (final PaperSummary entry in noOwnReadingKeys) {
+        expect(entry.sharedReadingFrom, isNotNull, reason: entry.id.value);
+        expect(
+          keyIndex.hasObjectiveKeys(entry),
+          isTrue,
+          reason: entry.id.value,
+        );
+
+        final ExamPaper paper = _resolve(entry.id, rawById);
+        expect(paper.listeningKeys, hasLength(25), reason: entry.id.value);
+        expect(paper.readingKeys, hasLength(30), reason: entry.id.value);
+
+        final QuestionNum listeningNum = paper.listeningKeys.keys.first;
+        final QuestionNum readingNum = paper.readingKeys.keys.first;
+        final GradingResult result = ExamGrader.grade(
+          paper: paper,
+          writingDraft: '',
+          translationDraft: '',
+          listeningAnswers: <QuestionNum, String>{
+            listeningNum: paper.listeningKeys[listeningNum]!,
+          },
+          readingAnswers: <QuestionNum, String>{
+            readingNum: paper.readingKeys[readingNum]!,
+          },
+          hasAudio: true,
+        );
+        expect(result.hasKey, isTrue, reason: entry.id.value);
+        expect(result.hasListeningKey, isTrue, reason: entry.id.value);
+        expect(result.hasReadingKey, isTrue, reason: entry.id.value);
+        expect(
+          result.lDetails
+              .firstWhere((QuestionGradeDetail d) => d.num == listeningNum)
+              .isCorrect,
+          isTrue,
+          reason: entry.id.value,
+        );
+        expect(
+          result.rDetails
+              .firstWhere((QuestionGradeDetail d) => d.num == readingNum)
+              .isCorrect,
+          isTrue,
+          reason: entry.id.value,
+        );
+      }
+    });
+
     test('2020_07_1 uses standard listening with custom bilibili track', () {
       final PaperSummary indexed = indexEntries.firstWhere(
         (PaperSummary entry) => entry.id == const PaperId('2020_07_1'),
@@ -98,8 +151,7 @@ void main() {
       expect(indexedListening.biliPage, 27);
       expect(indexedListening.biliBvid, 'BV1kdz3YkEET');
 
-      final ExamPaper paper =
-          _resolve(const PaperId('2020_07_1'), rawById);
+      final ExamPaper paper = _resolve(const PaperId('2020_07_1'), rawById);
       expect(paper.summary.listeningSource, isA<StandardListening>());
       final StandardListening parsedListening =
           paper.summary.listeningSource as StandardListening;
@@ -110,8 +162,7 @@ void main() {
     });
 
     test('2026_06_1 strict mock end-to-end grading is golden', () {
-      final ExamPaper paper =
-          _resolve(const PaperId('2026_06_1'), rawById);
+      final ExamPaper paper = _resolve(const PaperId('2026_06_1'), rawById);
       final ExamController controller = ExamController(
         initialState: ExamReducer.initialState(paper: paper),
       );
@@ -154,7 +205,8 @@ void main() {
       for (int q = 33; q <= 55; q++) {
         final QuestionNum num = QuestionNum(q);
         final String key = paper.readingKeys[num]!;
-        controller.dispatch(PickOption(num: num, option: key == 'D' ? 'A' : 'D'));
+        controller
+            .dispatch(PickOption(num: num, option: key == 'D' ? 'A' : 'D'));
       }
       controller.dispatch(const SubmitAttempt());
       expect(
@@ -215,7 +267,10 @@ void main() {
         result.rDetails.where((QuestionGradeDetail d) => d.isCorrect == false),
         hasLength(rTotal - rCorrect),
       );
-      expect(controller.state.sectionSubmitted.values.every((bool? v) => v == true), isTrue);
+      expect(
+          controller.state.sectionSubmitted.values
+              .every((bool? v) => v == true),
+          isTrue);
 
       final String markdown = MarkdownReportBuilder.build(
         paper: paper,
@@ -312,8 +367,7 @@ void main() {
     });
 
     test('out-of-order translation submit wraps instead of grading', () {
-      final ExamPaper paper =
-          _resolve(const PaperId('2026_06_1'), rawById);
+      final ExamPaper paper = _resolve(const PaperId('2026_06_1'), rawById);
       final ExamController controller = ExamController(
         initialState: ExamReducer.initialState(paper: paper),
       );

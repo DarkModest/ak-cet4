@@ -36,6 +36,34 @@ final class PaperSummary {
   final List<String> warnings;
 }
 
+final class PaperKeyIndex {
+  PaperKeyIndex(Iterable<PaperSummary> summaries)
+      : _byId = <PaperId, PaperSummary>{
+          for (final PaperSummary summary in summaries) summary.id: summary,
+        };
+
+  final Map<PaperId, PaperSummary> _byId;
+
+  bool hasObjectiveKeys(PaperSummary summary) {
+    return summary.hasListeningKeys || _hasReadingKeys(summary.id, <PaperId>{});
+  }
+
+  bool _hasReadingKeys(PaperId id, Set<PaperId> visiting) {
+    if (!visiting.add(id)) {
+      return false;
+    }
+    final PaperSummary? summary = _byId[id];
+    if (summary == null) {
+      return false;
+    }
+    if (summary.hasReadingKeys) {
+      return true;
+    }
+    final PaperId? sourceId = summary.sharedReadingFrom;
+    return sourceId != null && _hasReadingKeys(sourceId, visiting);
+  }
+}
+
 final class McqQuestion {
   const McqQuestion({
     required this.num,

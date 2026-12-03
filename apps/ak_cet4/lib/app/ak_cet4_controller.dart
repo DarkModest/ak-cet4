@@ -29,6 +29,7 @@ final class AkCet4Controller extends ChangeNotifier {
   final bool enableTicker;
 
   List<PaperSummary> _papers = const <PaperSummary>[];
+  PaperKeyIndex _paperKeys = PaperKeyIndex(<PaperSummary>[]);
   PaperSummary? _selectedPaper;
   UserPreferences _prefs = const UserPreferences();
   ActiveSessionSnapshot? _pendingResume;
@@ -60,6 +61,8 @@ final class AkCet4Controller extends ChangeNotifier {
   bool _disposed = false;
 
   List<PaperSummary> get papers => _papers;
+  bool paperHasObjectiveKeys(PaperSummary summary) =>
+      _paperKeys.hasObjectiveKeys(summary);
   PaperSummary? get selectedPaper => _selectedPaper;
   UserPreferences get prefs => _prefs;
   ActiveSessionSnapshot? get pendingResume => _pendingResume;
@@ -95,8 +98,8 @@ final class AkCet4Controller extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final List<PaperSummary> loadedPapers =
-          await assetSource.loadAllSummaries();
+      final List<PaperSummary> loadedPapers = await assetSource
+          .loadAllSummaries();
       final UserPreferences loadedPrefs = await storage.loadPreferences();
       final List<AttemptRecord> loadedAttempts = await storage.listAttempts();
       final List<MistakeEntry> loadedMistakes = await storage.listMistakes();
@@ -107,6 +110,7 @@ final class AkCet4Controller extends ChangeNotifier {
         return;
       }
       _papers = loadedPapers;
+      _paperKeys = PaperKeyIndex(loadedPapers);
       _prefs = loadedPrefs;
       _attempts = loadedAttempts;
       _mistakes = loadedMistakes;
@@ -129,8 +133,8 @@ final class AkCet4Controller extends ChangeNotifier {
   ) async {
     final PaperSummary? current = _selectedPaper;
     if (current != null) {
-      final ActiveSessionSnapshot? currentSnap =
-          await storage.loadActiveSession(current.id);
+      final ActiveSessionSnapshot? currentSnap = await storage
+          .loadActiveSession(current.id);
       if (currentSnap != null) {
         return currentSnap;
       }
@@ -138,8 +142,9 @@ final class AkCet4Controller extends ChangeNotifier {
 
     ActiveSessionSnapshot? latest;
     for (final PaperSummary summary in summaries) {
-      final ActiveSessionSnapshot? snap =
-          await storage.loadActiveSession(summary.id);
+      final ActiveSessionSnapshot? snap = await storage.loadActiveSession(
+        summary.id,
+      );
       if (snap != null &&
           (latest == null || snap.savedAt.isAfter(latest.savedAt))) {
         latest = snap;
@@ -170,8 +175,9 @@ final class AkCet4Controller extends ChangeNotifier {
       if (_disposed || epoch != _sessionEpoch) {
         return;
       }
-      final Map<QuestionNum, String> userKeys =
-          await storage.loadUserKeys(summary.id);
+      final Map<QuestionNum, String> userKeys = await storage.loadUserKeys(
+        summary.id,
+      );
       if (_disposed || epoch != _sessionEpoch) {
         return;
       }
@@ -185,7 +191,8 @@ final class AkCet4Controller extends ChangeNotifier {
         paper: paper,
         mode: mode,
       );
-      final bool hasAudio = withAudio &&
+      final bool hasAudio =
+          withAudio &&
           initialState.sectionOrder.contains(SectionKind.listening) &&
           paper.hasListening;
       await _activateExamController(
@@ -223,8 +230,9 @@ final class AkCet4Controller extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final ExamPaper paper =
-          await assetSource.resolveFullPaper(snapshot.paperId);
+      final ExamPaper paper = await assetSource.resolveFullPaper(
+        snapshot.paperId,
+      );
       if (_disposed || epoch != _sessionEpoch) {
         return;
       }
@@ -232,8 +240,9 @@ final class AkCet4Controller extends ChangeNotifier {
       if (_disposed || epoch != _sessionEpoch) {
         return;
       }
-      final Map<QuestionNum, String> userKeys =
-          await storage.loadUserKeys(snapshot.paperId);
+      final Map<QuestionNum, String> userKeys = await storage.loadUserKeys(
+        snapshot.paperId,
+      );
       if (_disposed || epoch != _sessionEpoch) {
         return;
       }
@@ -270,19 +279,20 @@ final class AkCet4Controller extends ChangeNotifier {
         flaggedQuestions: snapshot.flaggedQuestions,
         revealedQuestions: snapshot.revealedQuestions,
         activeReadingSubType: snapshot.activeReadingSubType,
-        selectedClozeBlank: snapshot.activeReadingSubType == ReadingSubType.cloze
+        selectedClozeBlank:
+            snapshot.activeReadingSubType == ReadingSubType.cloze
             ? snapshot.activeQuestion
             : null,
         selectedMatchQuestion:
             snapshot.activeReadingSubType == ReadingSubType.match
-                ? snapshot.activeQuestion
-                : null,
+            ? snapshot.activeQuestion
+            : null,
         activeCarefulPassage: snapshot.activeCarefulPassage,
       );
 
       final bool hasAudio =
           snapshot.sectionOrder.contains(SectionKind.listening) &&
-              paper.hasListening;
+          paper.hasListening;
       await _activateExamController(
         paper: paper,
         initialState: restored,
@@ -354,8 +364,9 @@ final class AkCet4Controller extends ChangeNotifier {
       return;
     }
     if (activeId != null && state?.phase is! GradedPhase) {
-      final ActiveSessionSnapshot? resumed =
-          await storage.loadActiveSession(activeId);
+      final ActiveSessionSnapshot? resumed = await storage.loadActiveSession(
+        activeId,
+      );
       if (_disposed || exitEpoch != _sessionEpoch) {
         return;
       }
@@ -431,8 +442,10 @@ final class AkCet4Controller extends ChangeNotifier {
 
     Completer<void>? completer;
     try {
-      final String? cached =
-          await audioFetcher.cachedAudioPath(biliBvid, biliPage);
+      final String? cached = await audioFetcher.cachedAudioPath(
+        biliBvid,
+        biliPage,
+      );
       if (_disposed || fetchEpoch != _audioFetchEpoch) {
         return;
       }
@@ -543,8 +556,9 @@ final class AkCet4Controller extends ChangeNotifier {
     await storage.savePreferences(_prefs);
   }
 
-  Future<void> toggleDarkMode() =>
-      updatePreferences((UserPreferences p) => p.copyWith(darkMode: !p.darkMode));
+  Future<void> toggleDarkMode() => updatePreferences(
+    (UserPreferences p) => p.copyWith(darkMode: !p.darkMode),
+  );
 
   Future<void> setDarkMode(bool darkMode) =>
       updatePreferences((UserPreferences p) => p.copyWith(darkMode: darkMode));
@@ -570,12 +584,12 @@ final class AkCet4Controller extends ChangeNotifier {
   }
 
   Future<void> setShowTimerInPractice(bool show) => updatePreferences(
-        (UserPreferences p) => p.copyWith(showTimerInPractice: show),
-      );
+    (UserPreferences p) => p.copyWith(showTimerInPractice: show),
+  );
 
   Future<void> setInstantRevealInPractice(bool instant) => updatePreferences(
-        (UserPreferences p) => p.copyWith(instantRevealInPractice: instant),
-      );
+    (UserPreferences p) => p.copyWith(instantRevealInPractice: instant),
+  );
 
   void toggleHighlight(String key) {
     if (_disposed) {
@@ -729,10 +743,7 @@ final class AkCet4Controller extends ChangeNotifier {
     _examReadingKeys.clear();
   }
 
-  void _syncExamKeyMaps(
-    ExamPaper paper,
-    Map<QuestionNum, String> source,
-  ) {
+  void _syncExamKeyMaps(ExamPaper paper, Map<QuestionNum, String> source) {
     _examListeningKeys.clear();
     _examReadingKeys.clear();
     final Set<QuestionNum> listeningNums = <QuestionNum>{
@@ -801,8 +812,9 @@ final class AkCet4Controller extends ChangeNotifier {
     final String id = existingIdx >= 0
         ? _mistakes[existingIdx].id
         : '${event.paperId.value}_${event.section.name}_${event.questionNum.value}';
-    final int wrongCount =
-        existingIdx >= 0 ? _mistakes[existingIdx].wrongCount + 1 : 1;
+    final int wrongCount = existingIdx >= 0
+        ? _mistakes[existingIdx].wrongCount + 1
+        : 1;
 
     final MistakeEntry entry = MistakeEntry(
       id: id,
@@ -832,7 +844,8 @@ final class AkCet4Controller extends ChangeNotifier {
       return;
     }
     final DateTime now = DateTime.now();
-    final String title = state.paper?.summary.title ??
+    final String title =
+        state.paper?.summary.title ??
         _selectedPaper?.title ??
         event.paperId.value;
 
@@ -945,15 +958,15 @@ final class AkCet4Controller extends ChangeNotifier {
     final GradingResult result = switch (state.phase) {
       GradedPhase(:final result) => result,
       _ => ExamGrader.grade(
-          paper: paper,
-          writingDraft: state.writingDraft,
-          translationDraft: state.translationDraft,
-          listeningAnswers: state.listeningAnswers,
-          readingAnswers: state.readingAnswers,
-          hasAudio: _examController?.hasAudio ?? paper.hasListening,
-          userListeningKeys: _examListeningKeys,
-          userReadingKeys: _examReadingKeys,
-        ),
+        paper: paper,
+        writingDraft: state.writingDraft,
+        translationDraft: state.translationDraft,
+        listeningAnswers: state.listeningAnswers,
+        readingAnswers: state.readingAnswers,
+        hasAudio: _examController?.hasAudio ?? paper.hasListening,
+        userListeningKeys: _examListeningKeys,
+        userReadingKeys: _examReadingKeys,
+      ),
     };
     final String markdown = MarkdownReportBuilder.build(
       paper: paper,
@@ -982,8 +995,7 @@ final class AkCet4Controller extends ChangeNotifier {
       ToggleEliminate() ||
       RevealPracticeAnswer() ||
       TogglePauseVeil() ||
-      SubmitAttempt() =>
-        true,
+      SubmitAttempt() => true,
       TickElapsed() || AudioControl() => false,
     };
   }
@@ -1016,10 +1028,7 @@ final class AkCet4Controller extends ChangeNotifier {
 }
 
 final class _ReportPayload {
-  const _ReportPayload({
-    required this.fileName,
-    required this.markdown,
-  });
+  const _ReportPayload({required this.fileName, required this.markdown});
 
   final String fileName;
   final String markdown;
