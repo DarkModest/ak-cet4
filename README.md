@@ -13,7 +13,7 @@ AK-CET4 已从单文件网页工具重构为基于 Dart 与 Flutter 的跨平台
 
 ## 题库与模式
 
-应用内置 `2016.06` 至 `2026.06` 共 24 个考次、70 份规范 `.txt` 真题。当前语料均已通过严格模式检验且保持 0 错误，zip 压缩后体积为 610,373 bytes（0.582 MB，见 [proofread_report.md](papers/proofread_report.md)）。`2014` 至 `2015` 早期旧题型考次尚未纳入当前内置语料，可通过 `ak-cet4.html` 本地导入 PDF 使用。
+应用内置 `2016.06` 至 `2026.06` 共 24 个考次、70 份规范 `.txt` 真题。当前语料均已通过严格模式检验且保持 0 错误，zip 压缩后体积为 610,342 bytes（0.582 MB，见 [proofread_report.md](papers/proofread_report.md)）。`2014` 至 `2015` 早期旧题型考次尚未纳入当前内置语料，可通过 `ak-cet4.html` 本地导入 PDF 使用。
 
 应用提供全真模考与自由练习两种作答模式，并配套本地存储、评分分析与音频能力。
 
@@ -64,10 +64,20 @@ AK-CET4 已从单文件网页工具重构为基于 Dart 与 Flutter 的跨平台
 
 ### 语料校验与资产同步
 
+语料流水线依赖 PyMuPDF（`build_corpus.py` 与 `ocr_answers.py` 用于解析 PDF），首次运行前请先安装：
+
+```bash
+python -m pip install --requirement tools/paper-pipeline/requirements.txt
+```
+
+随后执行校验与资产同步检查：
+
 ```bash
 python tools/paper-pipeline/validate_corpus.py --strict
 python tools/sync_assets.py --check
 ```
+
+`validate_corpus.py` 生成的 `proofread_report.md` 中的压缩体积按 LF 换行归一化计算，因此 Windows（`core.autocrlf`）与 Linux 检出会得到相同数值。
 
 若修改了 `papers/` 下的真题文本或索引，可执行不带 `--check` 的 `python tools/sync_assets.py` 将改动同步至 `apps/ak_cet4/assets/papers/`。macOS 与 Linux 默认若无 `python` 别名可改用 `python3`。
 

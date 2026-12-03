@@ -285,14 +285,24 @@ def validate_paper_file(
     return res
 
 
+def read_normalized_bytes(path: Path) -> bytes:
+    """Read a corpus payload with CRLF collapsed to LF.
+
+    ``core.autocrlf`` rewrites line endings on checkout, so the same corpus
+    occupies different byte counts on Windows and Linux. Normalizing here keeps
+    the size gate measuring the corpus instead of the local git configuration.
+    """
+    return path.read_bytes().replace(b"\r\n", b"\n")
+
+
 def compute_zip_bytes(papers_dir: Path) -> int:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         idx_file = papers_dir / "papers_index.json"
         if idx_file.exists():
-            zf.write(idx_file, "papers_index.json")
+            zf.writestr("papers_index.json", read_normalized_bytes(idx_file))
         for p in sorted(papers_dir.rglob("*.txt")):
-            zf.write(p, str(p.relative_to(papers_dir)))
+            zf.writestr(str(p.relative_to(papers_dir)), read_normalized_bytes(p))
     return len(buf.getvalue())
 
 
