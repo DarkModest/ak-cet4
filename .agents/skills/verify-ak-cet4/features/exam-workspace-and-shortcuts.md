@@ -13,9 +13,9 @@ The exam workspace presents the active paper section, text editors or objective 
 ## How to get to it (user POV)
 
 - Choose a paper from the library, then select `Start Strict Mock` or `Start Practice`.
-- Use the header section chips or `Ctrl+1` through `Ctrl+4` for Writing, Listening, Reading, and Translation.
-- For objective questions, use `A`–`D` or `1`–`4` to pick; `Shift+A`–`Shift+D` or `Shift+1`–`Shift+4` to eliminate; `Backspace`/`Delete` to clear; arrows or `Enter` to step; `Shift+F` to flag; and `P` to pause/resume.
-- Use the bottom-bar tooltips `Previous question`, `Next question`, `Flag question`, and `Clear answer`; the header exposes `Pause Exam` or `Resume` and `Back to Library`.
+- Use the header section chips (`Writing`, `Listening`, `Reading`, `Translation`, or `Write`, `Listen`, `Read`, `Trans` at `<= 900` px) or `Ctrl+1` through `Ctrl+4`.
+- For objective questions, use `A`–`O`/`Q` or `1`–`4` to pick (`M` picks `M` in Cloze/Match when valid, otherwise flags); `Shift+A`–`Shift+D` or `Shift+1`–`Shift+4` to eliminate; `Backspace`/`Delete` to clear; arrows, `Enter`, or `NumpadEnter` to step; `Shift+F` to flag; and `P` (or `Shift+P` to force-pause in Match) to pause/resume.
+- Use the bottom-bar tooltips `Previous question`, `Next question`, `Flag question`, and `Clear answer`; the header exposes `Pause Exam` or `Resume`, `Submit`, and `Back to Library`, while the pause overlay exposes `Resume Exam`.
 
 ## Driving it with flutter test
 
@@ -32,7 +32,8 @@ Preconditions:
 ## Gotchas
 
 - Shortcuts are disabled while a `TextField` or `EditableText` has focus; remove focus before testing keyboard navigation.
-- `P` can select paragraph P in match reading when that choice exists; otherwise it toggles the pause veil.
-- A plain `F` can be a valid cloze word-bank option. `Shift+F` is the flag shortcut.
-- `Ctrl+Enter` submits the attempt; use a disposable test session because grading changes the phase.
-- In the narrow bottom bar, question pills are replaced by a question badge and `Jump to Question` sheet; the layout breakpoint is 720 px.
+- `P` can select paragraph P in match reading when that choice exists; `Shift+P` always toggles the pause veil.
+- `M` picks option `M` in Cloze/Match when valid and flags otherwise; `Shift+F` always toggles the flag.
+- `Ctrl+Enter` submits the current section and advances to the next unsubmitted section, entering `GradedPhase` only on the final unsubmitted section; use a disposable session when testing the last section.
+- Responsive breakpoints: bottom-bar inline pills hide into `Jump to Question` below `720` px; top bar switches to compact two-row layout at `<= 900` px; draft editors split side-by-side at `>= 900` px; `ReadingWorkspace` uses `1024` px / `768` px column splits and shows the sticky Match banner at `<= 900` px.
+- `ExamBottomBar` bounds `Previous question`/`Next question` to the active reading subtype, whereas keyboard `StepQuestion` steps across all scheduled reading subtypes.

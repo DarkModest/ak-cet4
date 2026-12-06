@@ -4,17 +4,17 @@ The library searches and filters the bundled paper collection, opens a session l
 
 ## Sub-features
 
-- `library-search` filters by title, session, or paper ID.
-- `library-tabs` switches between `Papers (N)`, `Mistakes (N)`, and `History (N)`.
-- `session-launch` opens a paper's session launcher and starts `Start Strict Mock` or `Start Practice`.
+- `library-search` filters by title, session, or paper ID (`session` values use dots like `2024.06`, while `id` uses underscores like `2024_06_1`).
+- `library-tabs` switches between `Papers (N)` (total papers), `Mistakes (N)` (unmastered mistakes only), and `History (N)` (saved attempts).
+- `session-launch` opens a paper's session launcher and starts `Start Strict Mock`, `Start Practice`, or `Pre-fetch Audio` (when the paper has listening).
 - `session-resume` returns to the active paper and restores saved section and draft.
 - `session-discard` removes a pending session from storage.
 
 ## How to get to it (user POV)
 
-- Search using the library field with hint `Search by title, session (e.g. 2024_06), or paper id...`; clear it with tooltip `Clear search`.
-- Choose the `Papers (N)`, `Mistakes (N)`, or `History (N)` tab.
-- Select a paper card by its visible title; choose `Start Strict Mock` or configure `Practice Builder` and choose `Start Practice`.
+- Search using the library field with hint `Search by title, session (e.g. 2024_06), or paper id...`; clear it with tooltip `Clear search`, or filter with `All`, `Legacy`, and descending year chips.
+- Choose the `Papers (N)`, `Mistakes (N)`, or `History (N)` tab, or adjust `A-`, `A+`, and light/dark theme controls in the top bar.
+- Select a paper card (showing badges like `legacy`, `No Listening`, `Shared Audio`, `No Keys`, `<N> warning`) by its visible title; choose `Start Strict Mock`, optionally tap `Pre-fetch Audio`, or configure `Practice Builder` and choose `Start Practice`.
 - Leave an active exam using the header tooltip `Back to Library`; choose `Resume` or `Discard` in the in-progress banner.
 
 ## Driving it with flutter test

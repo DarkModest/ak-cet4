@@ -8,7 +8,7 @@ The Reading workspace switches among Banked Cloze, paragraph matching, and caref
 - `reading-match` connects numbered statements with paragraph letters, including P when present.
 - `reading-careful` reads a passage and answers its multiple-choice questions.
 - `reading-subtype-switch` selects the available `Cloze`, `Match`, and `Careful` header chips.
-- `reading-flag-and-step` navigates, flags, eliminates, and clears within the current subtype.
+- `reading-flag-and-step` navigates, flags, eliminates, and clears within the current subtype via `ExamBottomBar` (note: keyboard `StepQuestion` and the sticky Match banner step across all scheduled reading subtypes).
 
 ## How to get to it (user POV)
 
@@ -25,13 +25,13 @@ Preconditions:
 - The regression tests below use deliberately small fixture papers containing cloze, match (including paragraph P), and careful questions; the real source paper varies by date and format.
 
 - **Cloze shortcut and flag distinction.** Run `flutter test --timeout 30s test/shortcuts_focus_test.dart --plain-name 'cloze F picks a word-bank option and Shift+F flags instead'`. It verifies plain `F` picks a word-bank option and shifted `F` toggles the flag for blank 26.
-- **Match and careful shortcuts.** Run the same file with `--plain-name 'careful reading shortcuts mirror the listening shortcuts'` to step and answer careful questions, and with `--plain-name 'cloze F picks a word-bank option and Shift+F flags instead'` to ensure P selects paragraph P in the match section where available.
+- **Match and careful shortcuts.** Run the same file with `--plain-name 'careful reading shortcuts mirror the listening shortcuts'` to step and answer careful questions, and run `flutter test --timeout 30s test/viewport_responsive_test.dart --plain-name 'Match sticky banner shows the active statement and follows [Q] badge taps'` to verify the sticky Match banner and `[Q]` reverse-jump badges.
 - **Real assets library launch.** From repo root after `launch` and `doctor`, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .agents/skills/verify-ak-cet4/scripts/verify.ps1 drive -RunId $RunId`; this proves real asset loading, but the current drive proof enters writing rather than asserting every reading subtype.
 
 ## Gotchas
 
 - A paper or practice mode may omit a subtype; only visible, available subtype chips are reachable.
 - The active blank and active question are subtype-specific. Verify the selected blank/statement rather than assuming the same question number across parts.
-- Cloze letters may extend beyond A–D to match the word bank. A Shift modifier is necessary to eliminate; unmodified `F` can be an answer.
+- Cloze letters may extend beyond A–D to match the word bank. Keyboard elimination (`Shift+A`–`D` / `Shift+1`–`4`) covers `A`–`D` only; eliminating options `E`–`O`/`P` requires right-click or long-press. Unmodified `F` can be a Cloze answer.
 - Match `P` behavior depends on paragraph P existing; otherwise `P` toggles pause.
 - Existing shortcut tests prove their synthetic fixtures, not the complete question content in every bundled `.txt`.

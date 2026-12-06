@@ -6,15 +6,15 @@ Submitting an exam moves the user to a score breakdown and objective-question re
 
 - `grading-score` shows the total and score breakdown after a graded attempt.
 - `objective-review` filters review with `All`, `Wrong only`, and `Flagged only` and exposes answer details.
-- `mistake-notebook` shows unmastered mistakes, supports mastered state, and groups by paper/question.
-- `attempt-history` lists saved attempts under `History (N)`.
+- `mistake-notebook` shows unmastered mistakes by default (`Mistakes (N)` counts unmastered entries only), supports `Unmastered only` filtering and `Mastered`/`Active` toggling, and renders a flat newest-first list ordered by `recordedAt` descending.
+- `attempt-history` lists saved attempts under `History (N)` with `Copy MD` and `View Markdown Report` actions.
 - `report-export` uses `Export .md` and displays exported/cancelled/error status.
 - `report-copy` uses `Copy AI Prompt` and reports `AI grading prompt copied to clipboard.`
 
 ## How to get to it (user POV)
 
-- From an active exam, choose `Submit` / `Submit Attempt` or use `Ctrl+Enter`.
-- Inspect the result screen, question review, and any missing answer-key controls.
+- From an active exam, choose `Submit` in the top bar or use `Ctrl+Enter` on the final unsubmitted section.
+- Inspect the result screen, `Show [REFERENCE]`/`Hide [REFERENCE]`, `All`/`Wrong only`/`Flagged only` question review, and `Missing Answer Keys (N) — User Key Editor` / `User Answer Key Overrides (N)`.
 - Choose `Export .md` or `Copy AI Prompt` in the results header.
 - Return with `Back to Library`; inspect `Mistakes (N)` and `History (N)` when records exist.
 
@@ -23,7 +23,7 @@ Submitting an exam moves the user to a score breakdown and objective-question re
 Preconditions:
 
 - Run focused tests from `apps/ak_cet4` with Flutter dependencies resolved.
-- The widget flow test uses synthetic papers and in-memory storage/export ports; the export adapter tests use injected file-dialog/clipboard boundaries. Neither opens a native save dialog in this headless recipe.
+- The widget flow test uses synthetic papers and in-memory storage/export ports; the export adapter tests instantiate `const PlatformExportPort()` and mock `plugins.flutter.io/file_selector` and `SystemChannels.platform` via `TestDefaultBinaryMessenger`. Neither opens a native save dialog in this headless recipe.
 
 - **Grading and result/library flow.** Run `flutter test --timeout 30s test/library_results_flow_test.dart --plain-name 'instant reveal, grammar errors, key editing, export and tabs'`. It exercises a real widget journey within its fixture and checks the result, editable user keys, export action, and library tabs.
 - **No-listening grading note.** Run the same file with `--plain-name 'no-listening grading shows the 461.5 to 710 scale note'`; this guards the documented scale behavior for that fixture.

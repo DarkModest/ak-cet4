@@ -92,8 +92,12 @@ function Invoke-Flutter([string[]] $Arguments, [string] $Label, [string] $Mode) 
     if (-not (Test-Path -LiteralPath $Flutter -PathType Leaf)) {
         throw "Flutter executable not found: $Flutter. Set FLUTTER_BIN, FLUTTER_ROOT, add flutter to PATH, or install under %LOCALAPPDATA%\flutter_sdk."
     }
-    $env:FLUTTER_STORAGE_BASE_URL = 'https://mirrors.cloud.tencent.com/flutter'
-    $env:PUB_HOSTED_URL = 'https://mirrors.tuna.tsinghua.edu.cn/dart-pub'
+    if (-not $env:FLUTTER_STORAGE_BASE_URL) {
+        $env:FLUTTER_STORAGE_BASE_URL = 'https://mirrors.cloud.tencent.com/flutter'
+    }
+    if (-not $env:PUB_HOSTED_URL) {
+        $env:PUB_HOSTED_URL = 'https://mirrors.tuna.tsinghua.edu.cn/dart-pub'
+    }
     $env:AK_CET4_VERIFY_DB = $DatabasePath
     $env:AK_CET4_VERIFY_PROOF_DIR = $ProofDirectory
     $env:AK_CET4_VERIFY_MODE = $Mode
@@ -131,8 +135,9 @@ try {
         Write-TranscriptLine "database_file_initially_absent=$(-not (Test-Path -LiteralPath $DatabasePath))"
         Invoke-LoggedCommand 'python tools/sync_assets.py --check' 'python' @('tools/sync_assets.py', '--check') $RepoRoot
         $index = Get-Content -LiteralPath (Join-Path $AppRoot 'assets\papers\papers_index.json') -Raw | ConvertFrom-Json
-        if (@($index).Count -ne 70) { throw "Expected 70 indexed papers; found $(@($index).Count)." }
-        Write-TranscriptLine 'launch ready: 70 real indexed paper assets; isolated app startup occurs in the drive widget test.'
+        $indexedCount = @($index).Count
+        if ($indexedCount -le 0) { throw "Expected at least 1 indexed paper; found $indexedCount." }
+        Write-TranscriptLine "launch ready: $indexedCount real indexed paper assets; isolated app startup occurs in the drive widget test."
         exit 0
     }
 
@@ -146,12 +151,14 @@ try {
         }
         $paperIndexPath = Join-Path $AppRoot 'assets\papers\papers_index.json'
         if (-not (Test-Path -LiteralPath $paperIndexPath -PathType Leaf)) { throw "Paper index missing: $paperIndexPath" }
+        $index = Get-Content -LiteralPath $paperIndexPath -Raw | ConvertFrom-Json
+        $indexedCount = @($index).Count
+        if ($indexedCount -le 0) { throw "Expected at least 1 indexed paper; found $indexedCount." }
         $papers = @(Get-ChildItem -LiteralPath (Join-Path $AppRoot 'assets\papers') -Filter '*.txt' -File -Recurse)
-        if ($papers.Count -ne 70) { throw "Expected 70 bundled paper text files; found $($papers.Count)." }
-        Write-TranscriptLine "assets check: fonts=2; paper_txt=$($papers.Count); papers_index=present"
+        if ($papers.Count -ne $indexedCount) { throw "Expected $indexedCount bundled paper text files to match papers_index.json; found $($papers.Count)." }
+        Write-TranscriptLine "assets check: fonts=2; paper_txt=$($papers.Count); papers_index=$indexedCount"
         Invoke-Flutter @('analyze') 'flutter analyze' 'doctor'
-        $relativeDriver = $DriverPath
-        Invoke-Flutter @('test', '--timeout', '30s', $relativeDriver, '--plain-name', 'verify-ak-cet4 doctor') 'flutter test --timeout 30s [doctor SQLite sanity]' 'doctor'
+        Invoke-Flutter @('test', '--timeout', '30s', $DriverPath, '--plain-name', 'verify-ak-cet4 doctor') 'flutter test --timeout 30s [doctor SQLite sanity]' 'doctor'
         $state.DoctorPassed = $true
         $state.DoctoredAt = [DateTime]::UtcNow.ToString('o')
         Save-RunState $state

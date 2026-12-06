@@ -35,7 +35,7 @@ After `launch`, run:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File $Verify doctor -RunId $RunId
 ```
 
-Doctor does not modify tracked app or production files. It verifies asset sync in check-only mode, confirms both bundled fonts and the index plus all 70 paper `.txt` files exist, runs `flutter analyze`, then runs the standalone SQLite sanity test through the verification Dart test file. That test opens the isolated on-disk `AppDatabase(NativeDatabase(File(...)))`, reads defaults through `DriftAppStoragePort`, and verifies the migrated SQLite tables. Do not continue to drive if any check fails.
+Doctor does not modify tracked app or production files. It verifies asset sync in check-only mode, confirms both bundled fonts and the index plus all indexed paper `.txt` files exist, runs `flutter analyze`, then runs the standalone SQLite sanity test through the verification Dart test file. That test opens the isolated on-disk `AppDatabase(NativeDatabase(File(...)))`, reads defaults through `DriftAppStoragePort`, and verifies the initial SQLite tables. Do not continue to drive if any check fails.
 
 ## Drive
 
@@ -49,12 +49,12 @@ This invokes the exact test file shipped at `.agents/skills/verify-ak-cet4/scrip
 
 Stable handles and supported controls observed in this codebase:
 
-- Library tabs: `Papers (N)`, `Mistakes (N)`, and `History (N)`; paper search hint `Search by title, session (e.g. 2024_06), or paper id...`; paper card titles open the session launcher.
-- Session launcher buttons: `Start Strict Mock`, `Start Practice`; practice choices `Writing`, `Listening`, `Reading`, `Translation`, `Cloze`, `Match`, `Careful`, `Count-up Timer`, and `Instant Answer Reveal`.
-- Exam header sections: `Writing`, `Listening`, `Reading`, `Translation`; reading subtype chips `Cloze`, `Match`, `Careful`; tooltip `Back to Library`.
+- Library tabs: `Papers (N)` (total papers), `Mistakes (N)` (unmastered count only), and `History (N)` (total attempts); paper search hint `Search by title, session (e.g. 2024_06), or paper id...` (note `session` values in `papers_index.json` use dots like `2024.06`, while `id` uses underscores like `2024_06_1`); filter chips `All`, `Legacy`, and year chips; paper card titles open the session launcher.
+- Session launcher buttons: `Start Strict Mock`, `Start Practice`, `Pre-fetch Audio` (when listening exists), and tooltip `Close`; practice choices `Writing`, `Listening`, `Reading`, `Translation`, `Cloze`, `Match`, `Careful`, `Count-up Timer`, and `Instant Answer Reveal`.
+- Exam header sections: `Writing`, `Listening`, `Reading`, `Translation` (`Write`, `Listen`, `Read`, `Trans` at widths `<= 900` px); reading subtype chips `Cloze`, `Match`, `Careful`; `Submit` button; tooltip `Back to Library`.
 - Exam bottom-bar tooltips: `Previous question`, `Next question`, `Flag question`/`Unflag question`, and `Clear answer`; viewport widths below 720 hide inline question pills behind the question badge/jump sheet.
-- Keyboard shortcuts when an editable field is not focused: `A`–`D` or `1`–`4` pick objective options; `Shift+A`–`Shift+D` or `Shift+1`–`Shift+4` eliminate; `Backspace`/`Delete` clear; arrows or `Enter` step; `Shift+F` flags; `P` toggles the pause veil; `Ctrl+1`–`Ctrl+4` jump sections; `Ctrl+Enter` submits. On cloze, letters may select word-bank entries; in match, `P` picks paragraph P when available. Shortcuts are guarded while a text editor is focused.
-- Results screen buttons: `Back to Library`, `Export .md`, and `Copy AI Prompt`.
+- Keyboard shortcuts when an editable field is not focused: `A`–`O` or `Q` and `1`–`4` pick objective options (`M` picks `M` in Cloze/Match when valid, otherwise flags); `Shift+A`–`Shift+D` or `Shift+1`–`Shift+4` eliminate; `Backspace`/`Delete` clear; arrows, `Enter`, or `NumpadEnter` step; `Shift+F` flags; `P` toggles the pause veil (`Shift+P` force-pauses even in Match); `Ctrl+1`–`Ctrl+4` jump sections; `Ctrl+Enter` submits the current section (entering results after the final unsubmitted section). In match, `P` picks paragraph P when available. Shortcuts are guarded while a text editor is focused.
+- Results screen controls: `Back to Library`, `Export .md`, `Copy AI Prompt`, `Show [REFERENCE]`/`Hide [REFERENCE]`, review filter chips `All`/`Wrong only`/`Flagged only`, and `Missing Answer Keys (N) — User Key Editor` or `User Answer Key Overrides (N)`. History cards also expose `Copy MD` and `View Markdown Report`.
 
 ## Evidence
 

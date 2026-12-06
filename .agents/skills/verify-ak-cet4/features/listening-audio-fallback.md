@@ -6,14 +6,14 @@ The listening workspace combines exam questions with playback controls, speed/se
 
 - `listening-answer` selects answers, eliminates choices, flags questions, and steps among listening items.
 - `audio-playback` toggles `Play`/`Pause`, seeks with the slider, and chooses `0.8x`, `1.0x`, or `1.2x` speed.
-- `bilibili-fetch` fetches audio for papers with a resolvable Bilibili page and shows progress, `Audio ready: ...`, or `Audio fetch failed: ...`.
-- `local-audio` opens `Load Local Audio File` flow and loads a selected local file.
+- `bilibili-fetch` fetches audio for papers with a resolvable Bilibili page via `Pre-fetch Audio` in the session launcher or `Fetch Bilibili Audio` in Listening, showing progress, `Audio ready locally` / `Audio ready: ...`, or `Audio fetch failed: ...`.
+- `local-audio` opens `Load Local Audio File` flow (dialog text lists `.mp3, .m4a, .aac, .wav` while `file_selector` accepts `mp3, m4a, aac, wav, ogg, flac`) and loads a selected local file.
 - `audio-fallback` tries the configured stream-resolution tiers and resumes/promotes partial HTTP downloads where supported.
 
 ## How to get to it (user POV)
 
-- Start a paper that has listening questions and choose `Listening` in the exam header.
-- Use visible `Play` / `Pause`, speed chips, and the seek slider.
+- Start a paper that has listening questions and either tap `Pre-fetch Audio` inside the session launcher or enter the exam and choose `Listening` in the exam header.
+- Use visible `Play` / `Pause`, speed chips (`0.8x`, `1.0x`, `1.2x`), and the seek slider.
 - Choose `Fetch Bilibili Audio` when shown, or `Load Local Audio File` for a local track.
 - Answer using question choices, bottom-bar controls, or objective keyboard shortcuts.
 
@@ -23,6 +23,7 @@ Preconditions:
 
 - UI shortcut checks run from `apps/ak_cet4` and use the test's synthetic paper and in-memory audio ports.
 - HTTP fallback tests also run under Flutter tests; their Dio adapter fakes the HTTP boundary. They do not contact Bilibili.
+- Note: `_ListeningAudioBar` playback/seek/speed buttons and the `Load Local Audio File` UI dialog do not yet have dedicated widget tests; playback seek/speed at the `MediaKitAudioEngine` boundary is verified via `tool/verify_bili_playback.dart`.
 
 - **Listening questions and playback-safe keyboard behavior.** Run `flutter test --timeout 30s test/shortcuts_focus_test.dart --plain-name 'listening shortcuts pick, eliminate, clear, step, and pause'`. It drives actual `WidgetTester` key events and asserts the question, selected answer, flag, and pause state.
 - **Tier-1 HTTP stream and cookie forwarding.** Run `flutter test --timeout 30s test/bili_audio_fetcher_test.dart --plain-name 'tier 1 picks lowest-bandwidth dash audio and forwards SESSDATA'`; the fake adapter asserts chosen stream and cookie behavior.
