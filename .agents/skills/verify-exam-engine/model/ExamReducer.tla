@@ -114,6 +114,11 @@ Init ==
         /\ instantReveal = TRUE
         /\ sectionOrder = <<"reading">>
         /\ allowedSubtypes = {"careful"}
+     \/ /\ mode = "practice"
+        /\ hasAudio = TRUE
+        /\ instantReveal = TRUE
+        /\ sectionOrder = <<"listening", "reading">>
+        /\ allowedSubtypes = {"cloze", "careful"}
   /\ phase = "running"
   /\ curSec = sectionOrder[1]
   /\ resumeSec = "none"
