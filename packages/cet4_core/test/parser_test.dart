@@ -332,6 +332,33 @@ void main() {
         expect(paper.listeningQuestions, hasLength(25), reason: entry.key);
       }
     });
+
+    test('cloze passages contain no underscore blank markers', () {
+      for (final PaperSummary entry in indexEntries) {
+        final ExamPaper resolved = PaperCorpusParser.resolvePaper(
+          id: entry.id,
+          rawById: rawById,
+        );
+        final ClozeSection? cloze = resolved.cloze;
+        if (cloze != null) {
+          expect(
+            cloze.passage,
+            isNot(contains('_')),
+            reason: '${entry.id.value} cloze passage contains "_"',
+          );
+          expect(
+            cloze.passage,
+            isNot(contains('＿')),
+            reason: '${entry.id.value} cloze passage contains "＿"',
+          );
+          expect(
+            cloze.blankNums,
+            hasLength(10),
+            reason: '${entry.id.value} cloze should have 10 blanks',
+          );
+        }
+      }
+    });
   });
 
   group('Normalization, legacy format, and error guards', () {
