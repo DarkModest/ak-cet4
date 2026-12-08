@@ -230,6 +230,7 @@ final class DriftAppStoragePort implements AppStoragePort {
       defaultPlaybackSpeed: row.defaultPlaybackSpeed,
       showTimerInPractice: row.showTimerInPractice,
       instantRevealInPractice: row.instantRevealInPractice,
+      language: AppLanguage.fromCode(row.language),
     );
   }
 
@@ -243,6 +244,7 @@ final class DriftAppStoragePort implements AppStoragePort {
         defaultPlaybackSpeed: prefs.defaultPlaybackSpeed,
         showTimerInPractice: prefs.showTimerInPractice,
         instantRevealInPractice: prefs.instantRevealInPractice,
+        language: Value<String>(prefs.language.code),
       ),
     );
   }

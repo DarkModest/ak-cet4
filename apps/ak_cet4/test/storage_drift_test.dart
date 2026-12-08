@@ -1,8 +1,12 @@
+import 'dart:io';
+
 import 'package:ak_cet4/adapters/storage/app_database.dart';
 import 'package:ak_cet4/adapters/storage/drift_app_storage_port.dart';
 import 'package:cet4_core/cet4_core.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 const GradingResult _emptyGradingResult = GradingResult(
   total710: 0,
@@ -153,6 +157,7 @@ void main() {
       expect(preferences.defaultPlaybackSpeed, 1.0);
       expect(preferences.showTimerInPractice, isTrue);
       expect(preferences.instantRevealInPractice, isFalse);
+      expect(preferences.language, AppLanguage.en);
     });
 
     test('savePreferences updates the single row and round-trips', () async {
@@ -162,6 +167,7 @@ void main() {
         defaultPlaybackSpeed: 1.5,
         showTimerInPractice: false,
         instantRevealInPractice: true,
+        language: AppLanguage.zh,
       );
       await port.savePreferences(first);
 
@@ -171,6 +177,7 @@ void main() {
       expect(loaded.defaultPlaybackSpeed, 1.5);
       expect(loaded.showTimerInPractice, isFalse);
       expect(loaded.instantRevealInPractice, isTrue);
+      expect(loaded.language, AppLanguage.zh);
 
       const UserPreferences second = UserPreferences(
         darkMode: false,
@@ -178,6 +185,7 @@ void main() {
         defaultPlaybackSpeed: 2.0,
         showTimerInPractice: true,
         instantRevealInPractice: false,
+        language: AppLanguage.en,
       );
       await port.savePreferences(second);
 
@@ -187,6 +195,65 @@ void main() {
       expect(reloaded.defaultPlaybackSpeed, 2.0);
       expect(reloaded.showTimerInPractice, isTrue);
       expect(reloaded.instantRevealInPractice, isFalse);
+      expect(reloaded.language, AppLanguage.en);
+    });
+
+    test('migrates v1 preferences table to v2 with default language en',
+        () async {
+      await database.close();
+      final Directory tempDir =
+          await Directory.systemTemp.createTemp('ak_cet4_v1_migrate_');
+      addTearDown(() async {
+        if (await tempDir.exists()) {
+          await tempDir.delete(recursive: true);
+        }
+      });
+
+      final File dbFile = File(p.join(tempDir.path, 'legacy_v1.sqlite'));
+      final sqlite.Database rawDb = sqlite.sqlite3.open(dbFile.path);
+      rawDb.execute('''
+        CREATE TABLE preferences (
+          id INTEGER NOT NULL PRIMARY KEY,
+          dark_mode INTEGER NOT NULL,
+          font_scale REAL NOT NULL,
+          default_playback_speed REAL NOT NULL,
+          show_timer_in_practice INTEGER NOT NULL,
+          instant_reveal_in_practice INTEGER NOT NULL
+        );
+        INSERT INTO preferences (
+          id,
+          dark_mode,
+          font_scale,
+          default_playback_speed,
+          show_timer_in_practice,
+          instant_reveal_in_practice
+        ) VALUES (1, 1, 1.2, 1.5, 0, 1);
+        PRAGMA user_version = 1;
+      ''');
+      rawDb.close();
+
+      final AppDatabase migratedDb = AppDatabase(NativeDatabase(dbFile));
+      try {
+        final DriftAppStoragePort migratedPort = DriftAppStoragePort(migratedDb);
+        final UserPreferences loaded = await migratedPort.loadPreferences();
+
+        expect(loaded.darkMode, isTrue);
+        expect(loaded.fontScale, closeTo(1.2, 0.0001));
+        expect(loaded.defaultPlaybackSpeed, closeTo(1.5, 0.0001));
+        expect(loaded.showTimerInPractice, isFalse);
+        expect(loaded.instantRevealInPractice, isTrue);
+        expect(loaded.language, AppLanguage.en);
+
+        await migratedPort.savePreferences(
+          loaded.copyWith(language: AppLanguage.zh),
+        );
+        final UserPreferences reloaded = await migratedPort.loadPreferences();
+        expect(reloaded.language, AppLanguage.zh);
+        expect(reloaded.darkMode, isTrue);
+        expect(reloaded.fontScale, closeTo(1.2, 0.0001));
+      } finally {
+        await migratedDb.close();
+      }
     });
   });
 

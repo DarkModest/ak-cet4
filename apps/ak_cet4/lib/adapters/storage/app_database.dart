@@ -123,6 +123,9 @@ class Preferences extends Table {
 
   BoolColumn get instantRevealInPractice => boolean()();
 
+  TextColumn get language =>
+      text().withDefault(const Constant<String>('en'))();
+
   @override
   Set<Column<Object>> get primaryKey => <Column<Object>>{id};
 }
@@ -166,5 +169,15 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (Migrator m) => m.createAll(),
+        onUpgrade: (Migrator m, int from, int to) async {
+          if (from < 2) {
+            await m.addColumn(preferences, preferences.language);
+          }
+        },
+      );
 }

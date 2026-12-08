@@ -2683,6 +2683,18 @@ class $PreferencesTable extends Preferences
           'CHECK ("instant_reveal_in_practice" IN (0, 1))',
         ),
       );
+  static const VerificationMeta _languageMeta = const VerificationMeta(
+    'language',
+  );
+  @override
+  late final GeneratedColumn<String> language = GeneratedColumn<String>(
+    'language',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant<String>('en'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2691,6 +2703,7 @@ class $PreferencesTable extends Preferences
     defaultPlaybackSpeed,
     showTimerInPractice,
     instantRevealInPractice,
+    language,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2756,6 +2769,12 @@ class $PreferencesTable extends Preferences
     } else if (isInserting) {
       context.missing(_instantRevealInPracticeMeta);
     }
+    if (data.containsKey('language')) {
+      context.handle(
+        _languageMeta,
+        language.isAcceptableOrUnknown(data['language']!, _languageMeta),
+      );
+    }
     return context;
   }
 
@@ -2789,6 +2808,10 @@ class $PreferencesTable extends Preferences
         DriftSqlType.bool,
         data['${effectivePrefix}instant_reveal_in_practice'],
       )!,
+      language: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}language'],
+      )!,
     );
   }
 
@@ -2805,6 +2828,7 @@ class Preference extends DataClass implements Insertable<Preference> {
   final double defaultPlaybackSpeed;
   final bool showTimerInPractice;
   final bool instantRevealInPractice;
+  final String language;
   const Preference({
     required this.id,
     required this.darkMode,
@@ -2812,6 +2836,7 @@ class Preference extends DataClass implements Insertable<Preference> {
     required this.defaultPlaybackSpeed,
     required this.showTimerInPractice,
     required this.instantRevealInPractice,
+    required this.language,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2822,6 +2847,7 @@ class Preference extends DataClass implements Insertable<Preference> {
     map['default_playback_speed'] = Variable<double>(defaultPlaybackSpeed);
     map['show_timer_in_practice'] = Variable<bool>(showTimerInPractice);
     map['instant_reveal_in_practice'] = Variable<bool>(instantRevealInPractice);
+    map['language'] = Variable<String>(language);
     return map;
   }
 
@@ -2833,6 +2859,7 @@ class Preference extends DataClass implements Insertable<Preference> {
       defaultPlaybackSpeed: Value(defaultPlaybackSpeed),
       showTimerInPractice: Value(showTimerInPractice),
       instantRevealInPractice: Value(instantRevealInPractice),
+      language: Value(language),
     );
   }
 
@@ -2854,6 +2881,7 @@ class Preference extends DataClass implements Insertable<Preference> {
       instantRevealInPractice: serializer.fromJson<bool>(
         json['instantRevealInPractice'],
       ),
+      language: serializer.fromJson<String>(json['language']),
     );
   }
   @override
@@ -2868,6 +2896,7 @@ class Preference extends DataClass implements Insertable<Preference> {
       'instantRevealInPractice': serializer.toJson<bool>(
         instantRevealInPractice,
       ),
+      'language': serializer.toJson<String>(language),
     };
   }
 
@@ -2878,6 +2907,7 @@ class Preference extends DataClass implements Insertable<Preference> {
     double? defaultPlaybackSpeed,
     bool? showTimerInPractice,
     bool? instantRevealInPractice,
+    String? language,
   }) => Preference(
     id: id ?? this.id,
     darkMode: darkMode ?? this.darkMode,
@@ -2886,6 +2916,7 @@ class Preference extends DataClass implements Insertable<Preference> {
     showTimerInPractice: showTimerInPractice ?? this.showTimerInPractice,
     instantRevealInPractice:
         instantRevealInPractice ?? this.instantRevealInPractice,
+    language: language ?? this.language,
   );
   Preference copyWithCompanion(PreferencesCompanion data) {
     return Preference(
@@ -2901,6 +2932,7 @@ class Preference extends DataClass implements Insertable<Preference> {
       instantRevealInPractice: data.instantRevealInPractice.present
           ? data.instantRevealInPractice.value
           : this.instantRevealInPractice,
+      language: data.language.present ? data.language.value : this.language,
     );
   }
 
@@ -2912,7 +2944,8 @@ class Preference extends DataClass implements Insertable<Preference> {
           ..write('fontScale: $fontScale, ')
           ..write('defaultPlaybackSpeed: $defaultPlaybackSpeed, ')
           ..write('showTimerInPractice: $showTimerInPractice, ')
-          ..write('instantRevealInPractice: $instantRevealInPractice')
+          ..write('instantRevealInPractice: $instantRevealInPractice, ')
+          ..write('language: $language')
           ..write(')'))
         .toString();
   }
@@ -2925,6 +2958,7 @@ class Preference extends DataClass implements Insertable<Preference> {
     defaultPlaybackSpeed,
     showTimerInPractice,
     instantRevealInPractice,
+    language,
   );
   @override
   bool operator ==(Object other) =>
@@ -2935,7 +2969,8 @@ class Preference extends DataClass implements Insertable<Preference> {
           other.fontScale == this.fontScale &&
           other.defaultPlaybackSpeed == this.defaultPlaybackSpeed &&
           other.showTimerInPractice == this.showTimerInPractice &&
-          other.instantRevealInPractice == this.instantRevealInPractice);
+          other.instantRevealInPractice == this.instantRevealInPractice &&
+          other.language == this.language);
 }
 
 class PreferencesCompanion extends UpdateCompanion<Preference> {
@@ -2945,6 +2980,7 @@ class PreferencesCompanion extends UpdateCompanion<Preference> {
   final Value<double> defaultPlaybackSpeed;
   final Value<bool> showTimerInPractice;
   final Value<bool> instantRevealInPractice;
+  final Value<String> language;
   const PreferencesCompanion({
     this.id = const Value.absent(),
     this.darkMode = const Value.absent(),
@@ -2952,6 +2988,7 @@ class PreferencesCompanion extends UpdateCompanion<Preference> {
     this.defaultPlaybackSpeed = const Value.absent(),
     this.showTimerInPractice = const Value.absent(),
     this.instantRevealInPractice = const Value.absent(),
+    this.language = const Value.absent(),
   });
   PreferencesCompanion.insert({
     this.id = const Value.absent(),
@@ -2960,6 +2997,7 @@ class PreferencesCompanion extends UpdateCompanion<Preference> {
     required double defaultPlaybackSpeed,
     required bool showTimerInPractice,
     required bool instantRevealInPractice,
+    this.language = const Value.absent(),
   }) : darkMode = Value(darkMode),
        fontScale = Value(fontScale),
        defaultPlaybackSpeed = Value(defaultPlaybackSpeed),
@@ -2972,6 +3010,7 @@ class PreferencesCompanion extends UpdateCompanion<Preference> {
     Expression<double>? defaultPlaybackSpeed,
     Expression<bool>? showTimerInPractice,
     Expression<bool>? instantRevealInPractice,
+    Expression<String>? language,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2983,6 +3022,7 @@ class PreferencesCompanion extends UpdateCompanion<Preference> {
         'show_timer_in_practice': showTimerInPractice,
       if (instantRevealInPractice != null)
         'instant_reveal_in_practice': instantRevealInPractice,
+      if (language != null) 'language': language,
     });
   }
 
@@ -2993,6 +3033,7 @@ class PreferencesCompanion extends UpdateCompanion<Preference> {
     Value<double>? defaultPlaybackSpeed,
     Value<bool>? showTimerInPractice,
     Value<bool>? instantRevealInPractice,
+    Value<String>? language,
   }) {
     return PreferencesCompanion(
       id: id ?? this.id,
@@ -3002,6 +3043,7 @@ class PreferencesCompanion extends UpdateCompanion<Preference> {
       showTimerInPractice: showTimerInPractice ?? this.showTimerInPractice,
       instantRevealInPractice:
           instantRevealInPractice ?? this.instantRevealInPractice,
+      language: language ?? this.language,
     );
   }
 
@@ -3030,6 +3072,9 @@ class PreferencesCompanion extends UpdateCompanion<Preference> {
         instantRevealInPractice.value,
       );
     }
+    if (language.present) {
+      map['language'] = Variable<String>(language.value);
+    }
     return map;
   }
 
@@ -3041,7 +3086,8 @@ class PreferencesCompanion extends UpdateCompanion<Preference> {
           ..write('fontScale: $fontScale, ')
           ..write('defaultPlaybackSpeed: $defaultPlaybackSpeed, ')
           ..write('showTimerInPractice: $showTimerInPractice, ')
-          ..write('instantRevealInPractice: $instantRevealInPractice')
+          ..write('instantRevealInPractice: $instantRevealInPractice, ')
+          ..write('language: $language')
           ..write(')'))
         .toString();
   }
@@ -4795,6 +4841,7 @@ typedef $$PreferencesTableCreateCompanionBuilder =
       required double defaultPlaybackSpeed,
       required bool showTimerInPractice,
       required bool instantRevealInPractice,
+      Value<String> language,
     });
 typedef $$PreferencesTableUpdateCompanionBuilder =
     PreferencesCompanion Function({
@@ -4804,6 +4851,7 @@ typedef $$PreferencesTableUpdateCompanionBuilder =
       Value<double> defaultPlaybackSpeed,
       Value<bool> showTimerInPractice,
       Value<bool> instantRevealInPractice,
+      Value<String> language,
     });
 
 class $$PreferencesTableFilterComposer
@@ -4842,6 +4890,11 @@ class $$PreferencesTableFilterComposer
 
   ColumnFilters<bool> get instantRevealInPractice => $composableBuilder(
     column: $table.instantRevealInPractice,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get language => $composableBuilder(
+    column: $table.language,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4884,6 +4937,11 @@ class $$PreferencesTableOrderingComposer
     column: $table.instantRevealInPractice,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get language => $composableBuilder(
+    column: $table.language,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PreferencesTableAnnotationComposer
@@ -4918,6 +4976,9 @@ class $$PreferencesTableAnnotationComposer
     column: $table.instantRevealInPractice,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get language =>
+      $composableBuilder(column: $table.language, builder: (column) => column);
 }
 
 class $$PreferencesTableTableManager
@@ -4957,6 +5018,7 @@ class $$PreferencesTableTableManager
                 Value<double> defaultPlaybackSpeed = const Value.absent(),
                 Value<bool> showTimerInPractice = const Value.absent(),
                 Value<bool> instantRevealInPractice = const Value.absent(),
+                Value<String> language = const Value.absent(),
               }) => PreferencesCompanion(
                 id: id,
                 darkMode: darkMode,
@@ -4964,6 +5026,7 @@ class $$PreferencesTableTableManager
                 defaultPlaybackSpeed: defaultPlaybackSpeed,
                 showTimerInPractice: showTimerInPractice,
                 instantRevealInPractice: instantRevealInPractice,
+                language: language,
               ),
           createCompanionCallback:
               ({
@@ -4973,6 +5036,7 @@ class $$PreferencesTableTableManager
                 required double defaultPlaybackSpeed,
                 required bool showTimerInPractice,
                 required bool instantRevealInPractice,
+                Value<String> language = const Value.absent(),
               }) => PreferencesCompanion.insert(
                 id: id,
                 darkMode: darkMode,
@@ -4980,6 +5044,7 @@ class $$PreferencesTableTableManager
                 defaultPlaybackSpeed: defaultPlaybackSpeed,
                 showTimerInPractice: showTimerInPractice,
                 instantRevealInPractice: instantRevealInPractice,
+                language: language,
               ),
           withReferenceMapper: (p0) => p0
               .map(

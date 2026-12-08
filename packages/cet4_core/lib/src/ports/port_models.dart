@@ -92,6 +92,23 @@ final class MistakeEntry {
   final bool mastered;
 }
 
+enum AppLanguage {
+  en('en'),
+  zh('zh');
+
+  const AppLanguage(this.code);
+
+  final String code;
+
+  static AppLanguage fromCode(String? raw) {
+    final String? normalized = raw?.trim().toLowerCase();
+    return switch (normalized) {
+      'zh' || 'zh-cn' || 'zh_cn' => AppLanguage.zh,
+      _ => AppLanguage.en,
+    };
+  }
+}
+
 final class UserPreferences {
   const UserPreferences({
     this.darkMode = false,
@@ -99,6 +116,7 @@ final class UserPreferences {
     this.defaultPlaybackSpeed = 1.0,
     this.showTimerInPractice = true,
     this.instantRevealInPractice = false,
+    this.language = AppLanguage.en,
   });
 
   final bool darkMode;
@@ -106,6 +124,26 @@ final class UserPreferences {
   final double defaultPlaybackSpeed;
   final bool showTimerInPractice;
   final bool instantRevealInPractice;
+  final AppLanguage language;
+
+  UserPreferences copyWith({
+    bool? darkMode,
+    double? fontScale,
+    double? defaultPlaybackSpeed,
+    bool? showTimerInPractice,
+    bool? instantRevealInPractice,
+    AppLanguage? language,
+  }) {
+    return UserPreferences(
+      darkMode: darkMode ?? this.darkMode,
+      fontScale: fontScale ?? this.fontScale,
+      defaultPlaybackSpeed: defaultPlaybackSpeed ?? this.defaultPlaybackSpeed,
+      showTimerInPractice: showTimerInPractice ?? this.showTimerInPractice,
+      instantRevealInPractice:
+          instantRevealInPractice ?? this.instantRevealInPractice,
+      language: language ?? this.language,
+    );
+  }
 }
 
 sealed class AudioFetchEvent {
