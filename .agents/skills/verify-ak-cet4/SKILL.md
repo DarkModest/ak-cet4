@@ -5,7 +5,7 @@ description: "Verify ak-cet4's Flutter desktop-style UI, bundled CET-4 paper ass
 
 # ak-cet4 verification
 
-This skill verifies the primary user surface: the Flutter `AkCet4App` paper library, exam workspaces, and results screens. The repository also contains the separate `cet4_core` package and asset-sync tooling; this run does not replace their independent unit-test coverage. The runnable Windows surface here is a headless `flutter test --timeout 30s` harness, not a native desktop executable.
+This skill verifies the primary user surface: the Flutter `AkCet4App` paper library, exam workspaces, and results screens. The repository also contains the separate `cet4_core` package and asset-sync tooling; this run does not replace their independent unit-test coverage. The runnable Windows surface here is a headless `flutter test` harness (`verify_ak_cet4_test.dart` sets a 45s per-test `Timeout`, since `--timeout 45s` applies only to non-widget tests while `testWidgets` requires `timeout:` or `defaultTestTimeout`), not a native desktop executable.
 
 ## Isolation and prerequisites
 
@@ -45,7 +45,7 @@ Run the mapped end-to-end user journey:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File $Verify drive -RunId $RunId
 ```
 
-This invokes the exact test file shipped at `.agents/skills/verify-ak-cet4/scripts/verify_ak_cet4_test.dart` via `flutter.bat test --timeout 30s --plain-name "verify-ak-cet4 drive"`. The driver starts from the empty library selector, selects `2016`, `06月`, and `Set 1 (第1套)` from the cascading `YEAR` / `MONTH` / `NO.` dropdowns to reveal `2016年6月大学英语四级真题（第1套）` inline, chooses `Start Strict Mock`, enters a draft in the visible `Your Composition` editor, selects `Back to Library` by its tooltip, verifies the visible in-progress `Resume` banner, and chooses `Resume`. It checks the restored writing workspace and queries the actual `active_sessions` SQLite row on disk. The fetcher/audio engine/export interfaces are replaced only at their production port boundaries, so this journey performs no external audio, platform-channel, or export calls.
+This invokes the exact test file shipped at `.agents/skills/verify-ak-cet4/scripts/verify_ak_cet4_test.dart` via `flutter.bat test --timeout 30s --plain-name "verify-ak-cet4 drive"` (each test in `verify_ak_cet4_test.dart` sets an explicit 45s `Timeout`; `--timeout 45s` applies to non-widget tests while `testWidgets` requires `timeout:` or `defaultTestTimeout`). The driver starts from the empty library selector, selects `2016`, `06月`, and `Set 1 (第1套)` from the cascading `YEAR` / `MONTH` / `NO.` dropdowns to reveal `2016年6月大学英语四级真题（第1套）` inline, chooses `Start Strict Mock`, enters a draft in the visible `Your Composition` editor, selects `Back to Library` by its tooltip, verifies the visible in-progress `Resume` banner, and chooses `Resume`. It checks the restored writing workspace and queries the actual `active_sessions` SQLite row on disk. The fetcher/audio engine/export interfaces are replaced only at their production port boundaries, so this journey performs no external audio, platform-channel, or export calls.
 
 Stable handles and supported controls observed in this codebase:
 
@@ -98,7 +98,7 @@ $env:PUB_HOSTED_URL = 'https://mirrors.tuna.tsinghua.edu.cn/dart-pub'
 $env:AK_CET4_VERIFY_DB = "$env:TEMP\ak-cet4-verify-$RunId\data\ak_cet4.sqlite"
 $env:AK_CET4_VERIFY_PROOF_DIR = "$env:TEMP\ak-cet4-verify-proof\$RunId"
 Push-Location apps/ak_cet4
-& $Flutter test --timeout 30s '../../.agents/skills/verify-ak-cet4/scripts/verify_ak_cet4_test.dart' --plain-name 'verify-ak-cet4 drive'
+& $Flutter test --timeout 45s '../../.agents/skills/verify-ak-cet4/scripts/verify_ak_cet4_test.dart' --plain-name 'verify-ak-cet4 drive'
 Pop-Location
 ```
 

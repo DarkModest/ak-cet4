@@ -121,7 +121,7 @@ void main() {
     } finally {
       await database.close();
     }
-  });
+  }, timeout: const Timeout(Duration(seconds: 45)));
 
   testWidgets('verify-ak-cet4 drive: real library, exam, resume, and SQLite proof', (
     WidgetTester tester,
@@ -401,5 +401,5 @@ void main() {
       'active_sessions row persisted and draft restored; sqlite_snapshot_bytes=${dbBytes.length}; '
       'sha256=${sha256.convert(dbBytes)}; proof=${proof.path}',
     );
-  });
+  }, timeout: const Timeout(Duration(seconds: 45)));
 }

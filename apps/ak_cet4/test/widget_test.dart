@@ -21,4 +21,15 @@ void main() {
     expect(find.text('AK CET-4'), findsOneWidget);
     controller.dispose();
   });
+
+  testWidgets('default widget test timeout is capped at 45s',
+      (WidgetTester tester) async {
+    final TestWidgetsFlutterBinding binding =
+        TestWidgetsFlutterBinding.ensureInitialized();
+    expect(binding, isA<AutomatedTestWidgetsFlutterBinding>());
+    expect(
+      (binding as AutomatedTestWidgetsFlutterBinding).defaultTestTimeout,
+      const Timeout(Duration(seconds: 45)),
+    );
+  });
 }
