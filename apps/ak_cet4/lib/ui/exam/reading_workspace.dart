@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/ak_cet4_controller.dart';
+import '../../l10n/app_strings.dart';
 import '../../theme/ak_cet4_theme.dart';
 
 class ReadingWorkspace extends StatefulWidget {
@@ -158,9 +159,10 @@ class _ReadingWorkspaceState extends State<ReadingWorkspace> {
   }
 
   Widget _buildClozePassagePane(BuildContext context, AkCet4Tokens tokens) {
+    final AppStrings s = AppStrings.of(context);
     final ClozeSection? cloze = widget.paper.cloze;
     if (cloze == null) {
-      return _emptyPane(context, tokens, 'No Banked Cloze section in this paper.');
+      return _emptyPane(context, tokens, s.noClozeSection);
     }
 
     final QuestionNum? activeBlank = _activeClozeBlank(cloze);
@@ -218,8 +220,8 @@ class _ReadingWorkspaceState extends State<ReadingWorkspace> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           _SectionPaneHeader(
-            title: 'Section A · Banked Cloze',
-            subtitle: 'Tap a blank [${cloze.minNum}]–[${cloze.maxNum}], then pick from the word bank.',
+            title: s.clozeSectionTitle,
+            subtitle: s.clozeSubtitle(cloze.minNum, cloze.maxNum),
             tokens: tokens,
           ),
           const SizedBox(height: 12),
@@ -241,6 +243,7 @@ class _ReadingWorkspaceState extends State<ReadingWorkspace> {
   }
 
   Widget _buildClozeBankPane(BuildContext context, AkCet4Tokens tokens) {
+    final AppStrings s = AppStrings.of(context);
     final ClozeSection? cloze = widget.paper.cloze;
     if (cloze == null) {
       return const SizedBox.shrink();
@@ -276,8 +279,8 @@ class _ReadingWorkspaceState extends State<ReadingWorkspace> {
               Expanded(
                 child: Text(
                   activeBlank != null
-                      ? 'Blank ${activeBlank.value}${activeAnswer.isNotEmpty ? ' · Picked $activeAnswer' : ''}'
-                      : 'Word Bank (A–O)',
+                      ? s.clozeBlankHeader(activeBlank.value, activeAnswer)
+                      : s.wordBankHeader,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         color: tokens.textPrimary,
                         fontWeight: FontWeight.w700,
@@ -289,13 +292,13 @@ class _ReadingWorkspaceState extends State<ReadingWorkspace> {
                   onPressed: () => widget.controller.dispatch(
                     ClearQuestionAnswer(activeBlank),
                   ),
-                  child: const Text('Clear'),
+                  child: Text(s.clearLabel),
                 ),
               TextButton(
                 onPressed: () => widget.controller.dispatch(
                   const ClearAllReadingSubSection(ReadingSubType.cloze),
                 ),
-                child: const Text('Clear All'),
+                child: Text(s.clearAllLabel),
               ),
             ],
           ),
@@ -403,9 +406,10 @@ class _ReadingWorkspaceState extends State<ReadingWorkspace> {
     AkCet4Tokens tokens, {
     required bool showStickyBanner,
   }) {
+    final AppStrings s = AppStrings.of(context);
     final MatchSection? match = widget.paper.match;
     if (match == null) {
-      return _emptyPane(context, tokens, 'No Long Reading section in this paper.');
+      return _emptyPane(context, tokens, s.noMatchSection);
     }
 
     final Map<String, List<QuestionNum>> paraToQuestions =
@@ -524,8 +528,8 @@ class _ReadingWorkspaceState extends State<ReadingWorkspace> {
                         ),
                         IconButton(
                           tooltip: isHighlighted
-                              ? 'Remove highlight'
-                              : 'Highlight paragraph',
+                              ? s.removeHighlightTooltip
+                              : s.highlightParagraphTooltip,
                           onPressed: () =>
                               widget.controller.toggleHighlight(paraKey),
                           icon: Icon(
@@ -539,11 +543,11 @@ class _ReadingWorkspaceState extends State<ReadingWorkspace> {
                           ),
                         ),
                         IconButton(
-                          tooltip: 'Paragraph outline note',
+                          tooltip: s.paragraphOutlineNoteTooltip,
                           onPressed: () => _openNoteDialog(
                             context,
                             tokens,
-                            title: 'Paragraph $letter Note',
+                            title: s.matchParagraphNoteTitle(letter),
                             paraKey: paraKey,
                             initialText: note ?? '',
                           ),
@@ -587,6 +591,7 @@ class _ReadingWorkspaceState extends State<ReadingWorkspace> {
   }
 
   Widget _buildMatchStatementsPane(BuildContext context, AkCet4Tokens tokens) {
+    final AppStrings s = AppStrings.of(context);
     final MatchSection? match = widget.paper.match;
     if (match == null) {
       return const SizedBox.shrink();
@@ -609,7 +614,7 @@ class _ReadingWorkspaceState extends State<ReadingWorkspace> {
             children: <Widget>[
               Expanded(
                 child: Text(
-                  'Section B · Statements (${match.statements.length})',
+                  s.matchStatementsHeader(match.statements.length),
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         color: tokens.textPrimary,
                         fontWeight: FontWeight.w700,
@@ -620,7 +625,7 @@ class _ReadingWorkspaceState extends State<ReadingWorkspace> {
                 onPressed: () => widget.controller.dispatch(
                   const ClearAllReadingSubSection(ReadingSubType.match),
                 ),
-                child: const Text('Clear All'),
+                child: Text(s.clearAllLabel),
               ),
             ],
           ),
@@ -730,7 +735,7 @@ class _ReadingWorkspaceState extends State<ReadingWorkspace> {
                             onPressed: () => widget.controller.dispatch(
                               ClearQuestionAnswer(stmt.num),
                             ),
-                            child: const Text('Clear'),
+                            child: Text(s.clearLabel),
                           ),
                       ],
                     ),
@@ -759,9 +764,10 @@ class _ReadingWorkspaceState extends State<ReadingWorkspace> {
   // ---------------------------------------------------------------------------
 
   Widget _buildCarefulPassagePane(BuildContext context, AkCet4Tokens tokens) {
+    final AppStrings s = AppStrings.of(context);
     final CarefulSection? careful = widget.paper.careful;
     if (careful == null || careful.passages.isEmpty) {
-      return _emptyPane(context, tokens, 'No Careful Reading section in this paper.');
+      return _emptyPane(context, tokens, s.noCarefulSection);
     }
     final int passageIdx =
         widget.state.activeCarefulPassage.clamp(0, careful.passages.length - 1);
@@ -786,7 +792,7 @@ class _ReadingWorkspaceState extends State<ReadingWorkspace> {
               for (int i = 0; i < careful.passages.length; i++) ...<Widget>[
                 if (i > 0) const SizedBox(width: 8),
                 _PassageTabButton(
-                  label: 'Passage ${i + 1}',
+                  label: s.passageTabLabel(i + 1),
                   selected: i == passageIdx,
                   tokens: tokens,
                   onTap: () => widget.controller.dispatch(SelectCarefulPassage(i)),
@@ -848,8 +854,8 @@ class _ReadingWorkspaceState extends State<ReadingWorkspace> {
                         const Spacer(),
                         IconButton(
                           tooltip: isHighlighted
-                              ? 'Remove highlight'
-                              : 'Highlight paragraph',
+                              ? s.removeHighlightTooltip
+                              : s.highlightParagraphTooltip,
                           onPressed: () =>
                               widget.controller.toggleHighlight(paraKey),
                           visualDensity: VisualDensity.compact,
@@ -864,11 +870,14 @@ class _ReadingWorkspaceState extends State<ReadingWorkspace> {
                           ),
                         ),
                         IconButton(
-                          tooltip: 'Paragraph outline note',
+                          tooltip: s.paragraphOutlineNoteTooltip,
                           onPressed: () => _openNoteDialog(
                             context,
                             tokens,
-                            title: 'Passage ${passageIdx + 1} · ¶${paraIdx + 1} Note',
+                            title: s.carefulParagraphNoteTitle(
+                              passageIdx + 1,
+                              paraIdx + 1,
+                            ),
                             paraKey: paraKey,
                             initialText: note ?? '',
                           ),
@@ -908,6 +917,7 @@ class _ReadingWorkspaceState extends State<ReadingWorkspace> {
   }
 
   Widget _buildCarefulQuestionsPane(BuildContext context, AkCet4Tokens tokens) {
+    final AppStrings s = AppStrings.of(context);
     final CarefulSection? careful = widget.paper.careful;
     if (careful == null || careful.passages.isEmpty) {
       return const SizedBox.shrink();
@@ -929,7 +939,10 @@ class _ReadingWorkspaceState extends State<ReadingWorkspace> {
             children: <Widget>[
               Expanded(
                 child: Text(
-                  'Passage ${passageIdx + 1} Questions (${passage.questions.length})',
+                  s.passageQuestionsHeader(
+                    passageIdx + 1,
+                    passage.questions.length,
+                  ),
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         color: tokens.textPrimary,
                         fontWeight: FontWeight.w700,
@@ -940,7 +953,7 @@ class _ReadingWorkspaceState extends State<ReadingWorkspace> {
                 onPressed: () => widget.controller.dispatch(
                   const ClearAllReadingSubSection(ReadingSubType.careful),
                 ),
-                child: const Text('Clear All'),
+                child: Text(s.clearAllLabel),
               ),
             ],
           ),
@@ -1090,14 +1103,15 @@ class _ReadingWorkspaceState extends State<ReadingWorkspace> {
       showDialog<void>(
         context: context,
         builder: (BuildContext dialogContext) {
+          final AppStrings s = AppStrings.of(dialogContext);
           return AlertDialog(
             title: Text(title),
             content: TextField(
               controller: noteCtrl,
               maxLines: 3,
               autofocus: true,
-              decoration: const InputDecoration(
-                hintText: 'Write a quick outline or keyword note...',
+              decoration: InputDecoration(
+                hintText: s.noteDialogHint,
               ),
             ),
             actions: <Widget>[
@@ -1107,11 +1121,11 @@ class _ReadingWorkspaceState extends State<ReadingWorkspace> {
                     widget.controller.setParagraphNote(paraKey, '');
                     Navigator.of(dialogContext).pop();
                   },
-                  child: const Text('Delete'),
+                  child: Text(s.deleteLabel),
                 ),
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(),
-                child: const Text('Cancel'),
+                child: Text(s.cancelLabel),
               ),
               FilledButton(
                 onPressed: () {
@@ -1121,7 +1135,7 @@ class _ReadingWorkspaceState extends State<ReadingWorkspace> {
                   );
                   Navigator.of(dialogContext).pop();
                 },
-                child: const Text('Save'),
+                child: Text(s.saveLabel),
               ),
             ],
           );
@@ -1185,6 +1199,7 @@ class _ClozeBlankPill extends StatelessWidget {
           style: AkCet4Theme.tabularStyle(
             TextStyle(
               fontFamily: AkCet4Theme.uiFontFamily,
+              fontFamilyFallback: AkCet4Theme.cjkFontFallback,
               fontSize: 14 * fontScale,
               fontWeight: FontWeight.w700,
               color: fg,
@@ -1324,6 +1339,7 @@ class _StickyMatchBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppStrings s = AppStrings.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
@@ -1333,7 +1349,7 @@ class _StickyMatchBanner extends StatelessWidget {
       child: Row(
         children: <Widget>[
           IconButton(
-            tooltip: 'Previous statement',
+            tooltip: s.previousStatementTooltip,
             onPressed: onPrev,
             constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
             icon: Icon(Icons.chevron_left, color: tokens.accent, size: 20),
@@ -1352,7 +1368,7 @@ class _StickyMatchBanner extends StatelessWidget {
           ),
           const SizedBox(width: 4),
           IconButton(
-            tooltip: 'Next statement',
+            tooltip: s.nextStatementTooltip,
             onPressed: onNext,
             constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
             icon: Icon(Icons.chevron_right, color: tokens.accent, size: 20),
@@ -1383,7 +1399,7 @@ class _ParagraphAssignChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: 'Tap to assign $letter to active statement · Long-press to eliminate',
+      message: AppStrings.of(context).assignParagraphTooltip(letter),
       child: Material(
         color: isAssigned ? tokens.accent : tokens.bgSubtle,
         shape: RoundedRectangleBorder(
@@ -1685,6 +1701,7 @@ class _PracticeRevealBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppStrings s = AppStrings.of(context);
     final SessionMode mode = state.mode;
     if (mode is! PracticeMode) {
       return const SizedBox.shrink();
@@ -1700,7 +1717,7 @@ class _PracticeRevealBlock extends StatelessWidget {
           onPressed: () =>
               controller.dispatch(RevealPracticeAnswer(questionNum)),
           icon: const Icon(Icons.visibility_outlined, size: 16),
-          label: const Text('Reveal Answer'),
+          label: Text(s.revealAnswerLabel),
         ),
       );
     }
@@ -1723,7 +1740,7 @@ class _PracticeRevealBlock extends StatelessWidget {
           border: Border.all(color: tokens.borderHairline),
         ),
         child: Text(
-          'No answer key available for Q${questionNum.value}.',
+          s.noAnswerKeyForQuestion(questionNum.value),
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: tokens.textSecondary,
               ),
@@ -1750,7 +1767,13 @@ class _PracticeRevealBlock extends StatelessWidget {
         border: Border.all(color: fg.withValues(alpha: 0.4)),
       ),
       child: Text(
-        'Answer Key: $expected$suffix${hasUser ? (isCorrect ? ' · Correct' : ' · Your answer: $userAnswer') : ''}',
+        s.answerKeyBanner(
+          expected: expected,
+          extra: suffix,
+          hasUser: hasUser,
+          isCorrect: isCorrect,
+          userAnswer: userAnswer,
+        ),
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: fg,
               fontWeight: FontWeight.w600,
@@ -1844,7 +1867,7 @@ class _InlineNoteChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
-        'Note: $note',
+        AppStrings.of(context).noteInlinePrefix(note),
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: tokens.accent,
               fontWeight: FontWeight.w500,

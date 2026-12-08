@@ -4,6 +4,7 @@ import 'package:cet4_core/cet4_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/ak_cet4_controller.dart';
+import '../../l10n/app_strings.dart';
 import '../../theme/ak_cet4_theme.dart';
 
 enum _ReviewFilter { all, wrongOnly, flaggedOnly }
@@ -65,6 +66,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
       listenable: widget.controller,
       builder: (BuildContext context, Widget? _) {
         final AkCet4Controller controller = widget.controller;
+        final AppStrings s = AppStrings.of(context);
         final ExamState? state = controller.examState;
         final ExamPaper? paper = controller.currentPaper;
         final ExamPhase? phase = state?.phase;
@@ -79,7 +81,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
                     Text(
-                      'No graded exam results available.',
+                      s.noGradedResults,
                       style: TextStyle(
                         fontSize: 16,
                         color: tokens.textPrimary,
@@ -88,7 +90,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                     const SizedBox(height: 12),
                     FilledButton(
                       onPressed: () => unawaited(controller.exitToLibrary()),
-                      child: const Text('Back to Library'),
+                      child: Text(s.backToLibraryLabel),
                     ),
                   ],
                 ),
@@ -105,7 +107,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
         );
 
         final List<_EditableKeyTarget> missingKeyTargets =
-            _collectMissingKeyTargets(paper, result.hasAudio);
+            _collectMissingKeyTargets(paper, result.hasAudio, s);
         final bool showUserKeys =
             _showUserKeysOverride ?? missingKeyTargets.isNotEmpty;
 
@@ -115,7 +117,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                _buildTopBar(context, tokens, controller, paper),
+                _buildTopBar(context, tokens, controller, paper, s),
                 Expanded(
                   child: Center(
                     child: ConstrainedBox(
@@ -127,6 +129,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                             tokens,
                             state,
                             result,
+                            s,
                           ),
                           const SizedBox(height: 16),
                           _buildUserKeysCard(
@@ -135,12 +138,14 @@ class _ResultsScreenState extends State<ResultsScreen> {
                             paper,
                             missingKeyTargets,
                             showUserKeys,
+                            s,
                           ),
                           const SizedBox(height: 16),
                           _buildGrammarAndReferencesSection(
                             tokens,
                             paper,
                             state,
+                            s,
                           ),
                           const SizedBox(height: 16),
                           _buildObjectiveReviewSection(
@@ -148,6 +153,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                             paper,
                             state,
                             result,
+                            s,
                           ),
                         ],
                       ),
@@ -200,6 +206,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
     AkCet4Tokens tokens,
     AkCet4Controller controller,
     ExamPaper paper,
+    AppStrings s,
   ) {
     return Container(
       decoration: BoxDecoration(
@@ -221,7 +228,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
               OutlinedButton.icon(
                 onPressed: () => unawaited(controller.exitToLibrary()),
                 icon: const Icon(Icons.arrow_back_rounded, size: 16),
-                label: const Text('Back to Library'),
+                label: Text(s.backToLibraryLabel),
               ),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 340),
@@ -242,14 +249,16 @@ class _ResultsScreenState extends State<ResultsScreen> {
             runSpacing: 8,
             children: <Widget>[
               OutlinedButton.icon(
-                onPressed: () => unawaited(_handleExport(context, controller)),
+                onPressed: () =>
+                    unawaited(_handleExport(context, controller, s)),
                 icon: const Icon(Icons.download_rounded, size: 16),
-                label: const Text('Export .md'),
+                label: Text(s.exportMdLabel),
               ),
               FilledButton.icon(
-                onPressed: () => unawaited(_handleCopyPrompt(context, controller)),
+                onPressed: () =>
+                    unawaited(_handleCopyPrompt(context, controller, s)),
                 icon: const Icon(Icons.copy_rounded, size: 16),
-                label: const Text('Copy AI Prompt'),
+                label: Text(s.copyAiPromptLabel),
               ),
             ],
           ),
@@ -261,15 +270,16 @@ class _ResultsScreenState extends State<ResultsScreen> {
   Future<void> _handleExport(
     BuildContext context,
     AkCet4Controller controller,
+    AppStrings s,
   ) async {
     final ExportOutcome outcome = await controller.exportCurrentReport();
     if (!context.mounted) {
       return;
     }
     final String message = switch (outcome) {
-      ExportSaved(:final String location) => 'Report exported to $location',
-      ExportCancelled() => 'Export cancelled.',
-      ExportFailed(:final String message) => 'Export failed: $message',
+      ExportSaved(:final String location) => s.reportExported(location),
+      ExportCancelled() => s.exportCancelled,
+      ExportFailed(:final String message) => s.exportFailed(message),
     };
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
@@ -279,14 +289,15 @@ class _ResultsScreenState extends State<ResultsScreen> {
   Future<void> _handleCopyPrompt(
     BuildContext context,
     AkCet4Controller controller,
+    AppStrings s,
   ) async {
     await controller.copyCurrentReport();
     if (!context.mounted) {
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('AI grading prompt copied to clipboard.'),
+      SnackBar(
+        content: Text(s.aiPromptCopied),
       ),
     );
   }
@@ -295,6 +306,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
     AkCet4Tokens tokens,
     ExamState state,
     GradingResult result,
+    AppStrings s,
   ) {
     final int totalHits =
         (result.hasAudio ? result.lCorrect : 0) + result.rCorrect;
@@ -309,10 +321,10 @@ class _ResultsScreenState extends State<ResultsScreen> {
     final Color totalColor =
         result.total710 >= 425 ? tokens.statusPass : tokens.statusError;
     final String tierLabel = result.total710 >= 500
-        ? 'Strong (500+)'
+        ? s.tierStrong
         : result.total710 >= 425
-            ? 'Passing (425+)'
-            : 'Below 425';
+            ? s.tierPassing
+            : s.tierBelow;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -334,7 +346,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    'Score Breakdown',
+                    s.scoreBreakdownTitle,
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -384,17 +396,17 @@ class _ResultsScreenState extends State<ResultsScreen> {
                 children: <Widget>[
                   _buildMetricPill(
                     tokens,
-                    label: 'Objective Hits',
+                    label: s.objectiveHitsLabel,
                     value: '$totalHits / $totalObj',
                   ),
                   _buildMetricPill(
                     tokens,
-                    label: 'Accuracy',
+                    label: s.accuracyLabel,
                     value: accuracyStr,
                   ),
                   _buildMetricPill(
                     tokens,
-                    label: 'Total Time',
+                    label: s.totalTimeLabel,
                     value: _formatDuration(Millis(totalMs)),
                   ),
                 ],
@@ -410,9 +422,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                'Scale note: Listening was skipped/inactive — raw subtotal '
-                '${result.rawSubtotal} / 461.5 (Writing + Reading + Translation) '
-                'is pro-rated to ${result.total710} / 710.',
+                s.noAudioScaleNote(result.rawSubtotal, result.total710),
                 style: AkCet4Theme.tabularStyle(
                   TextStyle(
                     fontSize: 12,
@@ -432,8 +442,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                'No objective answer keys found for this paper. Enter user keys '
-                'below to score Listening and Reading immediately.',
+                s.noObjectiveKeysWarning,
                 style: TextStyle(
                   fontSize: 12,
                   color: tokens.statusError,
@@ -460,42 +469,43 @@ class _ResultsScreenState extends State<ResultsScreen> {
                     width: itemWidth,
                     child: _buildSubScoreTile(
                       tokens,
-                      title: 'Writing',
+                      title: s.sectionName(SectionKind.writing),
                       score: '${result.w710}',
                       maxScore: '106.5',
-                      detail: 'Est. ${result.writing15} / 15',
+                      detail: s.est15Detail(result.writing15),
                     ),
                   ),
                   SizedBox(
                     width: itemWidth,
                     child: _buildSubScoreTile(
                       tokens,
-                      title: 'Listening',
+                      title: s.sectionName(SectionKind.listening),
                       score: result.hasAudio ? '${result.l710}' : '—',
                       maxScore: '248.5',
                       detail: result.hasAudio
-                          ? '${result.lCorrect} / ${result.lTotal} correct'
-                          : 'Skipped (461.5 base)',
+                          ? s.correctCountDetail(result.lCorrect, result.lTotal)
+                          : s.skippedListeningDetail,
                     ),
                   ),
                   SizedBox(
                     width: itemWidth,
                     child: _buildSubScoreTile(
                       tokens,
-                      title: 'Reading',
+                      title: s.sectionName(SectionKind.reading),
                       score: '${result.r710}',
                       maxScore: '248.5',
-                      detail: '${result.rCorrect} / ${result.rTotal} correct',
+                      detail:
+                          s.correctCountDetail(result.rCorrect, result.rTotal),
                     ),
                   ),
                   SizedBox(
                     width: itemWidth,
                     child: _buildSubScoreTile(
                       tokens,
-                      title: 'Translation',
+                      title: s.sectionName(SectionKind.translation),
                       score: '${result.t710}',
                       maxScore: '106.5',
-                      detail: 'Est. ${result.translation15} / 15',
+                      detail: s.est15Detail(result.translation15),
                     ),
                   ),
                 ],
@@ -595,8 +605,9 @@ class _ResultsScreenState extends State<ResultsScreen> {
     ExamPaper paper,
     List<_EditableKeyTarget> missingTargets,
     bool expanded,
+    AppStrings s,
   ) {
-    final List<_EditableKeyTarget> allTargets = _collectAllKeyTargets(paper);
+    final List<_EditableKeyTarget> allTargets = _collectAllKeyTargets(paper, s);
     final List<_EditableKeyTarget> displayTargets =
         missingTargets.isNotEmpty ? missingTargets : allTargets;
 
@@ -620,8 +631,10 @@ class _ResultsScreenState extends State<ResultsScreen> {
                 Expanded(
                   child: Text(
                     missingTargets.isNotEmpty
-                        ? 'Missing Answer Keys (${missingTargets.length}) — User Key Editor'
-                        : 'User Answer Key Overrides (${controller.activeUserKeys.length})',
+                        ? s.missingAnswerKeysHeader(missingTargets.length)
+                        : s.userKeyOverridesHeader(
+                            controller.activeUserKeys.length,
+                          ),
                     style: AkCet4Theme.tabularStyle(
                       TextStyle(
                         fontSize: 14,
@@ -643,14 +656,13 @@ class _ResultsScreenState extends State<ResultsScreen> {
           if (expanded) ...<Widget>[
             const SizedBox(height: 10),
             Text(
-              'Enter or update answer keys (e.g. A–Q). Changes save immediately '
-              'and update the 710 score above.',
+              s.userKeysHelperText,
               style: TextStyle(fontSize: 12, color: tokens.textSecondary),
             ),
             const SizedBox(height: 12),
             if (displayTargets.isEmpty)
               Text(
-                'No objective questions found in this paper.',
+                s.noObjectiveQuestionsInPaper,
                 style: TextStyle(fontSize: 13, color: tokens.textMuted),
               )
             else
@@ -739,6 +751,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
     AkCet4Tokens tokens,
     ExamPaper paper,
     ExamState state,
+    AppStrings s,
   ) {
     final List<GrammarError> writingErrors =
         GrammarChecker.detectErrors(state.writingDraft);
@@ -750,7 +763,8 @@ class _ResultsScreenState extends State<ResultsScreen> {
       children: <Widget>[
         _buildSubjectiveGrammarCard(
           tokens: tokens,
-          title: 'Writing 6-Category Grammar Check',
+          s: s,
+          title: s.writingGrammarTitle,
           draft: state.writingDraft,
           wordCount: GrammarChecker.countWords(state.writingDraft),
           errors: writingErrors,
@@ -762,7 +776,8 @@ class _ResultsScreenState extends State<ResultsScreen> {
         const SizedBox(height: 16),
         _buildSubjectiveGrammarCard(
           tokens: tokens,
-          title: 'Translation 6-Category Grammar Check',
+          s: s,
+          title: s.translationGrammarTitle,
           draft: state.translationDraft,
           wordCount: GrammarChecker.countWords(state.translationDraft),
           errors: translationErrors,
@@ -777,6 +792,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
 
   Widget _buildSubjectiveGrammarCard({
     required AkCet4Tokens tokens,
+    required AppStrings s,
     required String title,
     required String draft,
     required int wordCount,
@@ -819,7 +835,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   _buildTag(
-                    label: '$wordCount words',
+                    label: s.wordCountLabel(wordCount),
                     fg: tokens.textSecondary,
                     bg: tokens.bgSubtle,
                   ),
@@ -834,7 +850,9 @@ class _ResultsScreenState extends State<ResultsScreen> {
                         size: 16,
                       ),
                       label: Text(
-                        showReference ? 'Hide [REFERENCE]' : 'Show [REFERENCE]',
+                        showReference
+                            ? s.hideReferenceLabel
+                            : s.showReferenceLabel,
                       ),
                     ),
                 ],
@@ -863,7 +881,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                'No issues detected across the 6 grammar categories.',
+                s.noGrammarIssues,
                 style: TextStyle(
                   fontSize: 13,
                   color: tokens.statusPass,
@@ -922,12 +940,14 @@ class _ResultsScreenState extends State<ResultsScreen> {
                 final bool sideBySide = constraints.maxWidth >= 740;
                 final Widget draftBox = _buildComparisonPane(
                   tokens,
-                  label: 'Your Response',
-                  text: draft.trim().isEmpty ? '(No response)' : draft,
+                  label: s.yourResponseLabel,
+                  text: draft.trim().isEmpty
+                      ? s.noResponsePlaceholder
+                      : draft,
                 );
                 final Widget refBox = _buildComparisonPane(
                   tokens,
-                  label: '[REFERENCE]',
+                  label: s.referenceBadge,
                   text: referenceText,
                   highlightAccent: true,
                 );
@@ -1026,6 +1046,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
     ExamPaper paper,
     ExamState state,
     GradingResult result,
+    AppStrings s,
   ) {
     final List<QuestionGradeDetail> clozeDetails = <QuestionGradeDetail>[];
     final List<QuestionGradeDetail> matchDetails = <QuestionGradeDetail>[];
@@ -1062,7 +1083,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
               Text(
-                'Objective Question Review',
+                s.objectiveReviewTitle,
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
@@ -1073,19 +1094,19 @@ class _ResultsScreenState extends State<ResultsScreen> {
                 spacing: 6,
                 children: <Widget>[
                   FilterChip(
-                    label: const Text('All'),
+                    label: Text(s.filterAll),
                     selected: _reviewFilter == _ReviewFilter.all,
                     onSelected: (bool _) =>
                         setState(() => _reviewFilter = _ReviewFilter.all),
                   ),
                   FilterChip(
-                    label: const Text('Wrong only'),
+                    label: Text(s.wrongOnlyFilter),
                     selected: _reviewFilter == _ReviewFilter.wrongOnly,
                     onSelected: (bool _) =>
                         setState(() => _reviewFilter = _ReviewFilter.wrongOnly),
                   ),
                   FilterChip(
-                    label: const Text('Flagged only'),
+                    label: Text(s.flaggedOnlyFilter),
                     selected: _reviewFilter == _ReviewFilter.flaggedOnly,
                     onSelected: (bool _) => setState(
                       () => _reviewFilter = _ReviewFilter.flaggedOnly,
@@ -1101,9 +1122,10 @@ class _ResultsScreenState extends State<ResultsScreen> {
               tokens: tokens,
               paper: paper,
               state: state,
-              groupTitle: 'Listening',
+              groupTitle: s.sectionName(SectionKind.listening),
               details: result.lDetails,
               isListening: true,
+              s: s,
             ),
           ],
           if (clozeDetails.isNotEmpty) ...<Widget>[
@@ -1112,9 +1134,10 @@ class _ResultsScreenState extends State<ResultsScreen> {
               tokens: tokens,
               paper: paper,
               state: state,
-              groupTitle: 'Reading — Cloze',
+              groupTitle: s.readingClozeGroup,
               details: clozeDetails,
               isListening: false,
+              s: s,
             ),
           ],
           if (matchDetails.isNotEmpty) ...<Widget>[
@@ -1123,9 +1146,10 @@ class _ResultsScreenState extends State<ResultsScreen> {
               tokens: tokens,
               paper: paper,
               state: state,
-              groupTitle: 'Reading — Matching',
+              groupTitle: s.readingMatchGroup,
               details: matchDetails,
               isListening: false,
+              s: s,
             ),
           ],
           if (carefulDetails.isNotEmpty) ...<Widget>[
@@ -1134,9 +1158,10 @@ class _ResultsScreenState extends State<ResultsScreen> {
               tokens: tokens,
               paper: paper,
               state: state,
-              groupTitle: 'Reading — Careful Reading',
+              groupTitle: s.readingCarefulGroup,
               details: carefulDetails,
               isListening: false,
+              s: s,
             ),
           ],
           if (otherReading.isNotEmpty) ...<Widget>[
@@ -1145,9 +1170,10 @@ class _ResultsScreenState extends State<ResultsScreen> {
               tokens: tokens,
               paper: paper,
               state: state,
-              groupTitle: 'Reading — Other',
+              groupTitle: s.readingOtherGroup,
               details: otherReading,
               isListening: false,
+              s: s,
             ),
           ],
         ],
@@ -1162,6 +1188,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
     required String groupTitle,
     required List<QuestionGradeDetail> details,
     required bool isListening,
+    required AppStrings s,
   }) {
     final List<QuestionGradeDetail> filtered = details.where((
       QuestionGradeDetail d,
@@ -1187,7 +1214,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
         const SizedBox(height: 8),
         if (filtered.isEmpty)
           Text(
-            'No questions match the current filter.',
+            s.noQuestionsMatchFilter,
             style: TextStyle(fontSize: 12, color: tokens.textMuted),
           )
         else
@@ -1200,6 +1227,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                 state: state,
                 detail: d,
                 isListening: isListening,
+                s: s,
               ),
             ),
       ],
@@ -1212,6 +1240,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
     required ExamState state,
     required QuestionGradeDetail detail,
     required bool isListening,
+    required AppStrings s,
   }) {
     final bool flagged = state.flaggedQuestions.contains(detail.num);
     final bool expanded = _expandedQuestions.contains(detail.num.value);
@@ -1226,10 +1255,10 @@ class _ResultsScreenState extends State<ResultsScreen> {
             ? tokens.statusErrorBg
             : tokens.bgSubtle;
     final String statusText = detail.isCorrect == true
-        ? 'Correct'
+        ? s.statusCorrect
         : detail.isCorrect == false
-            ? 'Wrong'
-            : 'No Key';
+            ? s.statusWrong
+            : s.statusNoKey;
     final String userStr = detail.userAnswer.isEmpty ? '—' : detail.userAnswer;
     final String keyStr =
         detail.correctAnswer.isEmpty ? '?' : detail.correctAnswer;
@@ -1282,7 +1311,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                       _buildTag(label: statusText, fg: statusFg, bg: statusBg),
                       if (flagged)
                         _buildTag(
-                          label: 'Flagged',
+                          label: s.flaggedLabel,
                           fg: tokens.statusFlag,
                           bg: tokens.statusFlagBg,
                         ),
@@ -1292,7 +1321,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
                       Text(
-                        'You: $userStr',
+                        s.youLabel(userStr),
                         style: AkCet4Theme.tabularStyle(
                           TextStyle(
                             fontSize: 13,
@@ -1303,7 +1332,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                       ),
                       const SizedBox(width: 12),
                       Text(
-                        'Key: $keyStr',
+                        s.keyLabel(keyStr),
                         style: AkCet4Theme.tabularStyle(
                           TextStyle(
                             fontSize: 13,
@@ -1335,6 +1364,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                 paper: paper,
                 detail: detail,
                 isListening: isListening,
+                s: s,
               ),
             ),
           ],
@@ -1348,12 +1378,13 @@ class _ResultsScreenState extends State<ResultsScreen> {
     required ExamPaper paper,
     required QuestionGradeDetail detail,
     required bool isListening,
+    required AppStrings s,
   }) {
     if (isListening) {
       final McqQuestion? q = _findListeningQuestion(paper, detail.num);
       if (q == null) {
         return Text(
-          'Listening Q${detail.num.value} (stem unavailable).',
+          s.listeningStemUnavailable(detail.num.value),
           style: TextStyle(fontSize: 13, color: tokens.textSecondary),
         );
       }
@@ -1367,7 +1398,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
         return q != null
             ? _buildMcqPreview(tokens, q)
             : Text(
-                'Careful reading question unavailable.',
+                s.carefulQuestionUnavailable,
                 style: TextStyle(fontSize: 13, color: tokens.textSecondary),
               );
       case ReadingSubType.match:
@@ -1375,14 +1406,14 @@ class _ResultsScreenState extends State<ResultsScreen> {
         return Text(
           stmt != null && stmt.stem.isNotEmpty
               ? stmt.stem
-              : 'Matching statement unavailable.',
+              : s.matchingStatementUnavailable,
           style: TextStyle(fontSize: 13, height: 1.5, color: tokens.textPrimary),
         );
       case ReadingSubType.cloze:
         final ClozeSection? cloze = paper.cloze;
         if (cloze == null) {
           return Text(
-            'Cloze data unavailable.',
+            s.clozeDataUnavailable,
             style: TextStyle(fontSize: 13, color: tokens.textSecondary),
           );
         }
@@ -1395,8 +1426,10 @@ class _ResultsScreenState extends State<ResultsScreen> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Text(
-                  'Selected word: ${userWord.isEmpty ? '—' : userWord}  •  '
-                  'Key word: ${keyWord.isEmpty ? '?' : keyWord}',
+                  s.clozeWordComparison(
+                    userWord.isEmpty ? '—' : userWord,
+                    keyWord.isEmpty ? '?' : keyWord,
+                  ),
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -1405,14 +1438,14 @@ class _ResultsScreenState extends State<ResultsScreen> {
                 ),
               ),
             Text(
-              'Banked Cloze blank ${detail.num.value}',
+              s.clozeBlankLabel(detail.num.value),
               style: TextStyle(fontSize: 12, color: tokens.textSecondary),
             ),
           ],
         );
       case null:
         return Text(
-          'Question details unavailable.',
+          s.questionDetailsUnavailable,
           style: TextStyle(fontSize: 13, color: tokens.textSecondary),
         );
     }
@@ -1474,14 +1507,16 @@ class _ResultsScreenState extends State<ResultsScreen> {
   List<_EditableKeyTarget> _collectMissingKeyTargets(
     ExamPaper paper,
     bool hasAudio,
+    AppStrings s,
   ) {
-    return _collectAllKeyTargets(paper, includeListening: hasAudio)
+    return _collectAllKeyTargets(paper, s, includeListening: hasAudio)
         .where((_EditableKeyTarget t) => t.builtInKey.trim().isEmpty)
         .toList();
   }
 
   List<_EditableKeyTarget> _collectAllKeyTargets(
-    ExamPaper paper, {
+    ExamPaper paper,
+    AppStrings s, {
     bool includeListening = true,
   }) {
     final List<_EditableKeyTarget> targets = <_EditableKeyTarget>[];
@@ -1490,7 +1525,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
         targets.add(
           _EditableKeyTarget(
             num: q.num,
-            sectionLabel: 'Listening',
+            sectionLabel: s.sectionName(SectionKind.listening),
             builtInKey: paper.listeningKeys[q.num] ?? '',
           ),
         );
@@ -1502,7 +1537,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
         targets.add(
           _EditableKeyTarget(
             num: q,
-            sectionLabel: 'Cloze',
+            sectionLabel: s.readingSubTypeName(ReadingSubType.cloze),
             builtInKey: paper.readingKeys[q] ?? '',
           ),
         );
@@ -1514,7 +1549,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
         targets.add(
           _EditableKeyTarget(
             num: st.num,
-            sectionLabel: 'Match',
+            sectionLabel: s.readingSubTypeName(ReadingSubType.match),
             builtInKey: paper.readingKeys[st.num] ?? '',
           ),
         );
@@ -1527,7 +1562,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
           targets.add(
             _EditableKeyTarget(
               num: q.num,
-              sectionLabel: 'Careful',
+              sectionLabel: s.readingSubTypeName(ReadingSubType.careful),
               builtInKey: paper.readingKeys[q.num] ?? '',
             ),
           );

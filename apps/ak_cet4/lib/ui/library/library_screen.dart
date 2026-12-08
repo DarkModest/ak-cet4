@@ -4,7 +4,9 @@ import 'package:cet4_core/cet4_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/ak_cet4_controller.dart';
+import '../../l10n/app_strings.dart';
 import '../../theme/ak_cet4_theme.dart';
+import '../settings/settings_dialog.dart';
 
 enum _LibraryTab { papers, mistakes, history }
 
@@ -42,13 +44,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
       listenable: widget.controller,
       builder: (BuildContext context, Widget? _) {
         final AkCet4Controller controller = widget.controller;
+        final AppStrings s = AppStrings.of(context);
         return Scaffold(
           backgroundColor: tokens.bgPage,
           body: SafeArea(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                _buildHeader(context, tokens, controller),
+                _buildHeader(context, tokens, controller, s),
                 if (controller.errorMessage != null)
                   _buildErrorBanner(tokens, controller.errorMessage!),
                 if (controller.pendingResume != null)
@@ -57,6 +60,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     tokens,
                     controller,
                     controller.pendingResume!,
+                    s,
                   ),
                 if (controller.isLoading)
                   LinearProgressIndicator(
@@ -67,11 +71,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 Expanded(
                   child: switch (_activeTab) {
                     _LibraryTab.papers =>
-                      _buildPapersTab(context, tokens, controller),
+                      _buildPapersTab(context, tokens, controller, s),
                     _LibraryTab.mistakes =>
-                      _buildMistakesTab(context, tokens, controller),
+                      _buildMistakesTab(context, tokens, controller, s),
                     _LibraryTab.history =>
-                      _buildHistoryTab(context, tokens, controller),
+                      _buildHistoryTab(context, tokens, controller, s),
                   },
                 ),
               ],
@@ -86,6 +90,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     BuildContext context,
     AkCet4Tokens tokens,
     AkCet4Controller controller,
+    AppStrings s,
   ) {
     return Container(
       decoration: BoxDecoration(
@@ -103,7 +108,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
-                  'AK CET-4',
+                  s.appTitle,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 18,
@@ -116,8 +121,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
             ],
           );
 
-          final Widget controls = _buildHeaderControls(tokens, controller);
-          final Widget tabs = _buildTabSwitcher(tokens, controller);
+          final Widget controls =
+              _buildHeaderControls(context, tokens, controller, s);
+          final Widget tabs = _buildTabSwitcher(tokens, controller, s);
 
           if (wide) {
             return Row(
@@ -155,10 +161,21 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   Widget _buildHeaderControls(
+    BuildContext context,
     AkCet4Tokens tokens,
     AkCet4Controller controller,
+    AppStrings s,
   ) {
     final int scalePct = (controller.fontScale * 100).round();
+    final ButtonStyle iconBtnStyle = IconButton.styleFrom(
+      backgroundColor: tokens.bgPage,
+      side: BorderSide(color: tokens.borderHairline),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+      ),
+      padding: const EdgeInsets.all(8),
+      minimumSize: const Size(34, 34),
+    );
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
@@ -171,28 +188,31 @@ class _LibraryScreenState extends State<LibraryScreen> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              InkWell(
-                borderRadius: const BorderRadius.horizontal(
-                  left: Radius.circular(7),
-                ),
-                onTap: controller.fontScale <= 0.76
-                    ? null
-                    : () => unawaited(
-                          controller.setFontScale(controller.fontScale - 0.1),
-                        ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 6,
+              Tooltip(
+                message: s.decreaseFontTooltip,
+                child: InkWell(
+                  borderRadius: const BorderRadius.horizontal(
+                    left: Radius.circular(7),
                   ),
-                  child: Text(
-                    'A-',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: controller.fontScale <= 0.76
-                          ? tokens.textMuted
-                          : tokens.textPrimary,
+                  onTap: controller.fontScale <= 0.76
+                      ? null
+                      : () => unawaited(
+                            controller.setFontScale(controller.fontScale - 0.1),
+                          ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 6,
+                    ),
+                    child: Text(
+                      'A-',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: controller.fontScale <= 0.76
+                            ? tokens.textMuted
+                            : tokens.textPrimary,
+                      ),
                     ),
                   ),
                 ),
@@ -220,28 +240,31 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 height: 18,
                 color: tokens.borderHairline,
               ),
-              InkWell(
-                borderRadius: const BorderRadius.horizontal(
-                  right: Radius.circular(7),
-                ),
-                onTap: controller.fontScale >= 1.99
-                    ? null
-                    : () => unawaited(
-                          controller.setFontScale(controller.fontScale + 0.1),
-                        ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 6,
+              Tooltip(
+                message: s.increaseFontTooltip,
+                child: InkWell(
+                  borderRadius: const BorderRadius.horizontal(
+                    right: Radius.circular(7),
                   ),
-                  child: Text(
-                    'A+',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: controller.fontScale >= 1.99
-                          ? tokens.textMuted
-                          : tokens.textPrimary,
+                  onTap: controller.fontScale >= 1.99
+                      ? null
+                      : () => unawaited(
+                            controller.setFontScale(controller.fontScale + 0.1),
+                          ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 6,
+                    ),
+                    child: Text(
+                      'A+',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: controller.fontScale >= 1.99
+                            ? tokens.textMuted
+                            : tokens.textPrimary,
+                      ),
                     ),
                   ),
                 ),
@@ -249,23 +272,28 @@ class _LibraryScreenState extends State<LibraryScreen> {
             ],
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 6),
         IconButton(
-          tooltip: controller.isDarkMode ? 'Light mode' : 'Dark mode',
+          tooltip: controller.isDarkMode
+              ? s.libraryLightModeTooltip
+              : s.libraryDarkModeTooltip,
           onPressed: () => unawaited(controller.toggleDarkMode()),
-          style: IconButton.styleFrom(
-            backgroundColor: tokens.bgPage,
-            side: BorderSide(color: tokens.borderHairline),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-            padding: const EdgeInsets.all(8),
-            minimumSize: const Size(34, 34),
-          ),
+          style: iconBtnStyle,
           icon: Icon(
             controller.isDarkMode
                 ? Icons.light_mode_outlined
                 : Icons.dark_mode_outlined,
+            size: 18,
+            color: tokens.textPrimary,
+          ),
+        ),
+        const SizedBox(width: 6),
+        IconButton(
+          tooltip: s.settingsTooltip,
+          onPressed: () => unawaited(showSettingsDialog(context, controller)),
+          style: iconBtnStyle,
+          icon: Icon(
+            Icons.settings_outlined,
             size: 18,
             color: tokens.textPrimary,
           ),
@@ -277,6 +305,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   Widget _buildTabSwitcher(
     AkCet4Tokens tokens,
     AkCet4Controller controller,
+    AppStrings s,
   ) {
     final int unmasteredCount = controller.mistakes
         .where((MistakeEntry m) => !m.mastered)
@@ -296,19 +325,19 @@ class _LibraryScreenState extends State<LibraryScreen> {
             _buildTabButton(
               tokens: tokens,
               tab: _LibraryTab.papers,
-              label: 'Papers (${controller.papers.length})',
+              label: s.papersTabLabel(controller.papers.length),
               icon: Icons.description_outlined,
             ),
             _buildTabButton(
               tokens: tokens,
               tab: _LibraryTab.mistakes,
-              label: 'Mistakes ($unmasteredCount)',
+              label: s.mistakesTabLabel(unmasteredCount),
               icon: Icons.bookmark_border_rounded,
             ),
             _buildTabButton(
               tokens: tokens,
               tab: _LibraryTab.history,
-              label: 'History (${controller.attempts.length})',
+              label: s.historyTabLabel(controller.attempts.length),
               icon: Icons.history_rounded,
             ),
           ],
@@ -383,11 +412,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
     AkCet4Tokens tokens,
     AkCet4Controller controller,
     ActiveSessionSnapshot snap,
+    AppStrings s,
   ) {
     final PaperSummary? matchedPaper = _findPaper(controller, snap.paperId);
     final String paperTitle = matchedPaper?.title ?? snap.paperId.value;
     final String savedLabel = _formatTimestamp(snap.savedAt);
-    final String sectionLabel = _sectionLabel(snap.currentSection);
+    final String sectionLabel = s.sectionName(snap.currentSection);
 
     return Container(
       decoration: BoxDecoration(
@@ -413,7 +443,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        'In-progress session: $paperTitle',
+                        s.inProgressSession(paperTitle),
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
@@ -422,7 +452,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Section: $sectionLabel  •  Saved $savedLabel',
+                        s.sessionMeta(sectionLabel, savedLabel),
                         style: AkCet4Theme.tabularStyle(
                           TextStyle(
                             fontSize: 12,
@@ -441,12 +471,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
             children: <Widget>[
               OutlinedButton(
                 onPressed: () => unawaited(controller.discardPendingSession()),
-                child: const Text('Discard'),
+                child: Text(s.discardLabel),
               ),
               const SizedBox(width: 8),
               FilledButton(
                 onPressed: () => unawaited(controller.resumePendingSession()),
-                child: const Text('Resume'),
+                child: Text(s.resumeLabel),
               ),
             ],
           ),
@@ -459,6 +489,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     BuildContext context,
     AkCet4Tokens tokens,
     AkCet4Controller controller,
+    AppStrings s,
   ) {
     final List<String> years = _distinctYears(controller.papers);
     final List<PaperSummary> filtered = _filterPapers(controller.papers);
@@ -469,18 +500,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: <Widget>[
-            _buildPaperFilterBar(tokens, years),
+            _buildPaperFilterBar(tokens, years, s),
             const SizedBox(height: 16),
             if (filtered.isEmpty)
               _buildEmptyState(
                 tokens,
                 icon: Icons.search_off_rounded,
                 title: controller.papers.isEmpty
-                    ? 'No papers loaded'
-                    : 'No matching papers',
+                    ? s.noPapersLoadedTitle
+                    : s.noMatchingPapersTitle,
                 subtitle: controller.papers.isEmpty
-                    ? 'Check asset index configuration.'
-                    : 'Try clearing the search query or year filter.',
+                    ? s.noPapersLoadedSubtitle
+                    : s.noMatchingPapersSubtitle,
               )
             else
               LayoutBuilder(
@@ -507,6 +538,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                             tokens,
                             controller,
                             summary,
+                            s,
                           ),
                         ),
                     ],
@@ -519,7 +551,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
     );
   }
 
-  Widget _buildPaperFilterBar(AkCet4Tokens tokens, List<String> years) {
+  Widget _buildPaperFilterBar(
+    AkCet4Tokens tokens,
+    List<String> years,
+    AppStrings s,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -527,12 +563,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
           controller: _searchController,
           onChanged: (String value) => setState(() => _searchQuery = value),
           decoration: InputDecoration(
-            hintText: 'Search by title, session (e.g. 2024_06), or paper id...',
+            hintText: s.searchHint,
             prefixIcon: Icon(Icons.search, size: 20, color: tokens.textMuted),
             suffixIcon: _searchQuery.isEmpty
                 ? null
                 : IconButton(
-                    tooltip: 'Clear search',
+                    tooltip: s.clearSearchTooltip,
                     onPressed: () {
                       _searchController.clear();
                       setState(() => _searchQuery = '');
@@ -552,7 +588,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           child: Row(
             children: <Widget>[
               FilterChip(
-                label: const Text('All'),
+                label: Text(s.filterAll),
                 selected: _selectedYear == null && !_legacyOnly,
                 onSelected: (bool _) {
                   setState(() {
@@ -563,7 +599,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               ),
               const SizedBox(width: 8),
               FilterChip(
-                label: const Text('Legacy'),
+                label: Text(s.filterLegacy),
                 selected: _legacyOnly,
                 onSelected: (bool value) {
                   setState(() => _legacyOnly = value);
@@ -594,6 +630,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     AkCet4Tokens tokens,
     AkCet4Controller controller,
     PaperSummary summary,
+    AppStrings s,
   ) {
     final bool isSelected = _selectedPaperId == summary.id;
     final bool noListening = summary.listeningSource is NoListening;
@@ -651,7 +688,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                '${summary.session}  •  Set ${summary.setNumber}',
+                s.sessionSetLabel(summary.session, summary.setNumber),
                 style: AkCet4Theme.tabularStyle(
                   TextStyle(
                     fontSize: 12,
@@ -666,31 +703,31 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 children: <Widget>[
                   if (isLegacy)
                     _buildMetaBadge(
-                      label: 'legacy',
+                      label: s.legacyBadge,
                       fg: tokens.statusFlag,
                       bg: tokens.statusFlagBg,
                     ),
                   if (noListening)
                     _buildMetaBadge(
-                      label: 'No Listening',
+                      label: s.noListeningBadge,
                       fg: tokens.textSecondary,
                       bg: tokens.bgSubtle,
                     ),
                   if (sharedAudio)
                     _buildMetaBadge(
-                      label: 'Shared Audio',
+                      label: s.sharedAudioBadge,
                       fg: tokens.accent,
                       bg: tokens.accentTint,
                     ),
                   if (!summary.hasListeningKeys && !summary.hasReadingKeys)
                     _buildMetaBadge(
-                      label: 'No Keys',
+                      label: s.noKeysBadge,
                       fg: tokens.statusError,
                       bg: tokens.statusErrorBg,
                     ),
                   if (summary.warnings.isNotEmpty)
                     _buildMetaBadge(
-                      label: '${summary.warnings.length} warning',
+                      label: s.warningCountBadge(summary.warnings.length),
                       fg: tokens.statusFlag,
                       bg: tokens.statusFlagBg,
                     ),
@@ -745,6 +782,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     BuildContext context,
     AkCet4Tokens tokens,
     AkCet4Controller controller,
+    AppStrings s,
   ) {
     final List<MistakeEntry> items = _unmasteredOnly
         ? controller.mistakes
@@ -762,7 +800,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[
                 Text(
-                  'Mistake Notebook',
+                  s.mistakeNotebookTitle,
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
@@ -770,7 +808,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   ),
                 ),
                 FilterChip(
-                  label: const Text('Unmastered only'),
+                  label: Text(s.unmasteredOnlyLabel),
                   selected: _unmasteredOnly,
                   onSelected: (bool value) =>
                       setState(() => _unmasteredOnly = value),
@@ -783,16 +821,15 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 tokens,
                 icon: Icons.check_circle_outline,
                 title: _unmasteredOnly
-                    ? 'No unmastered mistakes'
-                    : 'No mistakes recorded yet',
-                subtitle: 'Mistakes from graded exams and instant-reveal '
-                    'practice sessions appear here.',
+                    ? s.noUnmasteredMistakesTitle
+                    : s.noMistakesRecordedTitle,
+                subtitle: s.mistakesEmptySubtitle,
               )
             else
               for (final MistakeEntry entry in items)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
-                  child: _buildMistakeCard(tokens, controller, entry),
+                  child: _buildMistakeCard(tokens, controller, entry, s),
                 ),
           ],
         ),
@@ -804,6 +841,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     AkCet4Tokens tokens,
     AkCet4Controller controller,
     MistakeEntry entry,
+    AppStrings s,
   ) {
     final PaperSummary? paper = _findPaper(controller, entry.paperId);
     final String paperLabel = paper?.title ?? entry.paperId.value;
@@ -839,7 +877,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       ),
                     ),
                     _buildMetaBadge(
-                      label: _sectionLabel(entry.section),
+                      label: s.sectionName(entry.section),
                       fg: tokens.accent,
                       bg: tokens.accentTint,
                     ),
@@ -864,7 +902,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   runSpacing: 4,
                   children: <Widget>[
                     Text(
-                      'Your answer: $userStr',
+                      s.yourAnswerLabel(userStr),
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -872,7 +910,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       ),
                     ),
                     Text(
-                      'Correct: ${entry.correctAnswer}',
+                      s.correctAnswerLabel(entry.correctAnswer),
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -895,7 +933,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 ),
               ),
               Text(
-                entry.mastered ? 'Mastered' : 'Active',
+                entry.mastered ? s.masteredLabel : s.activeMistakeLabel,
                 style: TextStyle(
                   fontSize: 11,
                   color: entry.mastered
@@ -914,6 +952,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     BuildContext context,
     AkCet4Tokens tokens,
     AkCet4Controller controller,
+    AppStrings s,
   ) {
     final List<AttemptRecord> attempts = controller.attempts;
 
@@ -924,7 +963,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           padding: const EdgeInsets.all(16),
           children: <Widget>[
             Text(
-              'Attempt History',
+              s.attemptHistoryTitle,
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
@@ -936,14 +975,20 @@ class _LibraryScreenState extends State<LibraryScreen> {
               _buildEmptyState(
                 tokens,
                 icon: Icons.history_toggle_off_rounded,
-                title: 'No completed attempts yet',
-                subtitle: 'Submitted mock and practice attempts appear here.',
+                title: s.noAttemptsTitle,
+                subtitle: s.noAttemptsSubtitle,
               )
             else
               for (final AttemptRecord record in attempts)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
-                  child: _buildAttemptCard(context, tokens, controller, record),
+                  child: _buildAttemptCard(
+                    context,
+                    tokens,
+                    controller,
+                    record,
+                    s,
+                  ),
                 ),
           ],
         ),
@@ -956,9 +1001,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
     AkCet4Tokens tokens,
     AkCet4Controller controller,
     AttemptRecord record,
+    AppStrings s,
   ) {
-    final String modeLabel =
-        record.mode is StrictMockMode ? 'Strict Mock' : 'Practice';
+    final String modeLabel = record.mode is StrictMockMode
+        ? s.strictMockModeLabel
+        : s.practiceModeLabel;
     final String dateLabel = _formatTimestamp(record.submittedAt);
     final String durationLabel = _formatDuration(record.totalElapsed);
     final int score = record.result.total710;
@@ -1034,7 +1081,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   ),
                   if (!record.result.hasAudio)
                     Text(
-                      'No audio (raw ${record.result.rawSubtotal})',
+                      s.noAudioRawSubtotal(record.result.rawSubtotal),
                       style: AkCet4Theme.tabularStyle(
                         TextStyle(
                           fontSize: 11,
@@ -1046,16 +1093,17 @@ class _LibraryScreenState extends State<LibraryScreen> {
               ),
               const SizedBox(width: 12),
               OutlinedButton.icon(
-                onPressed: () =>
-                    unawaited(_copyAttemptMarkdown(context, controller, record)),
+                onPressed: () => unawaited(
+                  _copyAttemptMarkdown(context, controller, record, s),
+                ),
                 icon: const Icon(Icons.copy_rounded, size: 15),
-                label: const Text('Copy MD'),
+                label: Text(s.copyMdLabel),
               ),
               const SizedBox(width: 6),
               IconButton(
-                tooltip: 'View Markdown Report',
+                tooltip: s.viewMarkdownReportTooltip,
                 onPressed: () => unawaited(
-                  _viewAttemptMarkdown(context, controller, record),
+                  _viewAttemptMarkdown(context, controller, record, s),
                 ),
                 icon: Icon(
                   Icons.article_outlined,
@@ -1097,6 +1145,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     BuildContext context,
     AkCet4Controller controller,
     AttemptRecord record,
+    AppStrings s,
   ) async {
     try {
       final String markdown = await _buildAttemptMarkdown(controller, record);
@@ -1105,14 +1154,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Markdown report copied to clipboard.')),
+        SnackBar(content: Text(s.markdownCopiedSnackbar)),
       );
     } catch (error) {
       if (!context.mounted) {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to build report: $error')),
+        SnackBar(content: Text(s.failedToBuildReport(error))),
       );
     }
   }
@@ -1121,6 +1170,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     BuildContext context,
     AkCet4Controller controller,
     AttemptRecord record,
+    AppStrings s,
   ) async {
     try {
       final String markdown = await _buildAttemptMarkdown(controller, record);
@@ -1131,6 +1181,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       await showDialog<void>(
         context: context,
         builder: (BuildContext dialogContext) {
+          final AppStrings dialogStrings = AppStrings.of(dialogContext);
           return Dialog(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720, maxHeight: 620),
@@ -1157,15 +1208,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
                               controller.exporter.copyToClipboard(markdown),
                             );
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Copied to clipboard.'),
+                              SnackBar(
+                                content: Text(
+                                  dialogStrings.copiedToClipboardSnackbar,
+                                ),
                               ),
                             );
                           },
                           icon: const Icon(Icons.copy_rounded, size: 16),
-                          label: const Text('Copy'),
+                          label: Text(dialogStrings.copyLabel),
                         ),
                         IconButton(
+                          tooltip: dialogStrings.closeTooltip,
                           onPressed: () => Navigator.of(dialogContext).pop(),
                           icon: const Icon(Icons.close),
                         ),
@@ -1197,7 +1251,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to load report: $error')),
+        SnackBar(content: Text(s.failedToLoadReport(error))),
       );
     }
   }
@@ -1286,15 +1340,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
     return null;
   }
 
-  static String _sectionLabel(SectionKind section) {
-    return switch (section) {
-      SectionKind.writing => 'Writing',
-      SectionKind.listening => 'Listening',
-      SectionKind.reading => 'Reading',
-      SectionKind.translation => 'Translation',
-    };
-  }
-
   static String _formatTimestamp(DateTime dt) {
     final String y = dt.year.toString().padLeft(4, '0');
     final String m = dt.month.toString().padLeft(2, '0');
@@ -1361,6 +1406,7 @@ class _SessionLauncherDialogState extends State<_SessionLauncherDialog> {
         child: ListenableBuilder(
           listenable: widget.controller,
           builder: (BuildContext context, Widget? _) {
+            final AppStrings s = AppStrings.of(context);
             final bool canStartPractice = _sections.isNotEmpty &&
                 (!_sections.contains(SectionKind.reading) ||
                     _readingSubTypes.isNotEmpty);
@@ -1388,8 +1434,11 @@ class _SessionLauncherDialogState extends State<_SessionLauncherDialog> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '${summary.session}  •  Set ${summary.setNumber}'
-                              '${summary.format == PaperFormat.legacy ? '  •  Legacy' : ''}',
+                              s.sessionSetLabel(
+                                summary.session,
+                                summary.setNumber,
+                                legacy: summary.format == PaperFormat.legacy,
+                              ),
                               style: AkCet4Theme.tabularStyle(
                                 TextStyle(
                                   fontSize: 13,
@@ -1401,7 +1450,7 @@ class _SessionLauncherDialogState extends State<_SessionLauncherDialog> {
                         ),
                       ),
                       IconButton(
-                        tooltip: 'Close',
+                        tooltip: s.closeTooltip,
                         onPressed: () => Navigator.of(context).pop(),
                         icon: const Icon(Icons.close),
                       ),
@@ -1443,17 +1492,17 @@ class _SessionLauncherDialogState extends State<_SessionLauncherDialog> {
                       );
                     },
                     icon: const Icon(Icons.timer_outlined, size: 18),
-                    label: const Text('Start Strict Mock'),
+                    label: Text(s.startStrictMockLabel),
                   ),
                   if (_hasListening) ...<Widget>[
                     const SizedBox(height: 10),
-                    _buildAudioPrefetchRow(tokens, summary),
+                    _buildAudioPrefetchRow(tokens, summary, s),
                   ],
                   const SizedBox(height: 16),
                   const Divider(),
                   const SizedBox(height: 12),
                   Text(
-                    'Practice Builder',
+                    s.practiceBuilderTitle,
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
@@ -1468,30 +1517,34 @@ class _SessionLauncherDialogState extends State<_SessionLauncherDialog> {
                       _buildSectionCheckbox(
                         tokens,
                         SectionKind.writing,
-                        'Writing',
+                        s.sectionName(SectionKind.writing),
+                        s,
                       ),
                       _buildSectionCheckbox(
                         tokens,
                         SectionKind.listening,
-                        'Listening',
+                        s.sectionName(SectionKind.listening),
+                        s,
                         disabled: !_hasListening,
                       ),
                       _buildSectionCheckbox(
                         tokens,
                         SectionKind.reading,
-                        'Reading',
+                        s.sectionName(SectionKind.reading),
+                        s,
                       ),
                       _buildSectionCheckbox(
                         tokens,
                         SectionKind.translation,
-                        'Translation',
+                        s.sectionName(SectionKind.translation),
+                        s,
                       ),
                     ],
                   ),
                   if (_sections.contains(SectionKind.reading)) ...<Widget>[
                     const SizedBox(height: 8),
                     Text(
-                      'Reading Parts',
+                      s.readingPartsLabel,
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -1506,17 +1559,17 @@ class _SessionLauncherDialogState extends State<_SessionLauncherDialog> {
                         _buildReadingSubCheckbox(
                           tokens,
                           ReadingSubType.cloze,
-                          'Cloze',
+                          s.readingSubTypeName(ReadingSubType.cloze),
                         ),
                         _buildReadingSubCheckbox(
                           tokens,
                           ReadingSubType.match,
-                          'Match',
+                          s.readingSubTypeName(ReadingSubType.match),
                         ),
                         _buildReadingSubCheckbox(
                           tokens,
                           ReadingSubType.careful,
-                          'Careful',
+                          s.readingSubTypeName(ReadingSubType.careful),
                         ),
                       ],
                     ),
@@ -1525,7 +1578,7 @@ class _SessionLauncherDialogState extends State<_SessionLauncherDialog> {
                   SwitchListTile(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Count-up Timer'),
+                    title: Text(s.countUpTimerLabel),
                     value: _countUpTimer,
                     onChanged: (bool value) =>
                         setState(() => _countUpTimer = value),
@@ -1533,7 +1586,7 @@ class _SessionLauncherDialogState extends State<_SessionLauncherDialog> {
                   SwitchListTile(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Instant Answer Reveal'),
+                    title: Text(s.instantAnswerRevealLabel),
                     value: _instantReveal,
                     onChanged: (bool value) =>
                         setState(() => _instantReveal = value),
@@ -1562,7 +1615,7 @@ class _SessionLauncherDialogState extends State<_SessionLauncherDialog> {
                           }
                         : null,
                     icon: const Icon(Icons.tune_rounded, size: 18),
-                    label: const Text('Start Practice'),
+                    label: Text(s.startPracticeLabel),
                   ),
                 ],
               ),
@@ -1573,20 +1626,24 @@ class _SessionLauncherDialogState extends State<_SessionLauncherDialog> {
     );
   }
 
-  Widget _buildAudioPrefetchRow(AkCet4Tokens tokens, PaperSummary summary) {
+  Widget _buildAudioPrefetchRow(
+    AkCet4Tokens tokens,
+    PaperSummary summary,
+    AppStrings s,
+  ) {
     final AudioFetchEvent? event = widget.controller.audioFetchEvent;
-    String statusText = 'Pre-fetch listening audio for offline playback';
+    String statusText = s.prefetchAudioHint;
     bool isFetching = false;
     if (event is AudioFetchProgress) {
       isFetching = true;
       final double? pct = event.fraction;
       statusText = pct != null
-          ? 'Downloading audio ${(pct * 100).round()}%'
-          : 'Downloading audio...';
+          ? s.downloadingAudioPct((pct * 100).round())
+          : s.downloadingAudio;
     } else if (event is AudioFetchCompleted) {
-      statusText = 'Audio ready locally';
+      statusText = s.audioReadyLocally;
     } else if (event is AudioFetchFailed) {
-      statusText = 'Audio fetch failed: ${event.message}';
+      statusText = s.audioFetchFailed(event.message);
     }
 
     return Row(
@@ -1610,7 +1667,7 @@ class _SessionLauncherDialogState extends State<_SessionLauncherDialog> {
                     widget.controller.fetchBiliAudioForPaper(summary),
                   ),
           icon: const Icon(Icons.download_rounded, size: 16),
-          label: const Text('Pre-fetch Audio'),
+          label: Text(s.prefetchAudioLabel),
         ),
       ],
     );
@@ -1619,7 +1676,8 @@ class _SessionLauncherDialogState extends State<_SessionLauncherDialog> {
   Widget _buildSectionCheckbox(
     AkCet4Tokens tokens,
     SectionKind section,
-    String label, {
+    String label,
+    AppStrings s, {
     bool disabled = false,
   }) {
     final bool checked = !disabled && _sections.contains(section);
@@ -1657,7 +1715,7 @@ class _SessionLauncherDialogState extends State<_SessionLauncherDialog> {
               visualDensity: VisualDensity.compact,
             ),
             Text(
-              disabled ? '$label (N/A)' : label,
+              disabled ? s.sectionDisabledNa(label) : label,
               style: TextStyle(
                 fontSize: 13,
                 color: disabled ? tokens.textMuted : tokens.textPrimary,

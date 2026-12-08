@@ -4,6 +4,7 @@ import 'package:cet4_core/cet4_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/ak_cet4_controller.dart';
+import '../../l10n/app_strings.dart';
 import '../../theme/ak_cet4_theme.dart';
 
 class ExamBottomBar extends StatelessWidget {
@@ -19,6 +20,7 @@ class ExamBottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AkCet4Tokens tokens = AkCet4Tokens.of(context);
+    final AppStrings s = AppStrings.of(context);
     final RunningPhase? running = switch (state.phase) {
       final RunningPhase r => r,
       PausedVeilPhase() || LibraryPhase() || GradedPhase() => null,
@@ -55,8 +57,8 @@ class ExamBottomBar extends StatelessWidget {
                 children: <Widget>[
                   _BarActionButton(
                     icon: Icons.chevron_left,
-                    label: showInlineStrip ? 'Prev' : null,
-                    tooltip: 'Previous question',
+                    label: showInlineStrip ? s.prevLabel : null,
+                    tooltip: s.previousQuestionTooltip,
                     tokens: tokens,
                     onPressed: canStepPrev ? _onPrev : null,
                   ),
@@ -72,6 +74,7 @@ class ExamBottomBar extends StatelessWidget {
                           : () => _openJumpSheet(
                                 context,
                                 tokens,
+                                s,
                                 running.section,
                                 sectionNums,
                                 activeQ,
@@ -119,6 +122,7 @@ class ExamBottomBar extends StatelessWidget {
                               : () => _openJumpSheet(
                                     context,
                                     tokens,
+                                    s,
                                     running.section,
                                     sectionNums,
                                     activeQ,
@@ -129,8 +133,12 @@ class ExamBottomBar extends StatelessWidget {
                   const SizedBox(width: 6),
                   _BarActionButton(
                     icon: isFlagged ? Icons.flag : Icons.outlined_flag,
-                    label: showInlineStrip ? (isFlagged ? 'Flagged' : 'Flag') : null,
-                    tooltip: isFlagged ? 'Unflag question' : 'Flag question',
+                    label: showInlineStrip
+                        ? (isFlagged ? s.flaggedLabel : s.flagLabel)
+                        : null,
+                    tooltip: isFlagged
+                        ? s.unflagQuestionTooltip
+                        : s.flagQuestionTooltip,
                     tokens: tokens,
                     activeColor: isFlagged ? tokens.statusFlag : null,
                     activeBg: isFlagged ? tokens.statusFlagBg : null,
@@ -141,8 +149,8 @@ class ExamBottomBar extends StatelessWidget {
                   const SizedBox(width: 6),
                   _BarActionButton(
                     icon: Icons.backspace_outlined,
-                    label: showInlineStrip ? 'Clear' : null,
-                    tooltip: 'Clear answer',
+                    label: showInlineStrip ? s.clearLabel : null,
+                    tooltip: s.clearAnswerTooltip,
                     tokens: tokens,
                     onPressed: activeQ != null && hasAnswer
                         ? () => controller.dispatch(ClearQuestionAnswer(activeQ))
@@ -151,9 +159,9 @@ class ExamBottomBar extends StatelessWidget {
                   const SizedBox(width: 6),
                   _BarActionButton(
                     icon: Icons.chevron_right,
-                    label: showInlineStrip ? 'Next' : null,
+                    label: showInlineStrip ? s.nextLabel : null,
                     iconTrailing: true,
-                    tooltip: 'Next question',
+                    tooltip: s.nextQuestionTooltip,
                     tokens: tokens,
                     onPressed: canStepNext ? _onNext : null,
                   ),
@@ -243,6 +251,7 @@ class ExamBottomBar extends StatelessWidget {
   void _openJumpSheet(
     BuildContext context,
     AkCet4Tokens tokens,
+    AppStrings s,
     SectionKind section,
     List<QuestionNum> nums,
     QuestionNum? activeQ,
@@ -260,7 +269,7 @@ class ExamBottomBar extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    'Jump to Question',
+                    s.jumpToQuestionTitle,
                     style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
                           color: tokens.textPrimary,
                           fontWeight: FontWeight.w600,

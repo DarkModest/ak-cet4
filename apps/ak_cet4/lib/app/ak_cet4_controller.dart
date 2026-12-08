@@ -4,6 +4,7 @@ import 'package:cet4_core/cet4_core.dart';
 import 'package:flutter/foundation.dart';
 
 import '../adapters/assets/flutter_paper_asset_source.dart';
+import '../l10n/app_strings.dart';
 
 final class AkCet4Controller extends ChangeNotifier {
   AkCet4Controller(
@@ -83,6 +84,8 @@ final class AkCet4Controller extends ChangeNotifier {
   ExamPaper? get currentPaper => _examController?.state.paper;
   bool get isDarkMode => _prefs.darkMode;
   double get fontScale => _prefs.fontScale;
+  AppLanguage get language => _prefs.language;
+  AppStrings get strings => AppStrings.forLanguage(_prefs.language);
 
   Future<void> initialize() async {
     if (_disposed) {
@@ -426,7 +429,7 @@ final class AkCet4Controller extends ChangeNotifier {
         _audioFetchEvent = AudioFetchCompleted(localPath: cached);
         notifyListeners();
         try {
-          await audioEngine.loadFile(cached);
+          await _loadAudioWithDefaultSpeed(cached);
         } catch (error) {
           if (!_disposed && fetchEpoch == _audioFetchEpoch) {
             _audioFetchEvent = AudioFetchFailed(message: error.toString());
@@ -456,7 +459,7 @@ final class AkCet4Controller extends ChangeNotifier {
               notifyListeners();
               if (event is AudioFetchCompleted) {
                 try {
-                  await audioEngine.loadFile(event.localPath);
+                  await _loadAudioWithDefaultSpeed(event.localPath);
                 } catch (error) {
                   if (!_disposed && fetchEpoch == _audioFetchEpoch) {
                     _audioFetchEvent = AudioFetchFailed(
@@ -510,39 +513,58 @@ final class AkCet4Controller extends ChangeNotifier {
     }
     _audioFetchEvent = AudioFetchCompleted(localPath: filePath);
     notifyListeners();
+    await _loadAudioWithDefaultSpeed(filePath);
+  }
+
+  Future<void> _loadAudioWithDefaultSpeed(String filePath) async {
     await audioEngine.loadFile(filePath);
+    await audioEngine.setSpeed(_prefs.defaultPlaybackSpeed);
   }
 
-  Future<void> toggleDarkMode() async {
+  Future<void> updatePreferences(
+    UserPreferences Function(UserPreferences current) transform,
+  ) async {
     if (_disposed) {
       return;
     }
-    _prefs = UserPreferences(
-      darkMode: !_prefs.darkMode,
-      fontScale: _prefs.fontScale,
-      defaultPlaybackSpeed: _prefs.defaultPlaybackSpeed,
-      showTimerInPractice: _prefs.showTimerInPractice,
-      instantRevealInPractice: _prefs.instantRevealInPractice,
-    );
+    _prefs = transform(_prefs);
     notifyListeners();
     await storage.savePreferences(_prefs);
   }
 
-  Future<void> setFontScale(double scale) async {
-    if (_disposed) {
-      return;
-    }
+  Future<void> toggleDarkMode() =>
+      updatePreferences((UserPreferences p) => p.copyWith(darkMode: !p.darkMode));
+
+  Future<void> setDarkMode(bool darkMode) =>
+      updatePreferences((UserPreferences p) => p.copyWith(darkMode: darkMode));
+
+  Future<void> setFontScale(double scale) {
     final double clamped = scale.clamp(0.75, 2.0);
-    _prefs = UserPreferences(
-      darkMode: _prefs.darkMode,
-      fontScale: clamped,
-      defaultPlaybackSpeed: _prefs.defaultPlaybackSpeed,
-      showTimerInPractice: _prefs.showTimerInPractice,
-      instantRevealInPractice: _prefs.instantRevealInPractice,
+    return updatePreferences(
+      (UserPreferences p) => p.copyWith(fontScale: clamped),
     );
-    notifyListeners();
-    await storage.savePreferences(_prefs);
   }
+
+  Future<void> setLanguage(AppLanguage language) =>
+      updatePreferences((UserPreferences p) => p.copyWith(language: language));
+
+  Future<void> setDefaultPlaybackSpeed(double speed) async {
+    final double clamped = speed.clamp(0.5, 2.0);
+    await updatePreferences(
+      (UserPreferences p) => p.copyWith(defaultPlaybackSpeed: clamped),
+    );
+    if (!_disposed && _audioState.sourcePath != null) {
+      unawaited(audioEngine.setSpeed(clamped));
+    }
+  }
+
+  Future<void> setShowTimerInPractice(bool show) => updatePreferences(
+        (UserPreferences p) => p.copyWith(showTimerInPractice: show),
+      );
+
+  Future<void> setInstantRevealInPractice(bool instant) => updatePreferences(
+        (UserPreferences p) => p.copyWith(instantRevealInPractice: instant),
+      );
 
   void toggleHighlight(String key) {
     if (_disposed) {
@@ -595,7 +617,7 @@ final class AkCet4Controller extends ChangeNotifier {
           await storage.saveUserKeys(paperId, snapshot);
         } catch (error) {
           if (!_disposed) {
-            _errorMessage = 'Failed to save user keys: $error';
+            _errorMessage = strings.failedToSaveUserKeys(error);
             notifyListeners();
           }
         }
@@ -632,7 +654,7 @@ final class AkCet4Controller extends ChangeNotifier {
   Future<ExportOutcome> exportCurrentReport() async {
     final _ReportPayload? payload = _buildCurrentReport();
     if (payload == null) {
-      return const ExportFailed(message: 'No active or graded exam to export.');
+      return ExportFailed(message: strings.noActiveExamToExport);
     }
     return exporter.exportMarkdown(
       suggestedFileName: payload.fileName,
@@ -834,7 +856,7 @@ final class AkCet4Controller extends ChangeNotifier {
       await storage.clearActiveSession(paperId);
     } catch (error) {
       if (!_disposed) {
-        _errorMessage = 'Failed to save attempt: $error';
+        _errorMessage = strings.failedToSaveAttempt(error);
         notifyListeners();
       }
     }

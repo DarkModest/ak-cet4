@@ -1,0 +1,892 @@
+import 'package:cet4_core/cet4_core.dart';
+import 'package:flutter/widgets.dart';
+
+class AppStringsScope extends InheritedWidget {
+  const AppStringsScope({
+    super.key,
+    required this.strings,
+    required super.child,
+  });
+
+  final AppStrings strings;
+
+  @override
+  bool updateShouldNotify(AppStringsScope oldWidget) {
+    return strings.language != oldWidget.strings.language;
+  }
+}
+
+final class AppStrings {
+  const AppStrings._({
+    required this.language,
+    required this.appTitle,
+    required this.cet4ExamTitle,
+    required this.settingsTitle,
+    required this.settingsTooltip,
+    required this.closeTooltip,
+    required this.doneLabel,
+    required this.languageSectionTitle,
+    required this.languageEnglish,
+    required this.languageChinese,
+    required this.appearanceSectionTitle,
+    required this.darkModeLabel,
+    required this.darkModeSubtitle,
+    required this.fontScaleLabel,
+    required this.resetFontScaleLabel,
+    required this.practiceAudioSectionTitle,
+    required this.showTimerInPracticeTitle,
+    required this.showTimerInPracticeSubtitle,
+    required this.instantRevealTitle,
+    required this.instantRevealSubtitle,
+    required this.defaultPlaybackSpeedLabel,
+    required this.decreaseFontTooltip,
+    required this.increaseFontTooltip,
+    required this.libraryLightModeTooltip,
+    required this.libraryDarkModeTooltip,
+    required this.discardLabel,
+    required this.resumeLabel,
+    required this.searchHint,
+    required this.clearSearchTooltip,
+    required this.filterAll,
+    required this.filterLegacy,
+    required this.noPapersLoadedTitle,
+    required this.noPapersLoadedSubtitle,
+    required this.noMatchingPapersTitle,
+    required this.noMatchingPapersSubtitle,
+    required this.legacyBadge,
+    required this.noListeningBadge,
+    required this.sharedAudioBadge,
+    required this.noKeysBadge,
+    required this.mistakeNotebookTitle,
+    required this.unmasteredOnlyLabel,
+    required this.noUnmasteredMistakesTitle,
+    required this.noMistakesRecordedTitle,
+    required this.mistakesEmptySubtitle,
+    required this.masteredLabel,
+    required this.activeMistakeLabel,
+    required this.attemptHistoryTitle,
+    required this.noAttemptsTitle,
+    required this.noAttemptsSubtitle,
+    required this.strictMockModeLabel,
+    required this.practiceModeLabel,
+    required this.copyMdLabel,
+    required this.viewMarkdownReportTooltip,
+    required this.markdownCopiedSnackbar,
+    required this.copiedToClipboardSnackbar,
+    required this.copyLabel,
+    required this.startStrictMockLabel,
+    required this.prefetchAudioHint,
+    required this.downloadingAudio,
+    required this.audioReadyLocally,
+    required this.prefetchAudioLabel,
+    required this.practiceBuilderTitle,
+    required this.readingPartsLabel,
+    required this.countUpTimerLabel,
+    required this.instantAnswerRevealLabel,
+    required this.startPracticeLabel,
+    required this.backToLibraryTooltip,
+    required this.backToLibraryLabel,
+    required this.examLightModeTooltip,
+    required this.examDarkModeTooltip,
+    required this.resumeTooltip,
+    required this.pauseExamTooltip,
+    required this.submitLabel,
+    required this.prevLabel,
+    required this.previousQuestionTooltip,
+    required this.flaggedLabel,
+    required this.flagLabel,
+    required this.unflagQuestionTooltip,
+    required this.flagQuestionTooltip,
+    required this.clearLabel,
+    required this.clearAnswerTooltip,
+    required this.nextLabel,
+    required this.nextQuestionTooltip,
+    required this.jumpToQuestionTitle,
+    required this.partWritingTitle,
+    required this.writingHint,
+    required this.partTranslationTitle,
+    required this.translationHint,
+    required this.noPromptText,
+    required this.yourCompositionLabel,
+    required this.yourTranslationLabel,
+    required this.noListeningQuestions,
+    required this.loadLocalAudioTitle,
+    required this.loadLocalAudioDesc,
+    required this.audioFilePathLabel,
+    required this.browseLabel,
+    required this.cancelLabel,
+    required this.loadLabel,
+    required this.examPausedTitle,
+    required this.examPausedSubtitle,
+    required this.resumeExamLabel,
+    required this.referenceBadge,
+    required this.sampleAnswerLabel,
+    required this.playLabel,
+    required this.pauseLabel,
+    required this.fetchBilibiliAudioLabel,
+    required this.revealAnswerLabel,
+    required this.noClozeSection,
+    required this.clozeSectionTitle,
+    required this.wordBankHeader,
+    required this.clearAllLabel,
+    required this.noMatchSection,
+    required this.removeHighlightTooltip,
+    required this.highlightParagraphTooltip,
+    required this.paragraphOutlineNoteTooltip,
+    required this.noCarefulSection,
+    required this.noteDialogHint,
+    required this.deleteLabel,
+    required this.saveLabel,
+    required this.previousStatementTooltip,
+    required this.nextStatementTooltip,
+    required this.noGradedResults,
+    required this.exportMdLabel,
+    required this.copyAiPromptLabel,
+    required this.exportCancelled,
+    required this.aiPromptCopied,
+    required this.scoreBreakdownTitle,
+    required this.tierStrong,
+    required this.tierPassing,
+    required this.tierBelow,
+    required this.objectiveHitsLabel,
+    required this.accuracyLabel,
+    required this.totalTimeLabel,
+    required this.noObjectiveKeysWarning,
+    required this.skippedListeningDetail,
+    required this.userKeysHelperText,
+    required this.noObjectiveQuestionsInPaper,
+    required this.writingGrammarTitle,
+    required this.translationGrammarTitle,
+    required this.showReferenceLabel,
+    required this.hideReferenceLabel,
+    required this.noGrammarIssues,
+    required this.yourResponseLabel,
+    required this.noResponsePlaceholder,
+    required this.objectiveReviewTitle,
+    required this.wrongOnlyFilter,
+    required this.flaggedOnlyFilter,
+    required this.readingClozeGroup,
+    required this.readingMatchGroup,
+    required this.readingCarefulGroup,
+    required this.readingOtherGroup,
+    required this.noQuestionsMatchFilter,
+    required this.statusCorrect,
+    required this.statusWrong,
+    required this.statusNoKey,
+    required this.carefulQuestionUnavailable,
+    required this.matchingStatementUnavailable,
+    required this.clozeDataUnavailable,
+    required this.questionDetailsUnavailable,
+    required this.noActiveExamToExport,
+  });
+
+  const AppStrings.en()
+      : this._(
+          language: AppLanguage.en,
+          appTitle: 'AK CET-4',
+          cet4ExamTitle: 'CET-4 Exam',
+          settingsTitle: 'Settings',
+          settingsTooltip: 'Settings',
+          closeTooltip: 'Close',
+          doneLabel: 'Done',
+          languageSectionTitle: 'Language',
+          languageEnglish: 'English',
+          languageChinese: '中文',
+          appearanceSectionTitle: 'Appearance',
+          darkModeLabel: 'Dark Mode',
+          darkModeSubtitle: 'Use low-glare slate surface palette',
+          fontScaleLabel: 'Font Scale',
+          resetFontScaleLabel: 'Reset 100%',
+          practiceAudioSectionTitle: 'Practice & Audio',
+          showTimerInPracticeTitle: 'Show Timer in Practice',
+          showTimerInPracticeSubtitle:
+              'Display section timer while practicing',
+          instantRevealTitle: 'Instant Answer Reveal',
+          instantRevealSubtitle:
+              'Reveal answer key immediately after picking an option',
+          defaultPlaybackSpeedLabel: 'Default Playback Speed',
+          decreaseFontTooltip: 'Decrease font size',
+          increaseFontTooltip: 'Increase font size',
+          libraryLightModeTooltip: 'Light mode',
+          libraryDarkModeTooltip: 'Dark mode',
+          discardLabel: 'Discard',
+          resumeLabel: 'Resume',
+          searchHint:
+              'Search by title, session (e.g. 2024_06), or paper id...',
+          clearSearchTooltip: 'Clear search',
+          filterAll: 'All',
+          filterLegacy: 'Legacy',
+          noPapersLoadedTitle: 'No papers loaded',
+          noPapersLoadedSubtitle: 'Check asset index configuration.',
+          noMatchingPapersTitle: 'No matching papers',
+          noMatchingPapersSubtitle:
+              'Try clearing the search query or year filter.',
+          legacyBadge: 'legacy',
+          noListeningBadge: 'No Listening',
+          sharedAudioBadge: 'Shared Audio',
+          noKeysBadge: 'No Keys',
+          mistakeNotebookTitle: 'Mistake Notebook',
+          unmasteredOnlyLabel: 'Unmastered only',
+          noUnmasteredMistakesTitle: 'No unmastered mistakes',
+          noMistakesRecordedTitle: 'No mistakes recorded yet',
+          mistakesEmptySubtitle:
+              'Mistakes from graded exams and instant-reveal practice sessions appear here.',
+          masteredLabel: 'Mastered',
+          activeMistakeLabel: 'Active',
+          attemptHistoryTitle: 'Attempt History',
+          noAttemptsTitle: 'No completed attempts yet',
+          noAttemptsSubtitle:
+              'Submitted mock and practice attempts appear here.',
+          strictMockModeLabel: 'Strict Mock',
+          practiceModeLabel: 'Practice',
+          copyMdLabel: 'Copy MD',
+          viewMarkdownReportTooltip: 'View Markdown Report',
+          markdownCopiedSnackbar: 'Markdown report copied to clipboard.',
+          copiedToClipboardSnackbar: 'Copied to clipboard.',
+          copyLabel: 'Copy',
+          startStrictMockLabel: 'Start Strict Mock',
+          prefetchAudioHint: 'Pre-fetch listening audio for offline playback',
+          downloadingAudio: 'Downloading audio...',
+          audioReadyLocally: 'Audio ready locally',
+          prefetchAudioLabel: 'Pre-fetch Audio',
+          practiceBuilderTitle: 'Practice Builder',
+          readingPartsLabel: 'Reading Parts',
+          countUpTimerLabel: 'Count-up Timer',
+          instantAnswerRevealLabel: 'Instant Answer Reveal',
+          startPracticeLabel: 'Start Practice',
+          backToLibraryTooltip: 'Back to Library',
+          backToLibraryLabel: 'Back to Library',
+          examLightModeTooltip: 'Switch to Light Mode',
+          examDarkModeTooltip: 'Switch to Dark Mode',
+          resumeTooltip: 'Resume',
+          pauseExamTooltip: 'Pause Exam',
+          submitLabel: 'Submit',
+          prevLabel: 'Prev',
+          previousQuestionTooltip: 'Previous question',
+          flaggedLabel: 'Flagged',
+          flagLabel: 'Flag',
+          unflagQuestionTooltip: 'Unflag question',
+          flagQuestionTooltip: 'Flag question',
+          clearLabel: 'Clear',
+          clearAnswerTooltip: 'Clear answer',
+          nextLabel: 'Next',
+          nextQuestionTooltip: 'Next question',
+          jumpToQuestionTitle: 'Jump to Question',
+          partWritingTitle: 'Part I · Writing',
+          writingHint: 'Write your essay here (recommended 120–180 words)...',
+          partTranslationTitle: 'Part IV · Translation',
+          translationHint: 'Translate the Chinese passage into English...',
+          noPromptText: 'No prompt text in this paper.',
+          yourCompositionLabel: 'Your Composition',
+          yourTranslationLabel: 'Your Translation',
+          noListeningQuestions: 'No listening questions in this paper.',
+          loadLocalAudioTitle: 'Load Local Audio File',
+          loadLocalAudioDesc:
+              'Select or enter a local audio file path (.mp3, .m4a, .aac, .wav).',
+          audioFilePathLabel: 'Audio file path',
+          browseLabel: 'Browse...',
+          cancelLabel: 'Cancel',
+          loadLabel: 'Load',
+          examPausedTitle: 'Exam Paused',
+          examPausedSubtitle:
+              'Passages, questions, and timer are hidden while paused.',
+          resumeExamLabel: 'Resume Exam',
+          referenceBadge: '[REFERENCE]',
+          sampleAnswerLabel: 'Sample Answer',
+          playLabel: 'Play',
+          pauseLabel: 'Pause',
+          fetchBilibiliAudioLabel: 'Fetch Bilibili Audio',
+          revealAnswerLabel: 'Reveal Answer',
+          noClozeSection: 'No Banked Cloze section in this paper.',
+          clozeSectionTitle: 'Section A · Banked Cloze',
+          wordBankHeader: 'Word Bank (A–O)',
+          clearAllLabel: 'Clear All',
+          noMatchSection: 'No Long Reading section in this paper.',
+          removeHighlightTooltip: 'Remove highlight',
+          highlightParagraphTooltip: 'Highlight paragraph',
+          paragraphOutlineNoteTooltip: 'Paragraph outline note',
+          noCarefulSection: 'No Careful Reading section in this paper.',
+          noteDialogHint: 'Write a quick outline or keyword note...',
+          deleteLabel: 'Delete',
+          saveLabel: 'Save',
+          previousStatementTooltip: 'Previous statement',
+          nextStatementTooltip: 'Next statement',
+          noGradedResults: 'No graded exam results available.',
+          exportMdLabel: 'Export .md',
+          copyAiPromptLabel: 'Copy AI Prompt',
+          exportCancelled: 'Export cancelled.',
+          aiPromptCopied: 'AI grading prompt copied to clipboard.',
+          scoreBreakdownTitle: 'Score Breakdown',
+          tierStrong: 'Strong (500+)',
+          tierPassing: 'Passing (425+)',
+          tierBelow: 'Below 425',
+          objectiveHitsLabel: 'Objective Hits',
+          accuracyLabel: 'Accuracy',
+          totalTimeLabel: 'Total Time',
+          noObjectiveKeysWarning:
+              'No objective answer keys found for this paper. Enter user keys below to score Listening and Reading immediately.',
+          skippedListeningDetail: 'Skipped (461.5 base)',
+          userKeysHelperText:
+              'Enter or update answer keys (e.g. A–Q). Changes save immediately and update the 710 score above.',
+          noObjectiveQuestionsInPaper:
+              'No objective questions found in this paper.',
+          writingGrammarTitle: 'Writing 6-Category Grammar Check',
+          translationGrammarTitle: 'Translation 6-Category Grammar Check',
+          showReferenceLabel: 'Show [REFERENCE]',
+          hideReferenceLabel: 'Hide [REFERENCE]',
+          noGrammarIssues:
+              'No issues detected across the 6 grammar categories.',
+          yourResponseLabel: 'Your Response',
+          noResponsePlaceholder: '(No response)',
+          objectiveReviewTitle: 'Objective Question Review',
+          wrongOnlyFilter: 'Wrong only',
+          flaggedOnlyFilter: 'Flagged only',
+          readingClozeGroup: 'Reading — Cloze',
+          readingMatchGroup: 'Reading — Matching',
+          readingCarefulGroup: 'Reading — Careful Reading',
+          readingOtherGroup: 'Reading — Other',
+          noQuestionsMatchFilter: 'No questions match the current filter.',
+          statusCorrect: 'Correct',
+          statusWrong: 'Wrong',
+          statusNoKey: 'No Key',
+          carefulQuestionUnavailable: 'Careful reading question unavailable.',
+          matchingStatementUnavailable: 'Matching statement unavailable.',
+          clozeDataUnavailable: 'Cloze data unavailable.',
+          questionDetailsUnavailable: 'Question details unavailable.',
+          noActiveExamToExport: 'No active or graded exam to export.',
+        );
+
+  const AppStrings.zh()
+      : this._(
+          language: AppLanguage.zh,
+          appTitle: 'AK CET-4',
+          cet4ExamTitle: '四级模拟考试',
+          settingsTitle: '设置',
+          settingsTooltip: '设置',
+          closeTooltip: '关闭',
+          doneLabel: '完成',
+          languageSectionTitle: '界面语言',
+          languageEnglish: 'English',
+          languageChinese: '中文',
+          appearanceSectionTitle: '外观与排版',
+          darkModeLabel: '深色模式',
+          darkModeSubtitle: '使用低眩光深色护眼主题',
+          fontScaleLabel: '字体缩放',
+          resetFontScaleLabel: '重置 100%',
+          practiceAudioSectionTitle: '练习与音频',
+          showTimerInPracticeTitle: '练习模式显示计时器',
+          showTimerInPracticeSubtitle: '在自由练习时显示分项计时器',
+          instantRevealTitle: '即时显示答案',
+          instantRevealSubtitle: '选择选项后立即显示参考答案与对错',
+          defaultPlaybackSpeedLabel: '默认听力倍速',
+          decreaseFontTooltip: '缩小字号',
+          increaseFontTooltip: '增大字号',
+          libraryLightModeTooltip: '切换浅色模式',
+          libraryDarkModeTooltip: '切换深色模式',
+          discardLabel: '丢弃',
+          resumeLabel: '继续',
+          searchHint: '搜索试卷标题、场次（如 2024_06）或编号...',
+          clearSearchTooltip: '清除搜索',
+          filterAll: '全部',
+          filterLegacy: '旧题型',
+          noPapersLoadedTitle: '未加载任何试卷',
+          noPapersLoadedSubtitle: '请检查试卷资源索引配置。',
+          noMatchingPapersTitle: '未找到匹配的试卷',
+          noMatchingPapersSubtitle: '请尝试清空搜索关键词或年份筛选。',
+          legacyBadge: '旧题型',
+          noListeningBadge: '无听力',
+          sharedAudioBadge: '共享音频',
+          noKeysBadge: '无答案',
+          mistakeNotebookTitle: '错题本',
+          unmasteredOnlyLabel: '仅看未掌握',
+          noUnmasteredMistakesTitle: '暂无未掌握错题',
+          noMistakesRecordedTitle: '暂无错题记录',
+          mistakesEmptySubtitle:
+              '交卷评分或即时显示答案练习中的错题会自动收录于此。',
+          masteredLabel: '已掌握',
+          activeMistakeLabel: '待复习',
+          attemptHistoryTitle: '作答历史',
+          noAttemptsTitle: '暂无已完成记录',
+          noAttemptsSubtitle: '提交模考或练习后，成绩记录将显示在这里。',
+          strictMockModeLabel: '严格模考',
+          practiceModeLabel: '自由练习',
+          copyMdLabel: '复制 MD',
+          viewMarkdownReportTooltip: '查看 Markdown 报告',
+          markdownCopiedSnackbar: 'Markdown 报告已复制到剪贴板。',
+          copiedToClipboardSnackbar: '已复制到剪贴板。',
+          copyLabel: '复制',
+          startStrictMockLabel: '开始严格模考',
+          prefetchAudioHint: '预下载听力音频以便离线播放',
+          downloadingAudio: '正在下载音频...',
+          audioReadyLocally: '音频已就绪',
+          prefetchAudioLabel: '预下载音频',
+          practiceBuilderTitle: '自定义练习',
+          readingPartsLabel: '阅读题型',
+          countUpTimerLabel: '正计时显示',
+          instantAnswerRevealLabel: '即时显示答案',
+          startPracticeLabel: '开始练习',
+          backToLibraryTooltip: '返回题库',
+          backToLibraryLabel: '返回题库',
+          examLightModeTooltip: '切换浅色模式',
+          examDarkModeTooltip: '切换深色模式',
+          resumeTooltip: '继续',
+          pauseExamTooltip: '暂停考试',
+          submitLabel: '交卷',
+          prevLabel: '上一题',
+          previousQuestionTooltip: '上一题',
+          flaggedLabel: '已标记',
+          flagLabel: '标记',
+          unflagQuestionTooltip: '取消标记',
+          flagQuestionTooltip: '标记题目',
+          clearLabel: '清除',
+          clearAnswerTooltip: '清除作答',
+          nextLabel: '下一题',
+          nextQuestionTooltip: '下一题',
+          jumpToQuestionTitle: '跳转题号',
+          partWritingTitle: '第一部分 · 写作',
+          writingHint: '在此输入作文（建议 120–180 词）...',
+          partTranslationTitle: '第四部分 · 翻译',
+          translationHint: '请将左侧中文段落翻译成英文...',
+          noPromptText: '本卷暂无题目提示文本。',
+          yourCompositionLabel: '你的作文',
+          yourTranslationLabel: '你的译文',
+          noListeningQuestions: '本卷暂无听力题目。',
+          loadLocalAudioTitle: '加载本地音频文件',
+          loadLocalAudioDesc:
+              '选择或输入本地音频文件路径（支持 .mp3、.m4a、.aac、.wav）。',
+          audioFilePathLabel: '音频文件路径',
+          browseLabel: '浏览...',
+          cancelLabel: '取消',
+          loadLabel: '加载',
+          examPausedTitle: '考试已暂停',
+          examPausedSubtitle: '暂停期间已隐藏文章、题目与计时器。',
+          resumeExamLabel: '继续考试',
+          referenceBadge: '[参考范文]',
+          sampleAnswerLabel: '参考范例',
+          playLabel: '播放',
+          pauseLabel: '暂停',
+          fetchBilibiliAudioLabel: '获取 B站 音频',
+          revealAnswerLabel: '显示答案',
+          noClozeSection: '本卷暂无选词填空部分。',
+          clozeSectionTitle: 'Section A · 选词填空',
+          wordBankHeader: '备选词库 (A–O)',
+          clearAllLabel: '清空本部分',
+          noMatchSection: '本卷暂无长篇阅读部分。',
+          removeHighlightTooltip: '取消高亮',
+          highlightParagraphTooltip: '高亮段落',
+          paragraphOutlineNoteTooltip: '段落大意批注',
+          noCarefulSection: '本卷暂无仔细阅读部分。',
+          noteDialogHint: '记下段落大意或关键词...',
+          deleteLabel: '删除',
+          saveLabel: '保存',
+          previousStatementTooltip: '上一题',
+          nextStatementTooltip: '下一题',
+          noGradedResults: '暂无已评分的考试结果。',
+          exportMdLabel: '导出 .md',
+          copyAiPromptLabel: '复制 AI 批改提示词',
+          exportCancelled: '已取消导出。',
+          aiPromptCopied: 'AI 批改提示词已复制到剪贴板。',
+          scoreBreakdownTitle: '成绩总览',
+          tierStrong: '优秀 (500+)',
+          tierPassing: '及格 (425+)',
+          tierBelow: '未达 425',
+          objectiveHitsLabel: '客观题命中',
+          accuracyLabel: '正确率',
+          totalTimeLabel: '总用时',
+          noObjectiveKeysWarning:
+              '本卷暂无客观题标准答案，可在下方补录自定义答案以立即计算听力与阅读得分。',
+          skippedListeningDetail: '已跳过（按 461.5 折算）',
+          userKeysHelperText:
+              '输入或修改参考答案（如 A–Q），修改后将自动保存并实时刷新上方 710 分总评。',
+          noObjectiveQuestionsInPaper: '本卷暂无客观题。',
+          writingGrammarTitle: '写作六维语法检查',
+          translationGrammarTitle: '翻译六维语法检查',
+          showReferenceLabel: '显示 [参考范文]',
+          hideReferenceLabel: '隐藏 [参考范文]',
+          noGrammarIssues: '六项语法检查未发现明显问题。',
+          yourResponseLabel: '你的作答',
+          noResponsePlaceholder: '（未作答）',
+          objectiveReviewTitle: '客观题逐题解析',
+          wrongOnlyFilter: '仅看错题',
+          flaggedOnlyFilter: '仅看标记',
+          readingClozeGroup: '阅读 — 选词填空',
+          readingMatchGroup: '阅读 — 长篇匹配',
+          readingCarefulGroup: '阅读 — 仔细阅读',
+          readingOtherGroup: '阅读 — 其他',
+          noQuestionsMatchFilter: '当前筛选条件下无题目。',
+          statusCorrect: '正确',
+          statusWrong: '错误',
+          statusNoKey: '无答案',
+          carefulQuestionUnavailable: '仔细阅读题目暂不可用。',
+          matchingStatementUnavailable: '长篇匹配陈述句暂不可用。',
+          clozeDataUnavailable: '选词填空数据暂不可用。',
+          questionDetailsUnavailable: '题目详情暂不可用。',
+          noActiveExamToExport: '当前没有可导出的进行中或已评分试卷。',
+        );
+
+  static AppStrings forLanguage(AppLanguage lang) {
+    return switch (lang) {
+      AppLanguage.en => const AppStrings.en(),
+      AppLanguage.zh => const AppStrings.zh(),
+    };
+  }
+
+  static AppStrings of(BuildContext context) {
+    final AppStringsScope? scope =
+        context.dependOnInheritedWidgetOfExactType<AppStringsScope>();
+    return scope?.strings ?? const AppStrings.en();
+  }
+
+  final AppLanguage language;
+  final String appTitle;
+  final String cet4ExamTitle;
+  final String settingsTitle;
+  final String settingsTooltip;
+  final String closeTooltip;
+  final String doneLabel;
+  final String languageSectionTitle;
+  final String languageEnglish;
+  final String languageChinese;
+  final String appearanceSectionTitle;
+  final String darkModeLabel;
+  final String darkModeSubtitle;
+  final String fontScaleLabel;
+  final String resetFontScaleLabel;
+  final String practiceAudioSectionTitle;
+  final String showTimerInPracticeTitle;
+  final String showTimerInPracticeSubtitle;
+  final String instantRevealTitle;
+  final String instantRevealSubtitle;
+  final String defaultPlaybackSpeedLabel;
+  final String decreaseFontTooltip;
+  final String increaseFontTooltip;
+  final String libraryLightModeTooltip;
+  final String libraryDarkModeTooltip;
+  final String discardLabel;
+  final String resumeLabel;
+  final String searchHint;
+  final String clearSearchTooltip;
+  final String filterAll;
+  final String filterLegacy;
+  final String noPapersLoadedTitle;
+  final String noPapersLoadedSubtitle;
+  final String noMatchingPapersTitle;
+  final String noMatchingPapersSubtitle;
+  final String legacyBadge;
+  final String noListeningBadge;
+  final String sharedAudioBadge;
+  final String noKeysBadge;
+  final String mistakeNotebookTitle;
+  final String unmasteredOnlyLabel;
+  final String noUnmasteredMistakesTitle;
+  final String noMistakesRecordedTitle;
+  final String mistakesEmptySubtitle;
+  final String masteredLabel;
+  final String activeMistakeLabel;
+  final String attemptHistoryTitle;
+  final String noAttemptsTitle;
+  final String noAttemptsSubtitle;
+  final String strictMockModeLabel;
+  final String practiceModeLabel;
+  final String copyMdLabel;
+  final String viewMarkdownReportTooltip;
+  final String markdownCopiedSnackbar;
+  final String copiedToClipboardSnackbar;
+  final String copyLabel;
+  final String startStrictMockLabel;
+  final String prefetchAudioHint;
+  final String downloadingAudio;
+  final String audioReadyLocally;
+  final String prefetchAudioLabel;
+  final String practiceBuilderTitle;
+  final String readingPartsLabel;
+  final String countUpTimerLabel;
+  final String instantAnswerRevealLabel;
+  final String startPracticeLabel;
+  final String backToLibraryTooltip;
+  final String backToLibraryLabel;
+  final String examLightModeTooltip;
+  final String examDarkModeTooltip;
+  final String resumeTooltip;
+  final String pauseExamTooltip;
+  final String submitLabel;
+  final String prevLabel;
+  final String previousQuestionTooltip;
+  final String flaggedLabel;
+  final String flagLabel;
+  final String unflagQuestionTooltip;
+  final String flagQuestionTooltip;
+  final String clearLabel;
+  final String clearAnswerTooltip;
+  final String nextLabel;
+  final String nextQuestionTooltip;
+  final String jumpToQuestionTitle;
+  final String partWritingTitle;
+  final String writingHint;
+  final String partTranslationTitle;
+  final String translationHint;
+  final String noPromptText;
+  final String yourCompositionLabel;
+  final String yourTranslationLabel;
+  final String noListeningQuestions;
+  final String loadLocalAudioTitle;
+  final String loadLocalAudioDesc;
+  final String audioFilePathLabel;
+  final String browseLabel;
+  final String cancelLabel;
+  final String loadLabel;
+  final String examPausedTitle;
+  final String examPausedSubtitle;
+  final String resumeExamLabel;
+  final String referenceBadge;
+  final String sampleAnswerLabel;
+  final String playLabel;
+  final String pauseLabel;
+  final String fetchBilibiliAudioLabel;
+  final String revealAnswerLabel;
+  final String noClozeSection;
+  final String clozeSectionTitle;
+  final String wordBankHeader;
+  final String clearAllLabel;
+  final String noMatchSection;
+  final String removeHighlightTooltip;
+  final String highlightParagraphTooltip;
+  final String paragraphOutlineNoteTooltip;
+  final String noCarefulSection;
+  final String noteDialogHint;
+  final String deleteLabel;
+  final String saveLabel;
+  final String previousStatementTooltip;
+  final String nextStatementTooltip;
+  final String noGradedResults;
+  final String exportMdLabel;
+  final String copyAiPromptLabel;
+  final String exportCancelled;
+  final String aiPromptCopied;
+  final String scoreBreakdownTitle;
+  final String tierStrong;
+  final String tierPassing;
+  final String tierBelow;
+  final String objectiveHitsLabel;
+  final String accuracyLabel;
+  final String totalTimeLabel;
+  final String noObjectiveKeysWarning;
+  final String skippedListeningDetail;
+  final String userKeysHelperText;
+  final String noObjectiveQuestionsInPaper;
+  final String writingGrammarTitle;
+  final String translationGrammarTitle;
+  final String showReferenceLabel;
+  final String hideReferenceLabel;
+  final String noGrammarIssues;
+  final String yourResponseLabel;
+  final String noResponsePlaceholder;
+  final String objectiveReviewTitle;
+  final String wrongOnlyFilter;
+  final String flaggedOnlyFilter;
+  final String readingClozeGroup;
+  final String readingMatchGroup;
+  final String readingCarefulGroup;
+  final String readingOtherGroup;
+  final String noQuestionsMatchFilter;
+  final String statusCorrect;
+  final String statusWrong;
+  final String statusNoKey;
+  final String carefulQuestionUnavailable;
+  final String matchingStatementUnavailable;
+  final String clozeDataUnavailable;
+  final String questionDetailsUnavailable;
+  final String noActiveExamToExport;
+
+  bool get isZh => language == AppLanguage.zh;
+
+  String papersTabLabel(int count) => isZh ? '试卷 ($count)' : 'Papers ($count)';
+
+  String mistakesTabLabel(int count) =>
+      isZh ? '错题 ($count)' : 'Mistakes ($count)';
+
+  String historyTabLabel(int count) =>
+      isZh ? '记录 ($count)' : 'History ($count)';
+
+  String sectionName(SectionKind section, {bool compact = false}) {
+    if (isZh) {
+      return switch (section) {
+        SectionKind.writing => '写作',
+        SectionKind.listening => '听力',
+        SectionKind.reading => '阅读',
+        SectionKind.translation => '翻译',
+      };
+    }
+    return switch (section) {
+      SectionKind.writing => compact ? 'Write' : 'Writing',
+      SectionKind.listening => compact ? 'Listen' : 'Listening',
+      SectionKind.reading => compact ? 'Read' : 'Reading',
+      SectionKind.translation => compact ? 'Trans' : 'Translation',
+    };
+  }
+
+  String readingSubTypeName(ReadingSubType subType) {
+    if (isZh) {
+      return switch (subType) {
+        ReadingSubType.cloze => '选词填空',
+        ReadingSubType.match => '长篇匹配',
+        ReadingSubType.careful => '仔细阅读',
+      };
+    }
+    return switch (subType) {
+      ReadingSubType.cloze => 'Cloze',
+      ReadingSubType.match => 'Match',
+      ReadingSubType.careful => 'Careful',
+    };
+  }
+
+  String inProgressSession(String paperTitle) =>
+      isZh ? '未完成练习：$paperTitle' : 'In-progress session: $paperTitle';
+
+  String sessionMeta(String sectionLabel, String savedLabel) => isZh
+      ? '当前部分：$sectionLabel  •  保存于 $savedLabel'
+      : 'Section: $sectionLabel  •  Saved $savedLabel';
+
+  String sessionSetLabel(String session, int setNumber, {bool legacy = false}) {
+    final String base =
+        isZh ? '$session  •  第 $setNumber 套' : '$session  •  Set $setNumber';
+    if (!legacy) {
+      return base;
+    }
+    return isZh ? '$base  •  旧题型' : '$base  •  Legacy';
+  }
+
+  String warningCountBadge(int count) =>
+      isZh ? '$count 条提示' : '$count warning';
+
+  String yourAnswerLabel(String answer) =>
+      isZh ? '你的作答：$answer' : 'Your answer: $answer';
+
+  String correctAnswerLabel(String answer) =>
+      isZh ? '正确答案：$answer' : 'Correct: $answer';
+
+  String noAudioRawSubtotal(int rawSubtotal) =>
+      isZh ? '无听力（原始分 $rawSubtotal）' : 'No audio (raw $rawSubtotal)';
+
+  String failedToBuildReport(Object error) =>
+      isZh ? '生成报告失败：$error' : 'Failed to build report: $error';
+
+  String failedToLoadReport(Object error) =>
+      isZh ? '加载报告失败：$error' : 'Failed to load report: $error';
+
+  String downloadingAudioPct(int pct) =>
+      isZh ? '正在下载音频 $pct%' : 'Downloading audio $pct%';
+
+  String audioFetchFailed(String message) =>
+      isZh ? '音频下载失败：$message' : 'Audio fetch failed: $message';
+
+  String sectionDisabledNa(String label) =>
+      isZh ? '$label（无）' : '$label (N/A)';
+
+  String wordCountLabel(int count) => isZh ? '$count 词' : '$count words';
+
+  String downloadingBytes(int bytes) =>
+      isZh ? '正在下载音频（$bytes 字节）...' : 'Downloading audio ($bytes bytes)...';
+
+  String audioReadyPath(String path) =>
+      isZh ? '音频已就绪：$path' : 'Audio ready: $path';
+
+  String noAnswerKeyForQuestion(int num) =>
+      isZh ? '第 $num 题暂无参考答案。' : 'No answer key available for Q$num.';
+
+  String answerKeyBanner({
+    required String expected,
+    String extra = '',
+    required bool hasUser,
+    required bool isCorrect,
+    required String userAnswer,
+  }) {
+    if (isZh) {
+      final String tail = hasUser
+          ? (isCorrect ? ' · 正确' : ' · 你的作答：$userAnswer')
+          : '';
+      return '参考答案：$expected$extra$tail';
+    }
+    final String tail = hasUser
+        ? (isCorrect ? ' · Correct' : ' · Your answer: $userAnswer')
+        : '';
+    return 'Answer Key: $expected$extra$tail';
+  }
+
+  String clozeSubtitle(int min, int max) => isZh
+      ? '点击空格 [$min]–[$max]，再从词库中选择单词。'
+      : 'Tap a blank [$min]–[$max], then pick from the word bank.';
+
+  String clozeBlankHeader(int num, String picked) {
+    if (isZh) {
+      return '空格 $num${picked.isNotEmpty ? ' · 已选 $picked' : ''}';
+    }
+    return 'Blank $num${picked.isNotEmpty ? ' · Picked $picked' : ''}';
+  }
+
+  String matchParagraphNoteTitle(String letter) =>
+      isZh ? '段落 $letter 批注' : 'Paragraph $letter Note';
+
+  String matchStatementsHeader(int count) =>
+      isZh ? 'Section B · 信息匹配 ($count)' : 'Section B · Statements ($count)';
+
+  String passageTabLabel(int index) => isZh ? '短文 $index' : 'Passage $index';
+
+  String carefulParagraphNoteTitle(int passageIdx, int paraIdx) => isZh
+      ? '短文 $passageIdx · 第 $paraIdx 段批注'
+      : 'Passage $passageIdx · ¶$paraIdx Note';
+
+  String passageQuestionsHeader(int passageIdx, int count) => isZh
+      ? '短文 $passageIdx 题目 ($count)'
+      : 'Passage $passageIdx Questions ($count)';
+
+  String assignParagraphTooltip(String letter) => isZh
+      ? '点按将 $letter 匹配到当前题目 · 长按排除'
+      : 'Tap to assign $letter to active statement · Long-press to eliminate';
+
+  String noteInlinePrefix(String note) => isZh ? '批注：$note' : 'Note: $note';
+
+  String reportExported(String location) =>
+      isZh ? '报告已导出至 $location' : 'Report exported to $location';
+
+  String exportFailed(String message) =>
+      isZh ? '导出失败：$message' : 'Export failed: $message';
+
+  String noAudioScaleNote(int rawSubtotal, int total710) => isZh
+      ? '换算说明：本次未启用听力——写作、阅读、翻译三项原始分 $rawSubtotal / 461.5 已按比例折算为 $total710 / 710。'
+      : 'Scale note: Listening was skipped/inactive — raw subtotal $rawSubtotal / 461.5 (Writing + Reading + Translation) is pro-rated to $total710 / 710.';
+
+  String est15Detail(int score15) =>
+      isZh ? '估分 $score15 / 15' : 'Est. $score15 / 15';
+
+  String correctCountDetail(int correct, int total) =>
+      isZh ? '答对 $correct / $total' : '$correct / $total correct';
+
+  String missingAnswerKeysHeader(int count) => isZh
+      ? '缺失参考答案 ($count) — 自定义答案编辑'
+      : 'Missing Answer Keys ($count) — User Key Editor';
+
+  String userKeyOverridesHeader(int count) => isZh
+      ? '自定义答案覆盖 ($count)'
+      : 'User Answer Key Overrides ($count)';
+
+  String youLabel(String ans) => isZh ? '你选：$ans' : 'You: $ans';
+
+  String keyLabel(String key) => isZh ? '答案：$key' : 'Key: $key';
+
+  String listeningStemUnavailable(int num) =>
+      isZh ? '听力第 $num 题（题干暂不可用）。' : 'Listening Q$num (stem unavailable).';
+
+  String clozeWordComparison(String userWord, String keyWord) => isZh
+      ? '所选词：$userWord  •  参考词：$keyWord'
+      : 'Selected word: $userWord  •  Key word: $keyWord';
+
+  String clozeBlankLabel(int num) =>
+      isZh ? '选词填空第 $num 空' : 'Banked Cloze blank $num';
+
+  String failedToSaveUserKeys(Object error) =>
+      isZh ? '保存自定义答案失败：$error' : 'Failed to save user keys: $error';
+
+  String failedToSaveAttempt(Object error) =>
+      isZh ? '保存作答记录失败：$error' : 'Failed to save attempt: $error';
+}

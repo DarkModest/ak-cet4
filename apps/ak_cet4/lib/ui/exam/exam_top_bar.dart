@@ -4,7 +4,9 @@ import 'package:cet4_core/cet4_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/ak_cet4_controller.dart';
+import '../../l10n/app_strings.dart';
 import '../../theme/ak_cet4_theme.dart';
+import '../settings/settings_dialog.dart';
 
 class ExamTopBar extends StatelessWidget {
   const ExamTopBar({
@@ -19,6 +21,7 @@ class ExamTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AkCet4Tokens tokens = AkCet4Tokens.of(context);
+    final AppStrings s = AppStrings.of(context);
     final RunningPhase? running = switch (state.phase) {
       final RunningPhase r => r,
       PausedVeilPhase(:final RunningPhase resumeTo) => resumeTo,
@@ -39,9 +42,9 @@ class ExamTopBar extends StatelessWidget {
           builder: (BuildContext context, BoxConstraints constraints) {
             final bool isCompact = constraints.maxWidth <= 900;
             if (isCompact) {
-              return _buildCompactBar(context, tokens, running, isPaused);
+              return _buildCompactBar(context, tokens, s, running, isPaused);
             }
-            return _buildWideBar(context, tokens, running, isPaused);
+            return _buildWideBar(context, tokens, s, running, isPaused);
           },
         ),
       ),
@@ -51,10 +54,11 @@ class ExamTopBar extends StatelessWidget {
   Widget _buildWideBar(
     BuildContext context,
     AkCet4Tokens tokens,
+    AppStrings s,
     RunningPhase? running,
     bool isPaused,
   ) {
-    final String paperTitle = state.paper?.summary.title ?? 'CET-4 Exam';
+    final String paperTitle = state.paper?.summary.title ?? s.cet4ExamTitle;
     final bool showReadingSubs = running?.section == SectionKind.reading;
     final String? timerText = _formatTimer(running);
 
@@ -62,7 +66,7 @@ class ExamTopBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Row(
         children: <Widget>[
-          _ExitButton(onPressed: _onExit),
+          _ExitButton(onPressed: _onExit, tooltip: s.backToLibraryTooltip),
           const SizedBox(width: 8),
           Flexible(
             flex: 2,
@@ -84,7 +88,7 @@ class ExamTopBar extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  _buildSectionChips(tokens, running),
+                  _buildSectionChips(tokens, s, running),
                   if (showReadingSubs) ...<Widget>[
                     const SizedBox(width: 10),
                     Container(
@@ -93,7 +97,7 @@ class ExamTopBar extends StatelessWidget {
                       color: tokens.borderHairline,
                     ),
                     const SizedBox(width: 10),
-                    _buildReadingSubChips(tokens),
+                    _buildReadingSubChips(tokens, s),
                   ],
                 ],
               ),
@@ -111,17 +115,22 @@ class ExamTopBar extends StatelessWidget {
           _FontScaleButtons(
             controller: controller,
             tokens: tokens,
+            s: s,
           ),
           const SizedBox(width: 4),
-          _DarkModeButton(controller: controller, tokens: tokens),
+          _DarkModeButton(controller: controller, tokens: tokens, s: s),
+          const SizedBox(width: 2),
+          _SettingsButton(controller: controller, tokens: tokens, s: s),
           const SizedBox(width: 4),
           _PauseButton(
             isPaused: isPaused,
             tokens: tokens,
+            s: s,
             onPressed: _onTogglePause,
           ),
           const SizedBox(width: 8),
           _SubmitButton(
+            label: s.submitLabel,
             onPressed: isPaused ? null : _onSubmit,
             compact: false,
           ),
@@ -133,6 +142,7 @@ class ExamTopBar extends StatelessWidget {
   Widget _buildCompactBar(
     BuildContext context,
     AkCet4Tokens tokens,
+    AppStrings s,
     RunningPhase? running,
     bool isPaused,
   ) {
@@ -146,12 +156,16 @@ class ExamTopBar extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              _ExitButton(onPressed: _onExit, compact: true),
+              _ExitButton(
+                onPressed: _onExit,
+                tooltip: s.backToLibraryTooltip,
+                compact: true,
+              ),
               const SizedBox(width: 4),
               Expanded(
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
-                  child: _buildSectionChips(tokens, running, compact: true),
+                  child: _buildSectionChips(tokens, s, running, compact: true),
                 ),
               ),
               const SizedBox(width: 6),
@@ -167,11 +181,13 @@ class ExamTopBar extends StatelessWidget {
               _PauseButton(
                 isPaused: isPaused,
                 tokens: tokens,
+                s: s,
                 onPressed: _onTogglePause,
                 compact: true,
               ),
               const SizedBox(width: 4),
               _SubmitButton(
+                label: s.submitLabel,
                 onPressed: isPaused ? null : _onSubmit,
                 compact: true,
               ),
@@ -184,7 +200,7 @@ class ExamTopBar extends StatelessWidget {
                 child: showReadingSubs
                     ? SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
-                        child: _buildReadingSubChips(tokens, compact: true),
+                        child: _buildReadingSubChips(tokens, s, compact: true),
                       )
                     : Text(
                         state.paper?.summary.title ?? '',
@@ -199,12 +215,21 @@ class ExamTopBar extends StatelessWidget {
               _FontScaleButtons(
                 controller: controller,
                 tokens: tokens,
+                s: s,
                 compact: true,
               ),
               const SizedBox(width: 2),
               _DarkModeButton(
                 controller: controller,
                 tokens: tokens,
+                s: s,
+                compact: true,
+              ),
+              const SizedBox(width: 2),
+              _SettingsButton(
+                controller: controller,
+                tokens: tokens,
+                s: s,
                 compact: true,
               ),
             ],
@@ -216,6 +241,7 @@ class ExamTopBar extends StatelessWidget {
 
   Widget _buildSectionChips(
     AkCet4Tokens tokens,
+    AppStrings s,
     RunningPhase? running, {
     bool compact = false,
   }) {
@@ -226,7 +252,7 @@ class ExamTopBar extends StatelessWidget {
         for (int i = 0; i < state.sectionOrder.length; i++) ...<Widget>[
           if (i > 0) SizedBox(width: compact ? 4 : 6),
           _TopPill(
-            label: _sectionLabel(state.sectionOrder[i], compact: compact),
+            label: s.sectionName(state.sectionOrder[i], compact: compact),
             selected: running?.section == state.sectionOrder[i],
             submitted: state.sectionSubmitted[state.sectionOrder[i]] ?? false,
             disabled: strict &&
@@ -243,7 +269,8 @@ class ExamTopBar extends StatelessWidget {
   }
 
   Widget _buildReadingSubChips(
-    AkCet4Tokens tokens, {
+    AkCet4Tokens tokens,
+    AppStrings s, {
     bool compact = false,
   }) {
     final List<ReadingSubType> subTypes = _visibleReadingSubTypes();
@@ -253,7 +280,7 @@ class ExamTopBar extends StatelessWidget {
         for (int i = 0; i < subTypes.length; i++) ...<Widget>[
           if (i > 0) SizedBox(width: compact ? 4 : 6),
           _TopPill(
-            label: _readingSubLabel(subTypes[i]),
+            label: s.readingSubTypeName(subTypes[i]),
             selected: state.activeReadingSubType == subTypes[i],
             compact: compact,
             tokens: tokens,
@@ -336,38 +363,23 @@ class ExamTopBar extends StatelessWidget {
   void _onSubmit() {
     controller.dispatch(const SubmitAttempt());
   }
-
-  static String _sectionLabel(SectionKind section, {required bool compact}) {
-    return switch (section) {
-      SectionKind.writing => compact ? 'Write' : 'Writing',
-      SectionKind.listening => compact ? 'Listen' : 'Listening',
-      SectionKind.reading => compact ? 'Read' : 'Reading',
-      SectionKind.translation => compact ? 'Trans' : 'Translation',
-    };
-  }
-
-  static String _readingSubLabel(ReadingSubType subType) {
-    return switch (subType) {
-      ReadingSubType.cloze => 'Cloze',
-      ReadingSubType.match => 'Match',
-      ReadingSubType.careful => 'Careful',
-    };
-  }
 }
 
 class _ExitButton extends StatelessWidget {
   const _ExitButton({
     required this.onPressed,
+    required this.tooltip,
     this.compact = false,
   });
 
   final VoidCallback onPressed;
+  final String tooltip;
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
     return IconButton(
-      tooltip: 'Back to Library',
+      tooltip: tooltip,
       onPressed: onPressed,
       visualDensity: VisualDensity.standard,
       padding: const EdgeInsets.all(8),
@@ -501,11 +513,13 @@ class _FontScaleButtons extends StatelessWidget {
   const _FontScaleButtons({
     required this.controller,
     required this.tokens,
+    required this.s,
     this.compact = false,
   });
 
   final AkCet4Controller controller;
   final AkCet4Tokens tokens;
+  final AppStrings s;
   final bool compact;
 
   @override
@@ -515,7 +529,7 @@ class _FontScaleButtons extends StatelessWidget {
       children: <Widget>[
         _ScaleStepButton(
           label: 'A-',
-          tooltip: 'Decrease font size',
+          tooltip: s.decreaseFontTooltip,
           compact: compact,
           tokens: tokens,
           onTap: () => unawaited(
@@ -525,7 +539,7 @@ class _FontScaleButtons extends StatelessWidget {
         const SizedBox(width: 4),
         _ScaleStepButton(
           label: 'A+',
-          tooltip: 'Increase font size',
+          tooltip: s.increaseFontTooltip,
           compact: compact,
           tokens: tokens,
           onTap: () => unawaited(
@@ -588,27 +602,62 @@ class _DarkModeButton extends StatelessWidget {
   const _DarkModeButton({
     required this.controller,
     required this.tokens,
+    required this.s,
     this.compact = false,
   });
 
   final AkCet4Controller controller;
   final AkCet4Tokens tokens;
+  final AppStrings s;
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final bool dark = controller.isDarkMode;
     return IconButton(
-      tooltip: dark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+      tooltip: dark ? s.examLightModeTooltip : s.examDarkModeTooltip,
       onPressed: () => unawaited(controller.toggleDarkMode()),
       visualDensity: VisualDensity.standard,
       padding: const EdgeInsets.all(8),
       constraints: BoxConstraints(
-        minWidth: compact ? 44 : 38,
-        minHeight: compact ? 44 : 38,
+        minWidth: compact ? 38 : 38,
+        minHeight: compact ? 38 : 38,
       ),
       icon: Icon(
         dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+        size: compact ? 18 : 20,
+        color: tokens.textSecondary,
+      ),
+    );
+  }
+}
+
+class _SettingsButton extends StatelessWidget {
+  const _SettingsButton({
+    required this.controller,
+    required this.tokens,
+    required this.s,
+    this.compact = false,
+  });
+
+  final AkCet4Controller controller;
+  final AkCet4Tokens tokens;
+  final AppStrings s;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: s.settingsTooltip,
+      onPressed: () => unawaited(showSettingsDialog(context, controller)),
+      visualDensity: VisualDensity.standard,
+      padding: const EdgeInsets.all(8),
+      constraints: BoxConstraints(
+        minWidth: compact ? 38 : 38,
+        minHeight: compact ? 38 : 38,
+      ),
+      icon: Icon(
+        Icons.settings_outlined,
         size: compact ? 18 : 20,
         color: tokens.textSecondary,
       ),
@@ -620,19 +669,21 @@ class _PauseButton extends StatelessWidget {
   const _PauseButton({
     required this.isPaused,
     required this.tokens,
+    required this.s,
     required this.onPressed,
     this.compact = false,
   });
 
   final bool isPaused;
   final AkCet4Tokens tokens;
+  final AppStrings s;
   final VoidCallback onPressed;
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
     return IconButton(
-      tooltip: isPaused ? 'Resume' : 'Pause Exam',
+      tooltip: isPaused ? s.resumeTooltip : s.pauseExamTooltip,
       onPressed: onPressed,
       visualDensity: VisualDensity.standard,
       padding: const EdgeInsets.all(8),
@@ -651,10 +702,12 @@ class _PauseButton extends StatelessWidget {
 
 class _SubmitButton extends StatelessWidget {
   const _SubmitButton({
+    required this.label,
     required this.onPressed,
     required this.compact,
   });
 
+  final String label;
   final VoidCallback? onPressed;
   final bool compact;
 
@@ -671,7 +724,7 @@ class _SubmitButton extends StatelessWidget {
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
       child: Text(
-        'Submit',
+        label,
         style: TextStyle(fontSize: compact ? 12 : 13),
       ),
     );

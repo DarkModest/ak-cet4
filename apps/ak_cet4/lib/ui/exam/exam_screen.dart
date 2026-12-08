@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/ak_cet4_controller.dart';
+import '../../l10n/app_strings.dart';
 import '../../theme/ak_cet4_theme.dart';
 import 'exam_bottom_bar.dart';
 import 'exam_top_bar.dart';
@@ -26,7 +27,7 @@ class ExamScreen extends StatefulWidget {
 
 class _ExamScreenState extends State<ExamScreen> {
   static const List<String> _mcqLetters = <String>['A', 'B', 'C', 'D'];
-  static const List<double> _speedOptions = <double>[0.8, 1.0, 1.2];
+  static const List<double> _speedOptions = <double>[0.8, 1.0, 1.2, 1.5];
   static final RegExp _wordRe = RegExp(r'\S+');
 
   late final TextEditingController _writingController;
@@ -157,17 +158,19 @@ class _ExamScreenState extends State<ExamScreen> {
     RunningPhase running,
     ExamPaper paper,
   ) {
+    final AppStrings s = AppStrings.of(context);
     switch (running.section) {
       case SectionKind.writing:
         return _buildDraftWorkspace(
           context,
           tokens,
+          s,
           state: state,
           paper: paper,
           section: SectionKind.writing,
-          title: 'Part I · Writing',
+          title: s.partWritingTitle,
           prompt: paper.writingPrompt,
-          hint: 'Write your essay here (recommended 120–180 words)...',
+          hint: s.writingHint,
           referenceText: paper.references.writing,
           textController: _writingController,
           focusNode: _writingFocus,
@@ -182,12 +185,13 @@ class _ExamScreenState extends State<ExamScreen> {
         return _buildDraftWorkspace(
           context,
           tokens,
+          s,
           state: state,
           paper: paper,
           section: SectionKind.translation,
-          title: 'Part IV · Translation',
+          title: s.partTranslationTitle,
           prompt: paper.translationZh,
-          hint: 'Translate the Chinese passage into English...',
+          hint: s.translationHint,
           referenceText: paper.references.translation,
           textController: _translationController,
           focusNode: _translationFocus,
@@ -210,13 +214,10 @@ class _ExamScreenState extends State<ExamScreen> {
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // Writing & Translation
-  // ---------------------------------------------------------------------------
-
   Widget _buildDraftWorkspace(
     BuildContext context,
-    AkCet4Tokens tokens, {
+    AkCet4Tokens tokens,
+    AppStrings s, {
     required ExamState state,
     required ExamPaper paper,
     required SectionKind section,
@@ -256,7 +257,7 @@ class _ExamScreenState extends State<ExamScreen> {
                   border: Border.all(color: tokens.borderHairline),
                 ),
                 child: Text(
-                  prompt.isEmpty ? 'No prompt text in this paper.' : prompt,
+                  prompt.isEmpty ? s.noPromptText : prompt,
                   style: AkCet4Theme.passageStyle(
                     tokens,
                     scale: widget.controller.fontScale,
@@ -287,8 +288,8 @@ class _ExamScreenState extends State<ExamScreen> {
                 children: <Widget>[
                   Text(
                     section == SectionKind.writing
-                        ? 'Your Composition'
-                        : 'Your Translation',
+                        ? s.yourCompositionLabel
+                        : s.yourTranslationLabel,
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                           color: tokens.textPrimary,
                           fontWeight: FontWeight.w700,
@@ -306,7 +307,7 @@ class _ExamScreenState extends State<ExamScreen> {
                       border: Border.all(color: tokens.borderHairline),
                     ),
                     child: Text(
-                      '$wordCount words',
+                      s.wordCountLabel(wordCount),
                       style: AkCet4Theme.tabularStyle(
                         (Theme.of(context).textTheme.labelMedium ??
                                 const TextStyle(fontSize: 13))
@@ -334,6 +335,7 @@ class _ExamScreenState extends State<ExamScreen> {
                       : null,
                   style: TextStyle(
                     fontFamily: AkCet4Theme.uiFontFamily,
+                    fontFamilyFallback: AkCet4Theme.cjkFontFallback,
                     fontSize: 15 * widget.controller.fontScale,
                     height: 1.6,
                     color: tokens.textPrimary,
@@ -399,7 +401,7 @@ class _ExamScreenState extends State<ExamScreen> {
           child: !hasQuestions && paper.listeningSections.isEmpty
               ? Center(
                   child: Text(
-                    'No listening questions in this paper.',
+                    AppStrings.of(context).noListeningQuestions,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: tokens.textSecondary,
                         ),
@@ -587,14 +589,15 @@ class _ExamScreenState extends State<ExamScreen> {
       await showDialog<void>(
         context: context,
         builder: (BuildContext dialogContext) {
+          final AppStrings s = AppStrings.of(dialogContext);
           return AlertDialog(
-            title: const Text('Load Local Audio File'),
+            title: Text(s.loadLocalAudioTitle),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 Text(
-                  'Select or enter a local audio file path (.mp3, .m4a, .aac, .wav).',
+                  s.loadLocalAudioDesc,
                   style: Theme.of(dialogContext).textTheme.bodySmall?.copyWith(
                         color: tokens.textSecondary,
                       ),
@@ -602,8 +605,8 @@ class _ExamScreenState extends State<ExamScreen> {
                 const SizedBox(height: 10),
                 TextField(
                   controller: pathCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Audio file path',
+                  decoration: InputDecoration(
+                    labelText: s.audioFilePathLabel,
                     hintText: 'C:/path/to/listening.m4a',
                   ),
                 ),
@@ -635,11 +638,11 @@ class _ExamScreenState extends State<ExamScreen> {
                     // Fallback to manual text entry when file_selector plugin is absent.
                   }
                 },
-                child: const Text('Browse...'),
+                child: Text(s.browseLabel),
               ),
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(),
-                child: const Text('Cancel'),
+                child: Text(s.cancelLabel),
               ),
               FilledButton(
                 onPressed: () {
@@ -649,7 +652,7 @@ class _ExamScreenState extends State<ExamScreen> {
                     Navigator.of(dialogContext).pop();
                   }
                 },
-                child: const Text('Load'),
+                child: Text(s.loadLabel),
               ),
             ],
           );
@@ -676,6 +679,7 @@ class _PausedVeilOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppStrings s = AppStrings.of(context);
     return Container(
       width: double.infinity,
       color: tokens.bgPage,
@@ -696,7 +700,7 @@ class _PausedVeilOverlay extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Exam Paused',
+                    s.examPausedTitle,
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                           color: tokens.textPrimary,
                           fontWeight: FontWeight.w700,
@@ -704,7 +708,7 @@ class _PausedVeilOverlay extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    '$paperTitle · ${_sectionTitle(section)}',
+                    '$paperTitle · ${s.sectionName(section)}',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: tokens.textSecondary,
@@ -712,7 +716,7 @@ class _PausedVeilOverlay extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Passages, questions, and timer are hidden while paused.',
+                    s.examPausedSubtitle,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: tokens.textMuted,
@@ -722,7 +726,7 @@ class _PausedVeilOverlay extends StatelessWidget {
                   FilledButton.icon(
                     onPressed: onResume,
                     icon: const Icon(Icons.play_arrow),
-                    label: const Text('Resume Exam'),
+                    label: Text(s.resumeExamLabel),
                   ),
                 ],
               ),
@@ -731,15 +735,6 @@ class _PausedVeilOverlay extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  static String _sectionTitle(SectionKind section) {
-    return switch (section) {
-      SectionKind.writing => 'Writing',
-      SectionKind.listening => 'Listening',
-      SectionKind.reading => 'Reading',
-      SectionKind.translation => 'Translation',
-    };
   }
 }
 
@@ -760,6 +755,7 @@ class _ReferenceSampleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppStrings s = AppStrings.of(context);
     return Container(
       decoration: BoxDecoration(
         color: tokens.bgSurface,
@@ -786,7 +782,7 @@ class _ReferenceSampleCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
-                      '[REFERENCE]',
+                      s.referenceBadge,
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                             color: tokens.accent,
                             fontWeight: FontWeight.w700,
@@ -796,7 +792,7 @@ class _ReferenceSampleCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Sample Answer',
+                      s.sampleAnswerLabel,
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
                             color: tokens.textPrimary,
                             fontWeight: FontWeight.w600,
@@ -842,6 +838,7 @@ class _ListeningAudioBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppStrings s = AppStrings.of(context);
     final AudioPlaybackState audio = controller.audioState;
     final AudioFetchEvent? fetchEvent = controller.audioFetchEvent;
     final bool isPlaying = audio.status == AudioPlaybackStatus.playing;
@@ -873,7 +870,7 @@ class _ListeningAudioBar extends StatelessWidget {
                   const AudioControl(action: AudioControlAction.togglePlayPause),
                 ),
                 icon: Icon(isPlaying ? Icons.pause : Icons.play_arrow, size: 18),
-                label: Text(isPlaying ? 'Pause' : 'Play'),
+                label: Text(isPlaying ? s.pauseLabel : s.playLabel),
               ),
               Text(
                 '${_formatMs(posMs)} / ${_formatMs(durationMs)}',
@@ -906,19 +903,19 @@ class _ListeningAudioBar extends StatelessWidget {
                             controller.fetchBiliAudioForPaper(summary),
                           ),
                   icon: const Icon(Icons.cloud_download_outlined, size: 17),
-                  label: const Text('Fetch Bilibili Audio'),
+                  label: Text(s.fetchBilibiliAudioLabel),
                 ),
               if (missingBiliPage)
                 FilledButton.tonalIcon(
                   onPressed: onLoadLocalFile,
                   icon: const Icon(Icons.folder_open, size: 17),
-                  label: const Text('Load Local Audio File'),
+                  label: Text(s.loadLocalAudioTitle),
                 )
               else
                 OutlinedButton.icon(
                   onPressed: onLoadLocalFile,
                   icon: const Icon(Icons.folder_open, size: 17),
-                  label: const Text('Load Local Audio File'),
+                  label: Text(s.loadLocalAudioTitle),
                 ),
             ],
           ),
@@ -934,7 +931,7 @@ class _ListeningAudioBar extends StatelessWidget {
                     )
                 : null,
           ),
-          if (fetchEvent != null) _buildFetchStatus(context, fetchEvent),
+          if (fetchEvent != null) _buildFetchStatus(context, fetchEvent, s),
           if (audio.errorMessage != null &&
               audio.errorMessage!.isNotEmpty)
             Text(
@@ -948,7 +945,11 @@ class _ListeningAudioBar extends StatelessWidget {
     );
   }
 
-  Widget _buildFetchStatus(BuildContext context, AudioFetchEvent event) {
+  Widget _buildFetchStatus(
+    BuildContext context,
+    AudioFetchEvent event,
+    AppStrings s,
+  ) {
     switch (event) {
       case AudioFetchProgress():
         return Column(
@@ -957,7 +958,7 @@ class _ListeningAudioBar extends StatelessWidget {
             LinearProgressIndicator(value: event.fraction),
             const SizedBox(height: 4),
             Text(
-              'Downloading audio (${event.receivedBytes} bytes)...',
+              s.downloadingBytes(event.receivedBytes),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: tokens.textSecondary,
                   ),
@@ -966,7 +967,7 @@ class _ListeningAudioBar extends StatelessWidget {
         );
       case AudioFetchCompleted(:final String localPath):
         return Text(
-          'Audio ready: $localPath',
+          s.audioReadyPath(localPath),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -975,7 +976,7 @@ class _ListeningAudioBar extends StatelessWidget {
         );
       case AudioFetchFailed(:final String message):
         return Text(
-          'Audio fetch failed: $message',
+          s.audioFetchFailed(message),
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: tokens.statusError,
               ),
@@ -1167,6 +1168,7 @@ class _ListeningRevealRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppStrings s = AppStrings.of(context);
     final bool isRevealed = state.revealedQuestions.contains(questionNum) ||
         (practiceMode.instantReveal && userAnswer.isNotEmpty);
     if (!isRevealed) {
@@ -1176,7 +1178,7 @@ class _ListeningRevealRow extends StatelessWidget {
           onPressed: () =>
               controller.dispatch(RevealPracticeAnswer(questionNum)),
           icon: const Icon(Icons.visibility_outlined, size: 16),
-          label: const Text('Reveal Answer'),
+          label: Text(s.revealAnswerLabel),
         ),
       );
     }
@@ -1188,7 +1190,7 @@ class _ListeningRevealRow extends StatelessWidget {
         .toUpperCase();
     if (expected.isEmpty) {
       return Text(
-        'No answer key available for Q${questionNum.value}.',
+        s.noAnswerKeyForQuestion(questionNum.value),
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: tokens.textSecondary,
             ),
@@ -1213,7 +1215,12 @@ class _ListeningRevealRow extends StatelessWidget {
         border: Border.all(color: fg.withValues(alpha: 0.4)),
       ),
       child: Text(
-        'Answer Key: $expected${hasUser ? (isCorrect ? ' · Correct' : ' · Your answer: $userAnswer') : ''}',
+        s.answerKeyBanner(
+          expected: expected,
+          hasUser: hasUser,
+          isCorrect: isCorrect,
+          userAnswer: userAnswer,
+        ),
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: fg,
               fontWeight: FontWeight.w600,

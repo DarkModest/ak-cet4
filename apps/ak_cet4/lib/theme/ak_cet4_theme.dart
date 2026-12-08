@@ -155,6 +155,12 @@ final class AkCet4Tokens extends ThemeExtension<AkCet4Tokens> {
 abstract final class AkCet4Theme {
   static const String uiFontFamily = 'PlusJakartaSans';
   static const String passageFontFamily = 'Newsreader';
+  static const List<String> cjkFontFallback = <String>[
+    'Microsoft YaHei',
+    'PingFang SC',
+    'Noto Sans SC',
+    'sans-serif',
+  ];
 
   static ThemeData light() => _buildTheme(
         brightness: Brightness.light,
@@ -169,6 +175,7 @@ abstract final class AkCet4Theme {
   static TextStyle passageStyle(AkCet4Tokens tokens, {double scale = 1.0}) {
     return TextStyle(
       fontFamily: passageFontFamily,
+      fontFamilyFallback: cjkFontFallback,
       fontSize: 18 * scale,
       height: 1.72,
       color: tokens.textPrimary,
@@ -245,6 +252,7 @@ abstract final class AkCet4Theme {
       useMaterial3: true,
       brightness: brightness,
       fontFamily: uiFontFamily,
+      fontFamilyFallback: cjkFontFallback,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: tokens.bgPage,
       canvasColor: tokens.bgPage,

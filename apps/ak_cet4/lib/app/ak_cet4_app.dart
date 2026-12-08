@@ -1,6 +1,7 @@
 import 'package:cet4_core/cet4_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_strings.dart';
 import '../theme/ak_cet4_theme.dart';
 import '../ui/exam/exam_screen.dart';
 import '../ui/keyboard/exam_shortcuts.dart';
@@ -21,13 +22,20 @@ class AkCet4App extends StatelessWidget {
     return ListenableBuilder(
       listenable: controller,
       builder: (BuildContext context, Widget? child) {
-        return MaterialApp(
-          title: 'AK CET-4',
-          debugShowCheckedModeBanner: false,
-          theme: AkCet4Theme.light(),
-          darkTheme: AkCet4Theme.dark(),
-          themeMode: controller.isDarkMode ? ThemeMode.dark : ThemeMode.light,
-          home: _buildHome(),
+        final AppStrings strings = controller.strings;
+        return AppStringsScope(
+          strings: strings,
+          child: MaterialApp(
+            title: strings.appTitle,
+            debugShowCheckedModeBanner: false,
+            locale: Locale(controller.language.code),
+            supportedLocales: const <Locale>[Locale('en'), Locale('zh')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            theme: AkCet4Theme.light(),
+            darkTheme: AkCet4Theme.dark(),
+            themeMode: controller.isDarkMode ? ThemeMode.dark : ThemeMode.light,
+            home: _buildHome(),
+          ),
         );
       },
     );
