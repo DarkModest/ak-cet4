@@ -1,40 +1,54 @@
 # AK-CET4
 
-AK-CET4 已从单文件网页工具重构为基于 Dart 与 Flutter 的跨平台原生大学英语四级模拟考试应用。当前工程覆盖 Windows、macOS、Linux、Android、iOS 与 iPadOS。仓库同时原样保留 v1.3.1 单文件网页版 `ak-cet4.html`。
+AK-CET4 是一个基于 Dart 与 Flutter 的跨平台原生大学英语四级模拟考试应用（当前原生版本 `v1.0.0`），覆盖 Windows、macOS、Linux、Android、iOS 与 iPadOS。仓库同时在根目录保留 v1.3.1 单文件网页版 `ak-cet4.html`。
 
-## 项目概览
+## 界面预览
 
-工程采用领域核心与多端壳层分离的结构。
+| 试卷库与级联选卷（浅色 / 英文） | 设置与双语切换（浅色 / 中文） |
+|---|---|
+| ![试卷库与级联选卷](docs/screenshots/library.png) | ![设置与双语切换](docs/screenshots/settings-zh.png) |
 
-- `packages/cet4_core` 为纯 Dart 领域核心，不依赖 Flutter 与平台接口。内部包含题库解析、考试状态机 `ExamReducer`、710 分制评分器 `ExamGrader`、6 类语法检测器 `GrammarChecker` 与 Markdown 报告生成器 `MarkdownReportBuilder`。
-- `apps/ak_cet4` 为 Flutter 原生应用。应用集成了 `material_ui` 界面组件、Drift SQLite 本地持久化、B 站音频流拉取器 `BiliAudioFetcher`、`media_kit` 音频播放器与原生文件导出适配层。
-- `papers/` 保存 70 份经过严格格式校验的规范 `.txt` 真题文本及索引 `papers/papers_index.json`。同步脚本会将其镜像至 `apps/ak_cet4/assets/papers/` 并打入安装包。
+| 阅读作答与选词填空（深色模式） | 710 评分与六类语法检测 |
+|---|---|
+| ![阅读作答与选词填空](docs/screenshots/exam-reading-dark.png) | ![710 评分与六类语法检测](docs/screenshots/results.png) |
+
+## 项目结构
+
+工程将纯 Dart 领域核心与 Flutter 多端壳层分离，并配套语料校验脚本与本地验证工具。
+
+- `packages/cet4_core` 是纯 Dart 领域核心，不依赖 Flutter 与平台接口。内部包含题库解析器 `PaperCorpusParser`、考试状态机 `ExamReducer`、710 分制评分器 `ExamGrader`、6 类语法检测器 `GrammarChecker` 与 Markdown 报告生成器 `MarkdownReportBuilder`。
+- `apps/ak_cet4` 是 Flutter 原生应用（`pubspec.yaml` 版本 `1.0.0+1`，[app_version.dart](apps/ak_cet4/lib/app/app_version.dart) 导出 `v1.0.0`）。应用集成 `material_ui` 界面组件、中英双语字符串表 `AppStrings`、Drift SQLite（Schema v2）本地持久化、B 站音频流拉取器 `BiliAudioFetcher`、`media_kit` 音频播放器与原生文件导出适配层。
+- `papers/` 保存 70 份经过严格格式校验的规范 `.txt` 真题文本及索引 `papers/papers_index.json`。同步脚本 `tools/sync_assets.py` 会将其镜像至 `apps/ak_cet4/assets/papers/` 并打入安装包。
+- `tools/paper-pipeline/` 提供离线语料构建、清洗与严格校验脚本，并附带 `unittest` 测试套件。
+- `.agents/skills/` 包含本地验证技能 `verify-ak-cet4`（含六份功能说明文档与隔离 SQLite 驱动脚本 `verify.ps1`）与 TLA+/TLC 状态机形式化验证技能 `verify-exam-engine`。
 - `ak-cet4.html` 为 v1.3.1 单文件纯前端基线版本，保留在仓库根目录供离线浏览器直接使用。
 
-## 题库与模式
+## 题库与功能
 
-应用内置 `2016.06` 至 `2026.06` 共 24 个考次、70 份规范 `.txt` 真题。当前语料均已通过严格模式检验且保持 0 错误，zip 压缩后体积为 610,342 bytes（0.582 MB，见 [proofread_report.md](papers/proofread_report.md)）。`2014` 至 `2015` 早期旧题型考次尚未纳入当前内置语料，可通过 `ak-cet4.html` 本地导入 PDF 使用。
+应用内置 `2016.06` 至 `2026.06` 共 24 个考次、70 份规范 `.txt` 真题。当前语料通过严格模式检验且保持 0 错误，LF 归一化后的 zip 压缩体积为 `658,908 bytes`（`0.628 MB`，见 [proofread_report.md](papers/proofread_report.md)）。`2014` 至 `2015` 早期旧题型考次尚未纳入当前内置语料，可通过 `ak-cet4.html` 本地导入 PDF 使用。
 
-应用提供全真模考与自由练习两种作答模式，并配套本地存储、评分分析与音频能力。
-
-- **全真模考（`StrictMockMode`）**。按真实考场顺序推进写作、听力、阅读与翻译四节。各节严格倒计时，写作 30 分钟、听力 25 分钟、阅读 40 分钟、翻译 30 分钟。单节超时自动提交并切入下一节，已提交章节不可回退修改。
-- **自由练习（`PracticeMode`）**。支持自选作答科目与阅读子题型（选词填空 `Cloze`、段落匹配 `Match`、仔细阅读 `Careful`），可切换正计时或倒计时，并可开启即时核对答案。
-- **断点续考与错题本**。通过 Drift SQLite 持久化当前作答快照、历史成绩与错题记录。应用意外退出后重新打开试卷库时，顶部会提示一键恢复未完成场次；错题按题目去重沉淀至错题本并支持标记已掌握。
-- **710 评分、语法检测与报告导出**。交卷后按 710 分制自动核算总分与各单项分，客观题逐题对照答案，写作与翻译自动运行 6 类基础语法规则检测（冠词、主谓一致、固定搭配、常见拼写、中式英语、时态，并在内容为空或词数过少时给出空卷提示）。成绩页支持导出 `.md` 文件或一键复制含 AI 复盘提示词的 Markdown 报告。
-- **听力音频**。支持通过 `file_selector` 选择本地 `.mp3`、`.m4a`、`.aac`、`.wav`、`.ogg`、`.flac` 音频，也支持从内置 B 站分 P 映射自动拉取音频。`BiliAudioFetcher` 采用 `tier1_playinfo`、`tier2_desktop_html`、`tier3_mobile_html` 三级解析并自动回退 `backupUrl`，配合 `.part` 临时文件与 HTTP Range 断点续传缓存至本地，交由 `media_kit` 播放与倍速控制。
+- **级联选卷与模式启动。** `Papers` 标签页默认折叠全部列表，提供 `YEAR`、`MONTH`、`NO.` 三级联下拉选择（最大宽度 580 dp），选中试卷后展示元数据徽标（`legacy`、`No Listening`/`Standard Audio`、`No Keys`/`No Listening Keys`/`Answer Keys`、警告数）、`Start Strict Mock`、`Pre-fetch Audio` 与可勾选科目和阅读子题型的 `Practice Builder`。
+- **全真模考（`StrictMockMode`）。** 按真实考场顺序推进写作（30 分钟）、听力（25 分钟）、阅读（40 分钟）与翻译（30 分钟）四节。单节超时自动提交并切入下一节，已提交章节不可回退修改。
+- **自由练习（`PracticeMode`）。** 支持自选作答科目与阅读子题型（选词填空 `Cloze`、段落匹配 `Match`、仔细阅读 `Careful`），支持开启或隐藏计时器及即时核对答案。
+- **中英双语与设置面板（`SettingsDialog`）。** 试卷库顶栏与考试顶栏均提供设置按钮，支持实时切换 `English` 与 `中文` 界面、深浅色主题、`75%` 至 `200%` 字体缩放、练习计时器与即时答案开关，以及默认听力倍速（`0.8x`、`1.0x`、`1.2x`、`1.5x`）。所有偏好通过 Drift v2 `preferences` 表持久化。
+- **断点续考与错题本。** 应用通过 Drift SQLite 持久化作答快照 `active_sessions`、历史成绩 `attempts`、错题本 `mistakes` 与自定义答案键 `user_keys`。意外退出后重新打开试卷库时，顶部横幅提示一键恢复或丢弃未完成场次；`Mistakes` 标签页仅统计未掌握错题并支持切换已掌握状态。
+- **710 评分、语法检测与报告导出。** 交卷后按 710 分制核算总分与各单项分（无听力时按 `461.5` 满分等比例折算），支持成绩页补全用户答案键并实时重算得分；写作与翻译自动检测 6 类基础语法问题（冠词、主谓一致、固定搭配、常见拼写、中式英语、时态）。支持导出 `.md` 文件或复制含 AI 复盘提示词的 Markdown 报告。
+- **听力音频拉取与本地加载。** 每份含听力的试卷在元数据中直接绑定 `biliPage` 与 `biliBvid`。`BiliAudioFetcher` 采用 `tier1_playinfo`（含 WBI 签名）、`tier2_desktop_html`、`tier3_mobile_html` 三级解析并自动回退 `backupUrl`，配合 `.part` 临时文件与 HTTP Range 断点续传缓存至本地，交由 `media_kit` 播放与倍速控制；也支持通过 `file_selector` 加载本地 `.mp3`、`.m4a`、`.aac`、`.wav`、`.ogg`、`.flac` 文件。
 
 ## 响应式断点与主题
 
-应用内置日光纸面（`AkCet4Tokens.light`，页面底色 `#F4F6F9`）与夜间护眼（`AkCet4Tokens.dark`，页面底色 `#0F172A`）两套主题，正文采用 `Newsreader` 字体，界面采用 `PlusJakartaSans` 字体，并支持 `A-` / `A+` 字号缩放。界面布局根据视口宽度自动切换桌面、平板与手机形态。
+应用内置日光纸面（`AkCet4Tokens.light`，页面底色 `#F4F6F9`）与夜间护眼（`AkCet4Tokens.dark`，页面底色 `#0F172A`）两套主题，正文采用 `Newsreader` 字体，界面采用 `PlusJakartaSans` 字体，并支持 `A-` / `A+` 字号缩放。
 
 | 界面区域 | 宽度断点 | 布局行为 |
 |---|---|---|
-| 试卷库网格 | `>= 1040 dp` / `>= 620 dp` / `< 620 dp` | 分别以 3 列、2 列、1 列展示试卷卡片，顶栏在 `>= 780 dp` 时单行排列 |
+| 试卷库顶栏 | `>= 780 dp` / `< 780 dp` | 宽屏单行排列标题、标签切换与控制区，窄屏拆分为双行 |
+| 试卷库级联栏 | `>= 520 dp` / `< 520 dp` | 宽屏横向并排 `YEAR`、`MONTH`、`NO.` 与清除按钮，窄屏纵向堆叠 |
 | 写作与翻译区 | `>= 900 dp` / `< 900 dp` | 宽屏采用左题右写双栏，窄屏切换为上下分栏 |
 | 阅读工作区 | `>= 1024 dp` / `768` 至 `1023 dp` / `< 768 dp` | 分别采用 `58:42` 桌面双栏、`52:48` 平板双栏与手机端上下分栏 |
+| 选词填空词库 | `>= 460 dp` / `< 460 dp` | 词库面板按宽度自动切换 3 列与 2 列网格 |
 | 段落匹配吸顶条 | `<= 900 dp` | 在段落原文区上方固定显示当前选中的题干摘要与前后切题按钮 |
 | 考试顶部栏 | `<= 900 dp` | 从单行宽栏切换为双行紧凑栏 |
-| 考试底部栏 | `>= 720 dp` / `< 720 dp` | 宽屏展示内联题号条，窄屏收起为弹窗跳题并保持 44 dp 最小触控高度 |
+| 考试底部栏 | `>= 720 dp` / `< 720 dp` | 宽屏展示内联题号条，窄屏保留跳题弹窗按钮与 44 dp 最小触控图标按钮 |
 
 ## 键盘快捷键速查表
 
@@ -56,30 +70,21 @@ AK-CET4 已从单文件网页工具重构为基于 Dart 与 Flutter 的跨平台
 | `Ctrl+1` 至 `Ctrl+4` | 任意作答阶段 | 切换至写作（1）、听力（2）、阅读（3）、翻译（4） |
 | `Ctrl+Enter` | 任意作答阶段 | 提交当前作答或当前科目 |
 
-当写作输入框、翻译输入框或本地路径输入框等可编辑文本控件处于获焦状态时，所有单键选项、排除、清除、切题与 `P` / `Shift+P` / `Shift+F` 快捷键均会自动屏蔽，避免打字时误触。`Ctrl+1` 至 `Ctrl+4` 与 `Ctrl+Enter` 仍可在作答态使用。
+当写作输入框、翻译输入框或本地路径输入框等可编辑文本控件处于获焦状态时，单键、Shift 修饰、切题与暂停快捷键均自动屏蔽，避免打字时误触；`Ctrl+1` 至 `Ctrl+4` 与 `Ctrl+Enter` 仍保持可用。
 
 ## 本地开发与验证命令
 
-以下所有命令均在仓库根目录或对应子包目录执行。中国大陆网络环境可在运行 Dart 或 Flutter 命令前设置环境变量 `FLUTTER_STORAGE_BASE_URL=https://mirrors.cloud.tencent.com/flutter` 与 `PUB_HOSTED_URL=https://mirrors.tuna.tsinghua.edu.cn/dart-pub`。
+以下命令在仓库根目录或对应子包目录执行。中国大陆网络环境可在运行 Dart 或 Flutter 命令前设置环境变量 `FLUTTER_STORAGE_BASE_URL=https://mirrors.cloud.tencent.com/flutter` 与 `PUB_HOSTED_URL=https://mirrors.tuna.tsinghua.edu.cn/dart-pub`。
 
 ### 语料校验与资产同步
 
-语料流水线依赖 PyMuPDF（`build_corpus.py` 与 `ocr_answers.py` 用于解析 PDF），首次运行前请先安装：
-
-```bash
-python -m pip install --requirement tools/paper-pipeline/requirements.txt
-```
-
-随后执行校验与资产同步检查：
-
 ```bash
 python tools/paper-pipeline/validate_corpus.py --strict
+python -m unittest discover -s tools/paper-pipeline -p "test_*.py" -v
 python tools/sync_assets.py --check
 ```
 
-`validate_corpus.py` 生成的 `proofread_report.md` 中的压缩体积按 LF 换行归一化计算，因此 Windows（`core.autocrlf`）与 Linux 检出会得到相同数值。
-
-若修改了 `papers/` 下的真题文本或索引，可执行不带 `--check` 的 `python tools/sync_assets.py` 将改动同步至 `apps/ak_cet4/assets/papers/`。macOS 与 Linux 默认若无 `python` 别名可改用 `python3`。
+若修改了 `papers/` 下的真题文本或索引，可执行不带 `--check` 的 `python tools/sync_assets.py` 将改动同步至 `apps/ak_cet4/assets/papers/`。
 
 ### Dart 核心包与 Flutter 应用测试
 
@@ -93,8 +98,23 @@ dart test
 cd apps/ak_cet4
 flutter pub get
 flutter analyze
-flutter test
+flutter test --timeout 45s
 ```
+
+当前仓库测试覆盖 `50` 项 `cet4_core` 核心单元测试、`64` 项 `ak_cet4` Flutter 测试与 `18` 项 Python 语料管线测试。若需重新生成 README 截图，可在 `apps/ak_cet4` 设置 `AK_CET4_SCREENSHOT_DIR` 后运行 `flutter test --timeout 45s tool/capture_readme_screenshots_test.dart`。
+
+### Windows 端到端隔离验证（`verify.ps1`）
+
+```powershell
+$RunId = 'local-verify-1'
+$Verify = '.agents/skills/verify-ak-cet4/scripts/verify.ps1'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $Verify launch -RunId $RunId
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $Verify doctor -RunId $RunId
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $Verify drive -RunId $RunId
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $Verify cleanup -RunId $RunId
+```
+
+该脚本验证 `70` 份真实打包试卷的选卷、Strict Mock 开考、写作输入、返回重进恢复以及 Drift SQLite Schema v2 六表落盘快照。
 
 ### B 站音频拉取与播放验证
 
@@ -107,7 +127,7 @@ flutter test tool/verify_bili_playback.dart
 
 ### TLC 状态机形式化验证
 
-`ExamReducer` 状态机的 TLA+ 规格位于 [.agents/skills/verify-exam-engine/model/ExamReducer.tla](.agents/skills/verify-exam-engine/model/ExamReducer.tla) 与 [ExamReducer.cfg](.agents/skills/verify-exam-engine/model/ExamReducer.cfg)。在受限配置下，TLC 已穷举校验 100,447 个生成状态与 20,700 个去重状态（搜索深度 11），8 项状态不变量全部通过，完整输出收据保存在 [tlc.out](.agents/skills/verify-exam-engine/receipts/tlc.out)。本地需安装 Java 11 及以上版本与 `tla2tools.jar`。
+`ExamReducer` 状态机的 TLA+ 规格位于 [.agents/skills/verify-exam-engine/model/ExamReducer.tla](.agents/skills/verify-exam-engine/model/ExamReducer.tla) 与 [ExamReducer.cfg](.agents/skills/verify-exam-engine/model/ExamReducer.cfg)。在受限配置下，TLC 已穷举校验 `304,568` 个生成状态与 `52,452` 个去重状态（搜索深度 `14`），8 项状态不变量全部通过，完整输出收据保存在 [tlc.out](.agents/skills/verify-exam-engine/receipts/tlc.out)。本地需安装 Java 11 及以上版本与 `tla2tools.jar`。
 
 ```bash
 java -XX:+UseParallelGC -cp <path-to-tla2tools.jar> tlc2.TLC -config .agents/skills/verify-exam-engine/model/ExamReducer.cfg .agents/skills/verify-exam-engine/model/ExamReducer.tla
@@ -115,22 +135,11 @@ cd packages/cet4_core
 dart test test/engine_test.dart
 ```
 
-### 五端本地构建与 TestFlight CI 说明
+### 发布与 CI 工作流
 
-在 `apps/ak_cet4` 目录下，可针对五端目标执行对应构建命令。
-
-```bash
-cd apps/ak_cet4
-flutter build windows
-flutter build macos
-flutter build linux
-flutter build apk
-flutter build ipa
-```
-
-Android 如需发布包可将 `flutter build apk` 替换为 `flutter build appbundle`。
-
-iOS 与 iPadOS 发布了自动化工作流 [.github/workflows/ios-testflight.yml](.github/workflows/ios-testflight.yml)。该工作流在推送 `v*` 标签或手动触发 `workflow_dispatch` 时运行于 `macos-latest`，先校验语料与执行核心包及应用测试，再打包 Release IPA 并上传至 TestFlight（Bundle ID 为 `io.github.darkmodest.akCet4`）。触发前需在仓库配置以下 GitHub Secrets。
+- **日常 CI（[.github/workflows/ci.yml](.github/workflows/ci.yml)）。** 在 `main` 分支推送与 PR 时运行语料校验、核心与 Flutter 测试，并构建 Linux、Windows、macOS 与 Android 产物。
+- **GitHub Release 发布（[.github/workflows/release.yml](.github/workflows/release.yml)）。** 在推送 `v*` 标签或手动触发时运行完整校验与四端构建，并自动打包上传 `linux-x64.tar.gz`、`windows-x64.zip`、`macos.zip`、`.apk` 与 `.aab` 至 GitHub Release。
+- **iOS TestFlight（[.github/workflows/ios-testflight.yml](.github/workflows/ios-testflight.yml)）。** 在推送 `v*` 标签或手动触发时运行于 `macos-latest`，构建 Release IPA 并上传至 TestFlight（Bundle ID 为 `io.github.darkmodest.akCet4`），需在仓库配置下表 GitHub Secrets。
 
 | Secret 名称 | 是否必填 | 说明 |
 |---|---|---|
@@ -148,7 +157,7 @@ iOS 与 iPadOS 发布了自动化工作流 [.github/workflows/ios-testflight.yml
 
 ### 单文件 HTML 版
 
-- **单文件网页版。** 在线地址为 <https://darkmodest.github.io/ak-cet4/ak-cet4.html>，也可下载 [`ak-cet4.html`](ak-cet4.html) 后用现代浏览器本地打开。该文件已内联 PDF.js、docx、worker 与中文字体 CMap，本地 PDF 解析离线可用，仅使用 B 站在线听力时需要联网。
+在线地址为 <https://darkmodest.github.io/ak-cet4/ak-cet4.html>，也可下载 [`ak-cet4.html`](ak-cet4.html) 后用现代浏览器本地打开。该文件已内联 PDF.js、docx、worker 与中文字体 CMap，本地 PDF 解析离线可用，仅使用 B 站在线听力时需要联网。
 
 ### 版权与许可协议
 
