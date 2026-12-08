@@ -5,12 +5,143 @@ session: 2022.06
 set: 2
 format: modern
 source_mode: pdf
-listening_mode: shared_with:2022_06_1
-bili_page: none
+listening_mode: standard
+bili_page: 20
 answer_source: ocr:2022.06__cet4_2022_06_2_ans.ocr.txt
 
 === WRITING ===
 Suppose you are going to write a proposal to your student union for enriching students' extracurricular activities. You are to write about what activities to organize and why. You will have 30 minutes to write the proposal. You should write at least 120 words but ne more than 180 words.
+
+=== LISTENING:Section A ===
+1.
+A) It studied the effects of exercise on sleep.
+B) Its participants came from various walks of life.
+C) Its findings confirmed those of previous studies.
+D) It ran for as long as some thirty years.
+2.
+A) Eating more vegetables instead of meats.
+B) Drinking water instead of beverages with added sugar.
+C) Consuming more energy drinks and sports drinks.
+D) Forming the habit of exercising regularly.
+3.
+A) He asked them about his lost paintings.
+B) He knew the owner of two missing paintings.
+C) He left his paintings at a highway rest stop.
+D) He found two 17th-century oil paintings.
+4.
+A) They are imitations.
+B) They are originals.
+C) They were stolen by an Italian boy.
+D) They came from the same artist.
+5.
+A) Look after her grandfather.
+B) Leave the remote cold region.
+C) Save her sick grandmother.
+D) Flee from the threat of bears.
+6.
+A) She has to face a criminal charge.
+B) She was found lying motionless in the snow.
+C) She searched for her daughter in freezing cold.
+D) She works in childcare services.
+7.
+A) She was found in a forest after three days.
+B) She lay totally unconscious for three days.
+C) She suffered from the effects of severe cold. ;
+D) She was finally rescued by her relatives.
+
+=== LISTENING:Section B ===
+8.
+A) She shows a real passion for taking photos.
+B) She has just returned from her hometown.
+C) She comes from the city of Cape Town.
+D) She has a truly amazing appearance.
+9.
+A) It is as famous as Cape Town.
+B) It has a flat surface at the top.
+C) It is green and free from pollution.
+D) It was named by European settlers.
+10.
+A) She has British ancestors.
+B) She is of mixed blood.
+C) She grew up in India.
+D) She speaks several languages.
+11.
+A) It is an extremely violent sport.
+B) It is becoming a national sport.
+C) It is originated in New Zealand.
+D) It is more popular than football.
+12.
+A) Prepare a study guide.
+B) Consult his advisors.
+C) Go over his notes regularly.
+D) Take stress-relief sessions.
+13.
+A) His worksheets are terribly messy.
+B) He finds the workload too heavy.
+C) His study folder is badly disorganized.
+D) He has difficulty taking notes quickly.
+14.
+A) A visual learner.
+B) An emotional learner.
+C) An organized learner.
+D) A logical learner.
+15.
+A) Arrange them using color and pictures.
+B) Restructure them in a logical way.
+C) Commit them to memory after class.
+D) Organize them into a well-connected story.
+
+=== LISTENING:Section C ===
+16.
+A) It is mainly based on a society's religion.
+B) It is interpreted differently in different times.
+C) It is a code of conduct based on laws and ethics.
+D) It is a moral principle to guide people's behavior.
+17.
+A) It may lead to misunderstanding despite good intentions.
+B) It assumes that human beings are all good-natured. -
+C) It may sometimes produce undesirable outcomes.
+D) It fails to consider the complexity of human relationships.
+18.
+A) The golden rule is often in conflict with certain laws and ethical principles.
+B) The golden rule must sometimes give way to more important principles.
+C) Failure to follow the golden rule may lead to violation of laws and ethics.
+D) Observing the golden rule is the first step to becoming a responsible citizen.
+19.
+A) Many of them find it rather difficult to manage.
+B) They have not seen as much diversity as desired.
+C) Many of them have an increasingly diversified staff.
+D) They have not quite grasped the concept of diversity.
+20.
+A) Initiatives to achieve diversity in large corporations.
+B) Advantages and disadvantages of a diversified team.
+C) People's attitudes towards diversity at the workplace.
+D) Innovative ideas and solutions resulting from diversity.
+21.
+A) People prefer to work with team members similar to themselves.
+B) Employers attach great importance to their corporations' diversity.
+C) Employers differ from employees in their perspectives on diversity.
+D) Doubts about the practicability of diversity are gradually disappearing.
+22.
+A) Choosing the best time for signing a business contract.
+B) Changing one's form of communication from time to time.
+C) Laying equal stress on written and spoken communication.
+D) Using different forms of communication appropriately.
+23.
+A) They are regarded as seriously binding.
+B) They are seldom honored by business partners.
+C) They are taken as memos of understanding. .
+D) They are to be confirmed in written form.
+24.
+A) It has reached the highest level of evolution.
+B) It places a high value on written contracts.
+C) It regards written contracts as unalterable.
+D) It has seen a decline in verbal agreements.
+25.
+A) Its details cannot be renegotiated.
+B) It has to be carried out to the letter.
+C) It strengthens business partnerships.
+D) Its terms may not be strictly binding.
 
 === READING:Cloze ===
 words in the bank more than once. | If you've ever looked at the ingredients list while grocery shopping, chances are you've seen the term ·natural flavors·. But have you taken a [26] to consider what these natural flavors actually are? Most of us might think that ·natural flavors· are, well, naturally good for us. A recent study in the journal Appetite found that when the word ·natural· appears on packaging, people [27] that the food within is indeed healthier. In truth, natural flavors do not [28] much, at least chemically speaking, from their flavor-boosting [29]; artificial flavors. Both can be made in a lab by trained flavorists, but artificial flavors use chemicals to give a product a [30] smell or taste. Natural flavors come from plant or animal [31] , like fruit, vegetable, meat, fish or milk that is then processed or refined in some way. In short, natural flavors are [32] from plants and animals to create specific flavors for processed foods. But that does not [33] make it easier to tell what is really in your food. Because the Food and Drug Administration (FDA) has not [34] the term, companies can use it to refer to pretty much anything derived from a plant or animal. And natural flavors can also inchadb a variety of chemical additives, such as preservatives. The FDA doesn't require companies to reveal what additional chemicals a specific item [35]. So if you want to know for certain what you're getting with your groceries, you might want to stick! to the farmer's market.
@@ -117,6 +248,33 @@ D) It cannot cater to personal needs.
 
 === TRANSLATION ===
 从前有个人养了一群羊。一天早上他准备出去放羊，发现少了一只。他仔细一看，看到羊栏（sheepfold）上有个窟噻。显然，夜间有狼钻进羊圈叼走了羊。邻居劝他修羊栏，可是他不听。第二天，他发现狼又通过走一只羊。他想起邻居的话，就赶快堵上，把羊栏补好。此后，他的羊再也没有被狼叼走。故事告诉我们：出了问题及时补救，可以防止蒙受更大损失。
+
+=== KEYS:Listening ===
+1: D
+2: D
+3: D
+4: B
+5: C
+6: C
+7: C
+8: B
+9: C
+10: D
+11: D
+12: A
+13: A
+14: B
+15: A
+16: D
+17: C
+18: B
+19: B
+20: A
+21: A
+22: B
+23: A
+24: D
+25: D
 
 === KEYS:Reading ===
 26: M

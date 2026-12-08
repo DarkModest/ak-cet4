@@ -5,12 +5,143 @@ session: 2018.06
 set: 3
 format: modern
 source_mode: pdf+docx
-listening_mode: shared_with:2018_06_2
-bili_page: none
+listening_mode: standard
+bili_page: 35
 answer_source: CET46-Resources/2018年6月英语四级真题答案解析（卷三）.pdf
 
 === WRITING ===
 For this part, you are allowed 30minutes to write a short essay on the importance of speaking ability and how to develop it. You should write at least 120 words but no more tha n180 words. ________________________________________________________________________ ________________________________________________________________________ ________________________________________________________________________
+
+=== LISTENING:Section A ===
+1.
+A) Annoyed.
+B) Scared.
+C) Confused.
+D) Offended.
+2.
+A) It crawled over the woman's hands.
+B) It wound up on the steering wheel.
+C) It was killed by the police on the spot.
+D) It was covered with large scales.
+3.
+A) A study of the fast-food service.
+B) Fast food customer satisfaction.
+C) McDonald's new business strategies.
+D) Competition in the fast-food industry.
+4.
+A) Customers' higher demands.
+B) The inefficiency of employees.
+C) Increased variety of products.
+D) The rising number of customers.
+5.
+A) International treaties regarding space travel programs.
+B) Legal issues involved in commercial space exploration.
+C) U.S. government's approval of private space missions.
+D) Competition among public and private space companies.
+6.
+A) Deliver scientific equipment to the moon.
+B) Approve a new mission to travel into outer space.
+C) Work with federal agencies on space programs.
+D) Launch a manned spacecraft to Mars.
+7.
+A) It is significant.
+B) It is promising.
+C) It is unpredictable.
+D) It is unprofitable.
+
+=== LISTENING:Section B ===
+8.
+A) Visiting her family in Thailand.
+B) Showing friends around Phuket.
+C) Swimming around a Thai island.
+D) Lying in the sun on a Thai beach.
+9.
+A) She visited a Thai orphanage.
+B) She met a Thai girl's parents.
+C) She learned some Thai words.
+D) She sunbathed on a Thai beach.
+10.
+A) His class will start in a minute.
+B) He has got an incoming phone call.
+C) Someone is knocking at his door.
+D) His phone is running out of power.
+11.
+A) He is interested in Thai artworks.
+B) He is going to open a souvenir shop.
+C) He collects things from different countries.
+D) He wants to know more about Thai culture.
+12.
+A) Buying some fitness equipment for the new gym.
+B) Opening a gym and becoming personal trainers.
+C) Signing up for a weight-loss course.
+D) Trying out a new gym in town.
+13.
+A) Professional personal training.
+B) Free exercise for the first week.
+C) A discount for a half-year membership.
+D) Additional benefits for young couples.
+14.
+A) The safety of weight-lifting.
+B) The high membership fee.
+C) The renewal of his membership.
+D) The operation of fitness equipment.
+15.
+A) She wants her invitation renewed.
+B) She used to do 200 sit-ups every day.
+C) She knows the basics of weight-lifting.
+D) She used to be the gym's personal trainer.
+
+=== LISTENING:Section C ===
+16.
+A) They tend to be nervous during interviews.
+B) They often apply for a number of positions.
+C) They worry about the results of their applications.
+D) They search extensively for employers' information.
+17.
+A) Get better organized.
+B) Edit their references.
+C) Find better-paid jobs.
+D) Analyze the searching process.
+18.
+A) Provide their data in detail.
+B) Personalize each application.
+C) Make use of better search engines.
+D) Apply for more promising positions.
+19.
+A) If kids did not like school, real learning would not take place.
+B) If not forced to go to school, kids would be out in the streets.
+C) If schools stayed the way they are, parents were sure to protest.
+D) If teaching failed to improve, kids would stay away from school.
+20.
+A) Allow them to play interesting games in class.
+B) Try to stir up their interest in lab experiments.
+C) Let them stay home and learn from their parents.
+D) Design activities they now enjoy doing on holidays.
+21.
+A) Allow kids to learn at their own pace.
+B) Encourage kids to learn from each other.
+C) Organize kids into various interest groups.
+D) Take kids out of school to learn at first hand.
+22.
+A) It is especially popular in Florida and Alaska.
+B) It is a major social activity among the young.
+C) It is seen almost anywhere and on any occasion.
+D) It is even more expressive than the written word.
+23.
+A) It is located in a big city in Iowa.
+B) It is really marvelous to look at.
+C) It offers free dance classes to seniors.
+D) It offers people a chance to socialize.
+24.
+A) Their state of mind improved.
+B) They became better dancers.
+C) They enjoyed better health.
+D) Their relationship strengthened.
+25.
+A) It is fun.
+B) It is life.
+C) It is exhausting.
+D) It is rhythmical.
 
 === READING:Cloze ===
 Neon (霓虹) is to Hong Kong as red phone booths are to London and fog is to San Francisco. When night falls, red and blue and other colors [26] a hazy (雾蒙蒙的) glow over a city lit up by tens of thousands of neon signs. But many of them are going dark, [27] by more practical, but less romantic, LEDs (发光二极管). Changing building codes, evolving tastes, and the high cost of maintaining those wonderful old signs have businesses embracing LEDs, which are energy [28] , but still carry great cost. "To me, neon represents memories of the past," says photographer Sharon Blance, whose series Hong Kong Neon celebrates the city's famous signs. "Looking at the signs now I get a feeling of amazement, mixed with sadness." Building a neon sign is an art practiced by [29] trained on the job to mold glass tubes into [30] shapes and letters. They fill these tubes with gases that glow when [31] . Neon makes orange, while other gases make yellow or blue. It takes many hours to craft a single sign. Blance spent a week in Hong Kong and [32] more than 60 signs; 22 of them appear in the series that capture the signs lighting up lonely streets—an [33] that makes it easy to admire their colors and craftsmanship. "I love the beautiful, handcrafted, old-fashioned [34] of neon," says Blance. The signs do nothing more than [35] a restaurant, theater, or other business, but do so in the most striking way possible.
@@ -117,6 +248,33 @@ D) They do better in work than their male counterparts.
 
 === TRANSLATION ===
 近年来，中国有越来越多的城市开始建设地铁。发展地铁有助于减少城市的交通拥堵和空气污染。 地铁具有安全、快捷和舒适的优点。越来越多的人选择地铁作为每天上班或上学的主要交通工具。如今，在中国乘坐地铁正变得越来越方便。在有些城市里，乘客只需用卡或手机就可以乘坐地铁。许多当地老年市民还可以免费乘坐地铁。
+
+=== KEYS:Listening ===
+1: B
+2: D
+3: A
+4: C
+5: C
+6: A
+7: B
+8: D
+9: A
+10: D
+11: C
+12: D
+13: C
+14: A
+15: C
+16: B
+17: A
+18: B
+19: B
+20: D
+21: D
+22: C
+23: D
+24: A
+25: B
 
 === KEYS:Reading ===
 26: C

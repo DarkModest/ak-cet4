@@ -5,12 +5,143 @@ session: 2021.06
 set: 3
 format: modern
 source_mode: pdf
-listening_mode: shared_with:2021_06_2
-bili_page: none
+listening_mode: standard
+bili_page: 23
 answer_source: ocr:2021.06__cet4_2021_06_3_ans.ocr.txt
 
 === WRITING ===
 For this part, you are allowed 30 minutes to write an essay titled "Do violent video games lead to violence ? ". The statement given below is for your ref ere nee . You should write at least 120 words but no more than 180 words. A growing body of research finds that violent video games can make kids act aggressively in their real world relationships, causing an increase in violence.
+
+=== LISTENING:Section A ===
+1.
+A) See the Pope.
+B) Go to Newcastle.
+C) Travel to Germany.
+D) Tour an Italian city.
+2.
+A) He was taken to hospital in an ambulance.
+B) His car hit a sign and was badly damaged.
+C) His GPS system went out of order.
+D) He ended up in the wrong place.
+3.
+A) Scotland will reach the national target in carbon emissions reduction ahead of schedule.
+B) Glasgow City Council has made a deal with ScottishPower on carbon emissions.
+C) Glasgow has pledged to take the lead in reducing carbon emissions in the UK.
+D) First Minister Nicola Sturgeon urged ScottishPower to reduce carbon emissions.
+4.
+A) Glasgow needs to invest in new technologies to reach its goal.
+B) Glasgow is going to explore new sources of renewable energy.
+C) Stricter regulation is needed in transforming Glasgow's economy.
+D) It's necessary to create more low-emission zones as soon as possible.
+5.
+A) It donates money to overpopulated animal shelters.
+B) It permits employees to bring cats into their office.
+C) It gives 5,000 yen to employees who keep pet cats.
+D) It allows workers to do whatever their hearts desire.
+6.
+A) Keep cats off the street.
+B) Rescue homeless cats.
+C) Volunteer to help in animal shelters.
+D) Contribute to a fund for cat protection.
+7.
+A) It has contributed tremendously to the firm's fame.
+B) It has helped a lot to improve animals' well-being.
+C) It has led some other companies to follow suit.
+D) It has resulted in damage to office equipment.
+
+=== LISTENING:Section B ===
+8.
+A) Find out where Jimmy is.
+B) Borrow money from Jimmy.
+C) Make friends with Jimmy.
+D) Ask Jimmy what is to be done.
+9.
+A) He was unsure what kind of fellow Jimmy was.
+B) He was working on a study project with Jimmy.
+C) He wanted to make a sincere apology to Jimmy.
+D) He wanted to invite her to join in a study project.
+10.
+A) He got a ticket for speeding.
+B) He got his car badly damaged.
+C) He was involved in a traffic accident.
+D) He had an operation for his injury.
+11.
+A) He needed to make some donation to charity.
+B) He found the 60 pounds in his pocket missing.
+C) He wanted to buy a gift for his mother's birthday.
+D) He wanted to conceal something from his parents.
+12.
+A) Shopping delivery.
+B) Shopping online.
+C) Where he goes shopping.
+D) How often he does shopping.
+13.
+A) Searching in the aisles.
+B) Dealing with the traffic.
+C) Driving too long a distance.
+D) Getting one's car parked.
+14.
+A) The after-sales service.
+B) The replacement policy.
+C) The quality of food products.
+D) The damage to the packaging.
+15.
+A) It saves money.
+B) It offers more choice.
+C) It increases the joy of shopping.
+D) It is less time-consuming.
+
+=== LISTENING:Section C ===
+16.
+A) They have little talent for learning math.
+B) They need medical help for math anxiety.
+C) They need extra help to catch up in the math class.
+D) They have strong negative emotions towards math.
+17.
+A) It will gradually pass away without teachers' help.
+B) It affects low performing children only.
+C) It is related to a child's low intelligence.
+D) It exists mostly among children from poor families.
+18.
+A) Most of them have average to strong math ability.
+B) Most of them get timely help from their teachers.
+C) They will regain confidence with counselling.
+D) They are mostly secondary school students.
+19.
+A) Social media addiction is a threat to our health.
+B) Too many people are addicted to smartphones.
+C) Addiction to computer games is a disease.
+D) Computer games can be rather addictive.
+20.
+A) They prioritize their favored activity over what they should do.
+B) They do their favored activity whenever and wherever possible.
+C) They are unaware of the damage their behavior is doing to them.
+D) They are unable to get rid of their addiction without professional help.
+21.
+A) It may be less damaging than previously believed.
+B) There will never be agreement on its harm to people.
+C) It may prove to be beneficial to developing creativity.
+D) There is not enough evidence to classify it as a disease.
+22.
+A) They are relatively uniform in color and design.
+B) They appear more formal than other passports.
+C) They are a shade of red bordering on brown.
+D) They vary in color from country to country.
+23.
+A) They must endure wear and tear.
+B) They must be of the same size.
+C) They must be made from a rare material.
+D) They must follow some common standards.
+24.
+A) They look more traditional.
+B) They look more official.
+C) They are favored by airlines.
+D) They are easily identifiable.
+25.
+A) For beauty.
+B) For variety.
+C) For visibility.
+D) For security.
 
 === READING:Cloze ===
 Nowadays you can't buy anything without then being asked to provide a rating of a company's performance on a five-star scale. I've been asked to rate my "store[26] " on the EFTPOS terminal before I can pay. Even the most [27] , activities, such as calling Telstra or picking up a parcel from Australia Post, are followed by texts or emails with surveys asking, “How did we do?" Online purchases are [28] followed up by a customer satisfaction survey. Companies are so . [29] for a hit of stars that if you delete the survey the company sends you another one. We're . [30] to rate our apps when we've barely had a chance to use them. One online course provider I use asks you what you think of the course after you've only completed [31] 2 per cent of it. Economist Jason Murphy says that companies use customer satisfaction ratings because a [32] display of star feedback has become the nuclear power sources of the modern economy. However, you can't help but [33] if these companies are basing their business on fabrications (捏造 的 东西). I [34]. that with online surveys 1 just click the[35] that's closest to my mouse cursor (光标) to get the damn thing off my screen. Often the star rating I give has far more to do with the kind of day I'm having than the purchase 1 just made.
@@ -117,6 +248,33 @@ D) See that people don't stick to the same diet. N
 
 === TRANSLATION ===
 龙并(Longjing)是一种绿茶,主要产自中国东部沿海的浙江省。龙井茶独特的香味和口感为其赢得了“中国名茶”的称号，在中国深受大众的欢迎，在海外饮用的人也越来越多。龙井茶通常手工制作，其价格可能极其昂贵，也可能比较便宜，这取决于茶的生长地、采摘时间和制作工艺。龙井茶富含维生素C和其他多种有益健康的元素。经常喝龙井茶有助于减轻疲劳、延缓衰老。四级2021年6月¥52
+
+=== KEYS:Listening ===
+1: A
+2: D
+3: C
+4: D
+5: B
+6: B
+7: C
+8: A
+9: B
+10: C
+11: D
+12: B
+13: B
+14: C
+15: A
+16: D
+17: B
+18: A
+19: C
+20: A
+21: D
+22: D
+23: D
+24: B
+25: D
 
 === KEYS:Reading ===
 26: J

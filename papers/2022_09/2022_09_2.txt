@@ -5,16 +5,174 @@ session: 2022.09
 set: 2
 format: modern
 source_mode: pdf
-listening_mode: shared_with:2022_09_1
+listening_mode: standard
 shared_reading_from: 2022_09_1
-bili_page: none
+bili_page: 19
 answer_source: ocr:2022.09__cet4_2022_09_2-3_ans.ocr.txt
 
 === WRITING ===
 Suppose your class has just finished celebrating the Teachers' Day. You are now to write a report to the university newspaper on the celebration activities organized by your class. You will have 30 minutes to write the report. You should write at least 120 words but no more than 180 words.
 
+=== LISTENING:Section A ===
+1.
+A) It examines the effect of cholesterol on people's health.
+B) Its participants all had high blood cholesterol levels.
+C) It questions the benefits of a vegetarian protein diet.
+D) Its finding came as a surprise to the researchers.
+2.
+A) They do not know all the effects of eating meat.
+B) Red meat itself does not cause heart diseases.
+C) White meat may be healthier than red meat.
+D) Vegetarian protein may be easier to absorb.
+3.
+A) It may have been due to the lorry driver's drunk driving.
+B) It may affect the local supply of turkeys for Christmas.
+C) It interrupted traffic for several hours running.
+D) It was caused by a lorry running into a trailer.
+4.
+A) It has been the scene of several fatal accidents recently.
+B) It is the spot that causes the local police a lot of worry.
+C) It has witnessed several traffic accidents this year.
+D) It is a location frequented by local traffic police.
+5.
+A) Get approval to add more routes.
+B) Attract more international tourists.
+C) Advertise it through a mobile app.
+D) Make it affordable to common folk.
+6.
+A) I t costs more than twice as much as a car ride.
+B) It is gaining popularity among ordinary Indians.
+C) It symbolizes India's advancement in high-tech.
+D) It ca n get any where in the city within 15 minutes.
+7.
+A) International tourists.
+B) High-class travelers.
+C) Prominent superstars.
+D) Customers in a hurry.
+
+=== LISTENING:Section B ===
+8.
+A) Treat her friends in a bar.
+B) Take a trip to Washington.
+C) Make some cheese.
+D) Throw a party.
+9.
+A) Spend no more than 30 dollars.
+B) Buy different kinds of cheese.
+C) Help him prepare t he barbecue.
+D) Find out different people's tastes.
+10.
+A) It is the best kind of hard cheese.
+B) It is the most popular in Spain.
+C) It is more delicious than honey.
+D) It is a good choice for children.
+11.
+A) Buy what the man recommended.
+B) Have a taste of both of the cheeses.
+C) Choose one o f the two types of cheese.
+D) Ask the man to cut the cheese into slices.
+12.
+A) New teachers and staff have to be recruited.
+B) It might take some time for students to adapt.
+C) It involves buying lots of tablets and software.
+D) The software has to be constantly upgraded.
+13.
+A) It can greatly improve their learning efficiency.
+B) It can help them to interact more with teachers.
+C) It can save their trouble of carrying printed books.
+D) It can develop their skills in using electronic devices.
+14.
+A) They may have trouble comprehending texts.
+B) They may encounter technological problems.
+C) They may pay less respect to teachers.
+D) The y may get distracted more easily.
+15.
+A) It generate s a great deal of electronic garbage.
+B) It does a lot of damage to the environment.
+C) It emits huge a mounts of harmful radiation.
+D) It accelerates the exhaustion of rare minerals.
+
+=== LISTENING:Section C ===
+16.
+A) Communicate with our coworkers.
+B) Encounter people in different places.
+C) Judge people based on our first impressions.
+D) Engage in a variety of psychological activities.
+17.
+A) It is an objective evaluation of a person's character.
+B) It is a mental process influenced by many factors.
+C) It contributes to the formation of personal traits.
+D) It varies greatly among different social groups.
+18.
+A) It can lead to incorrect judgments.
+B) It can cause mistrust among people.
+C) It can result in instant losses.
+D) It can give rise to gender bias.
+19.
+A) Both groups spend a lot of time on mobile devices.
+B) Both groups attach importance to social connections.
+C) They are equally competent in using new technology.
+D) They are similar in terms of social skills.
+20.
+A) Their social skills were negatively affected.
+B) Their school performance was slightly lower.
+C) Their emotions were much harder to regulate.
+D) Their relations with peers were badly strained.
+21.
+A) It may pose a threat to their children's safety.
+B) It may affect society's traditional values.
+C) It may hurt their relations with children.
+D) It may change their children's ethical values.
+22.
+A) It is motivating.
+B) It is passive.
+C) It is incredible.
+D) It is impracticable.
+23.
+A) It results in short-term excitement.
+B) It helps us avoid making mistakes.
+C) It breeds long-term passion and enthusiasm.
+D) It is bound to help us achieve greater success.
+24.
+A) Drive us forward.
+B) Bring us power.
+C) Spur us to action.
+D) Give us ideas.
+25.
+A) Listening to success stories.
+B) Applying ideas to one's life.
+C) Following the advice of experts.
+D) Consuming the world around us.
+
 === TRANSLATION ===
 按照中国民间的传统习俗，春节期间长辈通常会给孩子发红包，俗称发压岁钱（luckymoney)，以表达对孩子的祝福，祝他们好运。如今，红包不仅是给孩子的礼物，而且经常也是给长辈或亲朋好友的礼物。近年来，随着微信用户数量的增加，微信红包变得愈加流行。欢度春节时，人们经常互发微信红包表达问候。这无疑是一种与远方亲友联系的便捷方式。
+
+=== KEYS:Listening ===
+1: D
+2: D
+3: B
+4: C
+5: A
+6: B
+7: B
+8: D
+9: C
+10: D
+11: B
+12: C
+13: A
+14: D
+15: B
+16: B
+17: A
+18: C
+19: A
+20: C
+21: C
+22: B
+23: B
+24: D
+25: C
 
 === REFERENCE:Translation ===
 In the light of Chinese folk traditional customs, the elders usually give red packets to children during the Spring Festival, which is commonly known as giving lucky money, to express their wishes for children' and wish them good luck. Nowadays, red packet is not only a gift for children, but often a present for elders, relatives and friends as well. In recent years, with the increase of WeChat users, WeChat red packets have become more and more popular. When celebrating the Spring Festival, people often express greetings through sending and friends.

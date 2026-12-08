@@ -5,12 +5,143 @@ session: 2017.12
 set: 3
 format: modern
 source_mode: pdf+docx
-listening_mode: shared_with:2017_12_2
-bili_page: none
+listening_mode: standard
+bili_page: 37
 answer_source: CET46-Resources/2017年12月英语四级真题答案及解析（第三套）.pdf
 
 === WRITING ===
 For this part, you are allowed 30 minutes to write a short essay on how to best handle the relationship between doctors and patients. You should write at least 120 words but no more than 180 words.
+
+=== LISTENING:Section A ===
+1.
+A) It tries to entertain its audience.
+B) It tries to look into the distance.
+C) It wants to catch people's attention.
+D) It has got one of its limbs injured.
+2.
+A) It was spotted by animal protection officials.
+B) It was filmed by a local television reporter.
+C) Its videos were posted on social media.
+D) Its picture won a photography prize.
+3.
+A) The distance travelled.
+B) The incidence of road accidents.
+C) The spending on gas.
+D) The number of people travelling.
+4.
+A) Fewer people are commuting.
+B) Gas consumption is soaring.
+C) Job growth is slowing down.
+D) Rush-hour traffic is worsening.
+5.
+A) He told a stranger the sad story about himself.
+B) He helped a stranger to carry groceries to his car.
+C) He went up to a stranger and pulled at his sleeves.
+D) He washed a stranger's car in return for some food.
+6.
+A) He ordered a lot of food for his family.
+B) He gave him a job at his own company.
+C) He raised a large sum of money for him.
+D) He offered him a scholarship for college.
+7.
+A) He works hard to support his family.
+B) He is an excellent student at school.
+C) He is very good at making up stories.
+D) He has been disabled since boyhood.
+
+=== LISTENING:Section B ===
+8.
+A) Attended an economics lecture.
+B) Taken a walk on Charles Street.
+C) Had a drink at Queen Victoria.
+D) Had dinner at a new restaurant.
+9.
+A) Treat a college friend to dinner.
+B) Make preparations for a seminar.
+C) Attend his brother's birthday party.
+D) Visit some of his high school friends.
+10.
+A) Gather statistics for his lecture.
+B) Throw a surprise birthday party.
+C) Meet with Jonathan's friends on the weekend.
+D) Join him in his brother's birthday celebration.
+11.
+A) By car.
+B) By train.
+C) By taxi.
+D) By bus.
+12.
+A) Taking a vacation abroad.
+B) Reviewing for his last exam.
+C) Saving enough money for a rainy day.
+D) Finding a better way to earn money.
+13.
+A) Preparing for his final exams.
+B) Negotiating with his boss for a raise.
+C) Working part time as a waiter.
+D) Helping the woman with her courses.
+14.
+A) Finish her term paper.
+B) Save enough money.
+C) Learn a little bit of Spanish.
+D) Ask her parent's permission.
+15.
+A) He has rich sailing experience.
+B) He speaks Spanish fluently.
+C) He is also eager to go to Spain.
+D) He is easy to get along with.
+
+=== LISTENING:Section C ===
+16.
+A) She went to the same university as her mother.
+B) She worked as a nurse in the First World War.
+C) She won the Nobel Prize two times.
+D) She was also a Nobel Prize winner.
+17.
+A) She fought bravely in a series of military operations.
+B) She developed X-ray facilities for military hospitals.
+C) She helped to set up several military hospitals.
+D) She made donations to save wounded soldiers.
+18.
+A) Both died of blood cancer.
+B) Both fought in World War I.
+C) Both won military medals.
+D) Both married their assistants.
+19.
+A) They were the first settlers in Europe.
+B) They were the conquerors of Norway.
+C) They discovered Iceland in the ninth century.
+D) They settled on a small island north of England.
+20.
+A) It was some five hundred miles west of Norway.
+B) It was covered with green most time of the year.
+C) It was the Vikings' most important discovery.
+D) It was a rocky mass of land covered with ice.
+21.
+A) The Vikings' ocean explorations.
+B) The making of European nations.
+C) The Vikings' everyday life.
+D) The Europeans' Arctic discoveries.
+22.
+A) Work hard for a better life.
+B) Make mistakes now and then.
+C) Dream about the future.
+D) Save against a rainy day.
+23.
+A) Teach foreign languages for the rest of his life.
+B) Change what he has for his past imaginary world.
+C) Exchange his two-story house for a beach cottage.
+D) Dwell on the dreams he had dreamed when young.
+24.
+A) Criminal law.
+B) City planning.
+C) Oriental architecture.
+D) International business.
+25.
+A) Dream and make plans.
+B) Take things easy in life.
+C) Be content with what you have.
+D) Enjoy whatever you are doing.
 
 === READING:Cloze ===
 We all know there exists a great void（空白）in the public educational system when it comes to [26] to STEM（Science, Technology, Engineering and Mathematics）courses. One educator named Dori Roberts decided to do something to change this system. Dori taught high school engineering for 11 years. She noticed there was a real void in quality STEM education at all [27] of the public educational system. She said, "I started Engineering For Kids (EFK)after noticing a real lack of math, science and engineering programs to [28] my own kids in" She decided to start an afterschool program where children [29] in STEM-based competitions. The club grew quickly and when it reached 180 members and the kids in the program won several state [30] , she decided to devote all her time to cultivating and [31] it. The global business EFK was born. Dori began operating EFK out of her Virginia home, which she then expanded to [32] recreation centers. Today, the EFK program [33] over 144 branches in [32] states within the United States and in 21 countries. Sales have doubled from $5 million in 2014 to $10 million in 2015,with 25 new branches planned for 2016. The EFK website states, "Our nation is not [34] enough engineers. Our philosophy is to inspire kids at a young age to understand that engineering is a great [35] ."
@@ -121,6 +252,33 @@ D) Start a public discussion on how to raise women's status in academic circles.
 
 === TRANSLATION ===
 黄山位于安徽省南部。它风景独特，尤以其日出和云海著称。要欣赏大山的宏伟壮丽，通常得向上看。但要欣赏黄山美景，得向下看。黄山的湿润气候有利于茶树生成，是中国主要产茶地之一。这里还有许多温泉，其泉水有助于防治皮肤病。黄山是中国主要旅游目的地之一，也是摄影和传统国画最受欢迎的主题。
+
+=== KEYS:Listening ===
+1: D
+2: C
+3: A
+4: D
+5: B
+6: C
+7: B
+8: A
+9: C
+10: D
+11: B
+12: A
+13: C
+14: B
+15: A
+16: D
+17: B
+18: A
+19: C
+20: D
+21: A
+22: C
+23: B
+24: D
+25: C
 
 === KEYS:Reading ===
 26: G

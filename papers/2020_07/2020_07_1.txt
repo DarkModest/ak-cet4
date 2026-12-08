@@ -6,7 +6,8 @@ set: 1
 format: modern
 source_mode: pdf
 listening_mode: standard
-bili_page: none
+bili_bvid: BV1kdz3YkEET
+bili_page: 27
 answer_source: embedded:cet4_2020_07_1.pdf
 
 === WRITING ===

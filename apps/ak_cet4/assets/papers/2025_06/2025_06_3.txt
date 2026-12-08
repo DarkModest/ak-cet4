@@ -5,12 +5,143 @@ session: 2025.06
 set: 3
 format: modern
 source_mode: pdf
-listening_mode: shared_with:2025_06_2
-bili_page: none
+listening_mode: standard
+bili_page: 6
 answer_source: embedded:cet4_2025_06_3.pdf
 
 === WRITING ===
 Suppose your university is organizing a forum on the development of students' cross-cultural communication abilities. You are now to write an essay to express your view. You will have 30 minutes to write the essay. You should write at least 120 words but no more than 180 words.
+
+=== LISTENING:Section A ===
+1.
+A) They are young teenagers from Atlanta.
+B) They won this year's 7 Mile Bridge Run.
+C) They completed the race in less than 40 minutes.
+D) They are both students at Marathon High School.
+2.
+A) It drew competitors from more than 40 countries.
+B) It is watched live online by fans all over the world.
+C) It closed the city of Big Pine Key to traffic for three hours.
+D) It is one of the most popular running events in the southeastern U.S.
+3.
+A) He was once a full-time ambassador.
+B) He was soon to retire from the army.
+C) He became an astronaut in 2015.
+D) He used to be a helicopter pilot.
+4.
+A) It has been unbelievably exciting and rewarding.
+B) It has been extraordinarily tough and demanding.
+C) It has contributed a great deal to human flights to space.
+D) It has given him exceptional privilege as an ambassador.
+5.
+A) They are known for their loyalty to their owners.
+B) They are brought in by the store's customers.
+C) They are regular visitors to the store.
+D) They are pets kept by the store staff.
+6.
+A) It might be a nuisance to the loyal shoppers.
+B) It might have been abandoned by its owner.
+C) It might be 12 months old.
+D) It might have got lost.
+7.
+A) Feed the cats.
+B) Remove any store signs.
+C) Sit in the shop aisles.
+D) Bring in pets with them.
+
+=== LISTENING:Section B ===
+8.
+A) Sharing her room with friends.
+B) Cutting down her living expenses.
+C) Living off campus.
+D) Moving to the city center.
+9.
+A) The facilities available.
+B) Various costs involved.
+C) Changes in living conditions.
+D) The distance to her home.
+10.
+A) Went through much trouble.
+B) Commuted to save money.
+C) Studied on the bus.
+D) Lived on campus.
+11.
+A) Discuss the matter with the woman's mother.
+B) Make a decision within a few days.
+C) Try his best to persuade his wife.
+D) Weigh the benefits against the disadvantages.
+12.
+A) Interviewing the man.
+B) Looking for Lawrence.
+C) Choosing a present for her nephew.
+D) Helping the man with his shopping.
+13.
+A) Quite educational.
+B) Incredibly popular
+C) Driven by batteries.
+D) Obviously childish.
+14.
+A) One he loves for helping exercise his mind.
+B) One he can play together with his sister
+C) One he finds interesting and challenging.
+D) One he can play either alone or in a group.
+15.
+A) It has been enjoyed by kids for decades.
+B) It always reminds people of times of war
+C) It has been played both indoors and outdoors.
+D) It distinguishes itself as one of the oldest games.
+
+=== LISTENING:Section C ===
+16.
+A) A display of a variety of products increases consumers' interest.
+B) Too many choices decrease one's desire to buy.
+C) Fewer choices lead to lower customer satisfaction.
+D) Customers given more choices are more likely to get confused.
+17.
+A) What kind of display results in more sales.
+B) What kind of display creates more interest.
+C) What kind of display attracts a greater crowd of customers.
+D) What kind of display leads to greater customer satisfaction.
+18.
+A) There are situations where customers buy nothing.
+B) There are tricks to increase customer satisfaction.
+C) There are ways to predict customer preferences:
+D) There are rules that motivate customers to buy
+19.
+A) Stressful.
+B) Burdensome.
+C) Worthwhile.
+D) Energy-boosting.
+20.
+A) By linking it with employees' salary.
+B) By taking it as the New Year resolution.
+C) By improving work schedules.
+D) By making it part of the job.
+21.
+A) It was very important to their well-being.
+B) It had taken little of their spare time.
+C) It was an outlet for their personal fulfillment.
+D) It helped improve their working environment.
+22.
+A) It amounts to 2,000 tons daily.
+B) It mostly comes from supermarkets.
+C) It is estimated at 11% of the UK's total food supply.
+D) It has a lot to do with independent luxury food suppliers.
+23.
+A) It rents bicycles to deliver food.
+B) It sells sought-after coffee beans.
+C) It delivers luxury hand-made food.
+D) It recycles waste food from the city.
+24.
+A) It pays special attention to the size and shape of its products.
+B) It tries to escape the constraints of the current food system.
+C) It cooperates closely with local producers.
+D) It aims to provide high-quality products.
+25.
+A) To ensure a regular supply.
+B) To maintain a unique menu.
+C) To make up for the waste products.
+D) To meet customers' urgent demand.
 
 === READING:Cloze ===
 The human brain has the ability to constantly form new networks and connections between brain cells. This means the brain has an almost magical ability to change. This characteristic is [26] apparent in a new study, focusing on people who underwent a hemispherectomy, a surgical procedure in which half of the brain is removed to treat illness. The findings showed that, despite missing half of this critical [27] , participants could function well. This was because the [28] half of their brain strengthened. In fact, researchers found that connections — and thus communication — between parts of different brain networks are actually stronger in people who had hemispherectomies than in people with intact brains. This [29] that the brain is able to compensate for loss of certain brain structure. There are many other cases in the medical [30] that document the brain's amazing ability to [31] . For example, a young boy had a significant portion of his brain removed for medical reasons, which included the part of the brain [32] for sight. But a few years after his surgery, scientists found that he could [33] see. They determined that this was because other parts of his brain took over the missing part's [34] tasks. Another study involved people who could smell despite missing the region in the brain that processes information about smells. Though they are not sure how these individuals [35] the ability to smell, scientists believe it is possible that another part of the brain took on that task.
@@ -120,6 +251,33 @@ D) New generations of alternate meat.
 
 === TRANSLATION ===
 近年来，中国越来越多的城市着力打造"15 分钟便民生活圈(convenient living circles)"。社区居民步行 15 分钟就能享受到日常所需的公共服务。生活圈内建有便利店、公园、健身场地、图书馆、学校、社区食堂、诊所等。生活圈的建立能够为居民提供更加便利、舒适、友好、愉悦的生活环境，更好地满足城市居民多元化的日常生活服务需求，提升居民的生活品质和幸福感。
+
+=== KEYS:Listening ===
+1: B
+2: D
+3: D
+4: A
+5: C
+6: D
+7: A
+8: C
+9: B
+10: C
+11: A
+12: C
+13: B
+14: B
+15: A
+16: B
+17: A
+18: D
+19: C
+20: D
+21: A
+22: B
+23: C
+24: D
+25: A
 
 === KEYS:Reading ===
 26: G

@@ -5,12 +5,143 @@ session: 2022.12
 set: 3
 format: modern
 source_mode: pdf
-listening_mode: shared_with:2022_12_2
-bili_page: none
+listening_mode: standard
+bili_page: 17
 answer_source: ocr:2022.12__cet4_2022_12_3_ans.ocr.txt
 
 === WRITING ===
 In this task, you are to write an essay on the necessity of developing social skills for college students. You will have 30 minutes for the task. You should write at least 120 words but no more than 180 words.
+
+=== LISTENING:Section A ===
+1.
+A) A free car show.
+B) A yearly concert.
+C) A sports competition.
+D) A pipe band contest.
+2.
+A) Improve the image of Glasgow city.
+B) Enrich the local culture of Glasgow.
+C) Contribute a lot to the local economy.
+D) Entertain people in local communities.
+3.
+A) Surprising rise in global sea levels.
+B) Dangerous ice melts in Greenland.
+C) Changing weather patterns in summer.
+D) Record growth of Greenland's ice sheets.
+4.
+A) It began in late May.
+B) It lasted three months.
+C) It started a month earlier than usual.
+D) It ended a month earlier than before.
+5.
+A) Bundles of £20 notes kept turning up.
+B) A villager was searching for his lost cash.
+C) Local policemen came across bundles of £20 notes.
+D) A bundle containing thousands of pounds got stolen.
+6.
+A) They give it to charity.
+B) They return it to the finder.
+C) They hand it over to the local government.
+D) They place a notice in The Northern Echo.
+7.
+A) They cooperated well with the police.
+B) They enjoyed a fairly affluent life.
+C) They were puzzled by the mystery.
+D) They had a strong community spirit.
+
+=== LISTENING:Section B ===
+8.
+A) Excited.
+B) Delighted.
+C) Indifferent.
+D) Strange.
+9.
+A) Search for the meaning of their life.
+B) Look back on their years at school.
+C) Call on their relatives and friends.
+D) Talk about future plans with friends.
+10.
+A) He prefers to have them shown on social media.
+B) He loves them but does not want to make a fuss.
+C) He enjoys celebrating others' birthdays rather than his own.
+D) He looks forward to receiving presents from his close friends.
+11.
+A) Hold it on a modest scale to remove birthday anxieties.
+B) View it as a chance for people to socialize and have fun.
+C) Extend invitation to those he trusts most.
+D) Make it an occasion to collect donations.
+12.
+A) It was absolutely exhausting.
+B) There was a terrible smell.
+C) There was too long a delay.
+D) She got off at the wrong station.
+13.
+A) She hasn't saved enough money.
+B) She is worried about traffic jams.
+C) She hasn't passed the driving test yet.
+D) She is used to taking public transport.
+14.
+A) They are popular.
+B) They are dangerous.
+C) They are a bit expensive for her.
+D) They are environmentally friendly.
+15.
+A) By bus.
+B) By jogging.
+C) By renting a bike.
+D) By sharing a ride.
+
+=== LISTENING:Section C ===
+16.
+A) He is a sign language interpreter.
+B) He is a deaf person working in IT.
+C) He doesn't like speaking at meetings.
+D) He doesn't use email or text messages.
+17.
+A) Improved communication skills.
+B) Speech recognition technology.
+C) Big advances in sign language.
+D) Transformation in the IT industry.
+18.
+A) He can avoid being mistaken.
+B) He can take notes on the spot.
+C) He can understand with ease.
+D) He can see the speakers' images.
+19.
+A) To find pure white walls shining.
+B) To enter a house well looked after.
+C) To get a hug from family members.
+D) To see cheerful colours all around.
+20.
+A) Choosing a colour because it is fashionable.
+B) Painting the interior of their cupboards.
+C) Doing the painting job all by themselves.
+D) Designing all window frames the same way.
+21.
+A) Fit most of the cupboards into walls.
+B) Hang landscape paintings all around.
+C) Match the room's ceiling with all the furniture in colour.
+D) Paint the wooden frameworks and walls the same colour.
+22.
+A) Children must read at least 3 times a week.
+B) Reading is a habit every child can develop.
+C) Reading to their children is important.
+D) Children should start reading at age 3.
+23.
+A) The number of books they have read by age four.
+B) The speed of their brain development in infancy.
+C) The number and quality of books parents read to them in infancy.
+D) The quality and quantity of time parents spend playing with them.
+24.
+A) Books with specifically labeled images.
+B) Books with pictures of dolls and toys.
+C) Books describing the lives of animals.
+D) Books telling very interesting stories.
+25.
+A) Read as many books as possible to their children.
+B) Choose carefully what to read to their children.
+C) Share experience with other parents.
+D) Create picture books for their children.
 
 === READING:Cloze ===
 Phones influence all aspects of teenage life. Ninety-five percent of Americans ages 13 to 17 have a smartphone or have access to one, and nearly half report using the internet ·almost [26] .· But as recent survey data and interviews have suggested, many teens find much of that time to be unsatisfyingly spent. Continuous [27] shouldn't be mistaken for endless enjoyment. A new [28] | representative survey about ·screen time and device distractions· from the Pew Research Center indicates that it's not just parents who think teenagers are worryingly [29] from their phones·many teens ) themselves do too. Fifty-four percent of the 13-to-17-year-olds surveyed said they spend t [30] in their phones. Vicky Rideout, who runs a research firm that studies children's interactions with media and technology, was not surprised by this finding. She says it's hardly [31] to teenagers. ·They are dealing with the same challenges that adults are, as far as they are living in the [32] of a tech environment designed to suck as much of their time onto their devices as possible,· Rideout says. The way parents interact with technology can [33] the way they interact with their kids. Rideout thus thinks it's up to parents to model good [34] : Kids tend to take note if their parents put their phone away at dinner or charge it in another room while they sleep. Witnessing habits like that can help kids ·realize that they can [35] some more control over their devices,· she says.
@@ -117,6 +248,33 @@ D) Change their eating habits and consumption patterns.
 
 === TRANSLATION ===
 冬至（WinterSolstice）是全年白昼最短，黑夜最长的一天，标志着一年中最寒冷时节的开始。冬至过后，气温越来越低，人们的户外活动逐渐减少。农民地里活儿不多，主要忙于灌溉系统的维护和农作物的防冻，同时为来年春天播种做准备。中国人历来很重视冬至，许多地方都把冬至当作一个节日，庆祝方式各地不尽相同。北方人有冬至吃饺子（jiaozi）的习俗，南方人有冬至吃汤圆（tangyuan）的传统。
+
+=== KEYS:Listening ===
+1: D
+2: C
+3: B
+4: C
+5: B
+6: D
+7: C
+8: D
+9: A
+10: B
+11: A
+12: A
+13: B
+14: B
+15: D
+16: B
+17: B
+18: C
+19: A
+20: D
+21: D
+22: C
+23: C
+24: A
+25: B
 
 === KEYS:Reading ===
 26: D

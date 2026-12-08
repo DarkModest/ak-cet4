@@ -53,11 +53,11 @@ void main() {
       final PaperSummary p2020Set3 = indexEntries.firstWhere(
         (PaperSummary e) => e.id == const PaperId('2020_09_3'),
       );
-      expect(p2020Set3.listeningSource, isA<SharedListening>());
-      expect(
-        (p2020Set3.listeningSource as SharedListening).sourcePaperId,
-        const PaperId('2020_09_1'),
-      );
+      expect(p2020Set3.listeningSource, isA<StandardListening>());
+      final StandardListening p2020Set3Listening =
+          p2020Set3.listeningSource as StandardListening;
+      expect(p2020Set3Listening.biliPage, 28);
+      expect(p2020Set3Listening.biliBvid, StandardListening.defaultBiliBvid);
       expect(p2020Set3.sharedReadingFrom, const PaperId('2020_09_1'));
     });
 
@@ -213,10 +213,11 @@ void main() {
       expect(paper.references.translation, isNotNull);
     });
 
-    test('resolves 2020_09_3 shared listening and reading from 2020_09_1', () {
+    test('resolves 2020_09_3 self-contained listening and shared reading from 2020_09_1', () {
       const PaperId id = PaperId('2020_09_3');
       final ExamPaper unresolved = PaperCorpusParser.parsePaper(rawById[id]!);
-      expect(unresolved.hasListening, isFalse);
+      expect(unresolved.hasListening, isTrue);
+      expect(unresolved.listeningQuestions, hasLength(25));
       expect(unresolved.cloze, isNull);
       expect(unresolved.match, isNull);
       expect(unresolved.careful, isNull);
@@ -225,7 +226,11 @@ void main() {
         id: id,
         rawById: rawById,
       );
-      expect(resolved.summary.listeningSource, isA<SharedListening>());
+      expect(resolved.summary.listeningSource, isA<StandardListening>());
+      final StandardListening listening =
+          resolved.summary.listeningSource as StandardListening;
+      expect(listening.biliPage, 28);
+      expect(listening.biliBvid, StandardListening.defaultBiliBvid);
       expect(resolved.summary.sharedReadingFrom, const PaperId('2020_09_1'));
       expect(resolved.writingPrompt, contains('online dictionaries'));
       expect(resolved.translationZh, contains('北京烤鸭'));
@@ -255,13 +260,32 @@ void main() {
       expect(paper.references.translation, isNull);
     });
 
-    test('assigns listening sources for 2021_06_1/2 and 19 shared-listening papers',
+    test('assigns concrete StandardListening tracks for 2021_06_1/2 and formerly shared papers',
         () {
-      const Map<String, int> expectedStandard = <String, int>{
+      const Map<String, int> expectedPages = <String, int>{
         '2021_06_1': 24,
         '2021_06_2': 23,
+        '2019_06_3': 31,
+        '2020_09_2': 27,
+        '2022_06_2': 20,
+        '2023_12_3': 12,
+        '2024_06_3': 10,
+        '2024_12_3': 8,
+        '2025_06_3': 6,
+        '2025_12_3': 4,
+        '2016_12_3': 42,
+        '2017_12_3': 37,
+        '2018_06_3': 35,
+        '2018_12_3': 33,
+        '2019_12_3': 29,
+        '2020_12_3': 25,
+        '2021_06_3': 23,
+        '2021_12_3': 21,
+        '2022_12_3': 17,
+        '2023_06_3': 14,
+        '2026_06_3': 3,
       };
-      for (final MapEntry<String, int> entry in expectedStandard.entries) {
+      for (final MapEntry<String, int> entry in expectedPages.entries) {
         final PaperId id = PaperId(entry.key);
         final ExamPaper paper = PaperCorpusParser.resolvePaper(
           id: id,
@@ -272,10 +296,17 @@ void main() {
           isA<StandardListening>(),
           reason: '${entry.key} should be StandardListening',
         );
+        final StandardListening listening =
+            paper.summary.listeningSource as StandardListening;
         expect(
-          (paper.summary.listeningSource as StandardListening).biliPage,
+          listening.biliPage,
           entry.value,
           reason: '${entry.key} biliPage should be ${entry.value}',
+        );
+        expect(
+          listening.biliBvid,
+          StandardListening.defaultBiliBvid,
+          reason: '${entry.key} should use default biliBvid',
         );
         expect(paper.hasListening, isTrue, reason: entry.key);
         expect(paper.listeningQuestions, hasLength(25), reason: entry.key);
@@ -290,46 +321,6 @@ void main() {
           isNot(contains('Section A')),
           reason: entry.key,
         );
-      }
-
-      const Map<String, String> expectedShared = <String, String>{
-        '2019_06_3': '2019_06_2',
-        '2020_09_2': '2020_09_1',
-        '2022_06_2': '2022_06_1',
-        '2023_12_3': '2023_12_2',
-        '2024_06_3': '2024_06_2',
-        '2024_12_3': '2024_12_2',
-        '2025_06_3': '2025_06_2',
-        '2025_12_3': '2025_12_2',
-        '2016_12_3': '2016_12_2',
-        '2017_12_3': '2017_12_2',
-        '2018_06_3': '2018_06_2',
-        '2018_12_3': '2018_12_2',
-        '2019_12_3': '2019_12_2',
-        '2020_12_3': '2020_12_2',
-        '2021_06_3': '2021_06_2',
-        '2021_12_3': '2021_12_2',
-        '2022_12_3': '2022_12_2',
-        '2023_06_3': '2023_06_2',
-        '2026_06_3': '2026_06_2',
-      };
-      for (final MapEntry<String, String> entry in expectedShared.entries) {
-        final PaperId id = PaperId(entry.key);
-        final ExamPaper paper = PaperCorpusParser.resolvePaper(
-          id: id,
-          rawById: rawById,
-        );
-        expect(
-          paper.summary.listeningSource,
-          isA<SharedListening>(),
-          reason: '${entry.key} should share listening with ${entry.value}',
-        );
-        expect(
-          (paper.summary.listeningSource as SharedListening).sourcePaperId,
-          PaperId(entry.value),
-          reason: '${entry.key} should point to ${entry.value}',
-        );
-        expect(paper.listeningQuestions, hasLength(25), reason: entry.key);
       }
     });
 

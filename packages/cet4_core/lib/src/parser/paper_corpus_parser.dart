@@ -39,6 +39,7 @@ abstract final class PaperCorpusParser {
           listeningSource: _parseListeningSource(
             mode: listeningMode,
             biliPage: item['bili_page'],
+            biliBvid: item['bili_bvid'],
           ),
           sharedReadingFrom: _parseSharedReadingFrom(
             _optionalString(item['shared_reading_from'], 'shared_reading_from'),
@@ -78,6 +79,7 @@ abstract final class PaperCorpusParser {
     final ListeningSource listeningSource = _parseListeningSource(
       mode: listeningMode,
       biliPage: meta['bili_page'],
+      biliBvid: meta['bili_bvid'],
     );
     final PaperId? sharedReadingFrom =
         _parseSharedReadingFrom(meta['shared_reading_from']);
@@ -201,6 +203,7 @@ abstract final class PaperCorpusParser {
     final ListeningSource listeningSource = _parseListeningSource(
       mode: _requireString(meta['listening_mode'], 'META.listening_mode'),
       biliPage: meta['bili_page'],
+      biliBvid: meta['bili_bvid'],
     );
     final PaperId? sharedReadingFrom =
         _parseSharedReadingFrom(meta['shared_reading_from']);
@@ -327,6 +330,7 @@ abstract final class PaperCorpusParser {
   static ListeningSource _parseListeningSource({
     required String mode,
     required Object? biliPage,
+    Object? biliBvid,
   }) {
     final String trimmed = mode.trim();
     if (trimmed == 'none') {
@@ -340,23 +344,37 @@ abstract final class PaperCorpusParser {
       return SharedListening(PaperId(target));
     }
     if (trimmed == 'standard') {
-      if (biliPage == null) {
-        return const StandardListening(null);
-      }
-      if (biliPage is int) {
-        return StandardListening(biliPage);
-      }
-      final String pageRaw = biliPage.toString().trim();
-      if (pageRaw.isEmpty || pageRaw == 'none') {
-        return const StandardListening(null);
-      }
-      final int? page = int.tryParse(pageRaw);
-      if (page == null) {
-        throw FormatException('Invalid numeric bili_page: $biliPage');
-      }
-      return StandardListening(page);
+      return StandardListening(
+        _parseBiliPage(biliPage),
+        biliBvid: _resolveBiliBvid(biliBvid),
+      );
     }
     throw FormatException('Invalid listening_mode: $mode');
+  }
+
+  static int? _parseBiliPage(Object? biliPage) {
+    if (biliPage == null) {
+      return null;
+    }
+    if (biliPage is int) {
+      return biliPage;
+    }
+    final String pageRaw = biliPage.toString().trim();
+    if (pageRaw.isEmpty || pageRaw == 'none') {
+      return null;
+    }
+    final int? page = int.tryParse(pageRaw);
+    if (page == null) {
+      throw FormatException('Invalid numeric bili_page: $biliPage');
+    }
+    return page;
+  }
+
+  static String _resolveBiliBvid(Object? biliBvid) {
+    final String raw = biliBvid?.toString().trim() ?? '';
+    return raw.isEmpty || raw == 'none'
+        ? StandardListening.defaultBiliBvid
+        : raw;
   }
 
   static PaperId? _parseSharedReadingFrom(String? raw) {

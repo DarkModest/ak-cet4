@@ -5,12 +5,143 @@ session: 2019.06
 set: 3
 format: modern
 source_mode: pdf+docx
-listening_mode: shared_with:2019_06_2
-bili_page: none
+listening_mode: standard
+bili_page: 31
 answer_source: CET46-Resources/2019年6月份四级（第三套）答案解析.pdf
 
 === WRITING ===
 For this part, you are allowed 30 minutes to write a news report to your campus newspaper on a visit to a Hope elementary school organized by your Student Union. You should write at least 120 words but no more than 180 words.
+
+=== LISTENING:Section A ===
+1.
+A) Heavy floods.
+B) Safety concerns.
+C) Bad economy.
+D) Workers' strikes.
+2.
+A) It is competitive with its numerous tourist destinations.
+B) It provides many job opportunities for French people.
+C) It is the biggest concern of the French government.
+D) It plays an important role in the nation's economy.
+3.
+A) To carry out a scientific survey.
+B) To establish a new research station.
+C) To rescue two sick American workers.
+D) To deliver urgent medical supplies.
+4.
+A) The darkness and cold.
+B) The heavy snow and fog.
+C) The biting winds.
+D) The ice all around.
+5.
+A) By tying it to a door handle.
+B) By shaking it back and forth.
+C) With a remote control craft.
+D) With a full-sized helicopter.
+6.
+A) He has lots of fans on Facebook.
+B) He has rich experience in flying.
+C) He often suffers from toothaches.
+D) He has learned to pull teeth from a video.
+7.
+A) Spend more time together.
+B) Tell them adventure stories.
+C) Do something fun and creative.
+D) Play with them in a safe place.
+
+=== LISTENING:Section B ===
+8.
+A) To confirm an urgent appointment.
+B) To collect a package from the woman.
+C) To ask the woman to sign a document.
+D) To arrange the delivery of a package.
+9.
+A) She is doing shopping.
+B) She is visiting a friend.
+C) She is not at home.
+D) She is not feeling well.
+10.
+A) He will be off duty the whole day.
+B) He will be working somewhere else.
+C) He will have to have his car repaired.
+D) He will be too busy to spare and time.
+11.
+A) Sign her name.
+B) Confirm online.
+C) Pay a small fee.
+D) Show up in person.
+12.
+A) Vacation in Italy.
+B) Study abroad.
+C) Throw a farewell party.
+D) Go to a fashion show in Milan.
+13.
+A) Quite sleepy.
+B) Very excited.
+C) Rather depressed.
+D) Nearly exhausted.
+14.
+A) He has to attend a party.
+B) He has to meet a friend.
+C) He has to make a presentation.
+D) He has to finish an assignment.
+15.
+A) Say goodbye to the woman at the airport.
+B) Meet the woman at the Black Cat Cafe.
+C) Drive the Woman to the airport.
+D) Have lunch with the woman.
+
+=== LISTENING:Section C ===
+16.
+A) It has kept growing over the centuries.
+B) Its top is hidden in clouds of volcanic smoke.
+C) Its height changes with each volcanic eruption.
+D) It has a recorded history of 1500 years.
+17.
+A) They are now a tourist destination.
+B) They attract a lot of migrating birds.
+C) They provide shelter for the farmers.
+D) They make good fields for farming.
+18.
+A) They nest on the volcano's slopes.
+B) They feed on certain small mammals.
+C) They compete with each other for food.
+D) They match large mammals in strength.
+19.
+A) He is self-employed.
+B) He is a career advisor.
+C) He studies talent.
+D) He owns a magazine.
+20.
+A) Doing what they like best.
+B) Loving the work they do.
+C) Making no excuses for failures.
+D) Following their natural instinct.
+21.
+A) It does not come to anything without hard work.
+B) It may prove to be quite different from hard work.
+C) It is a natural gift only some special people can possess.
+D) It does not come to you until something special happens.
+22.
+A) It is a bit difficult to learn.
+B) It was popular in New Zealand.
+C) It is a traditional type of ballet.
+D) It evolved in the mid-1970s.
+23.
+A) She wanted her to be a ballet dancer.
+B) She used to be a ballet dancer herself.
+C) She hated to see her idling about.
+D) She was too busy to look after her.
+24.
+A) After she started teaching English.
+B) Before she left for New Zealand.
+C) When she moved to New York city.
+D) Once she began to live on her own.
+25.
+A) It has renewed her passion for life.
+B) It has made her happy and energetic.
+C) It has helped her make new friends.
+D) It has enabled her to start a new career.
 
 === READING:Cloze ===
 Ships are often sunk in order to create underwater reefs (暗礁)perfect for scuba diving (水肺 式潜泳)and preserving marine [26] Turkish authorities have just sunk something a little different than a ship, and it wouldn't normally ever touch water, an Airbus A300. The hollowed-out A300 was [27] of everything potentially harmful to the environment and sunk off the Aegean coast today. Not only will the sunken plane [28] the perfect skeleton for artificial reef growth, tut authorities hope this new underwater attraction will bring tourists to the area. The plane [29] a total length of 54 meters, where experienced scuba divers will [30] be able to venture through the cabin and around the plane's [31] . Aydin Municipality bought the plane from a private company for just under US$100,000, but they hope to see a return on that [32] through the tourism industry. Tourism throughout Turkey is expected to fall this year as the country has been the [33] of several deadly terrorist attacks. As far as sunken planes go, this Airbus A300 is the largest [34] sunk aircraft ever. Taking a trip underwater and [35] the inside of a sunken A300 would be quite an adventure, and that is exactly what Turkish authorities are hoping this attraction will make people think. Drawing in adventure seekers and experienced divers, this new artificial Airbus reef will be a scuba diver's paradise (天堂).
@@ -121,6 +252,33 @@ D) Human interaction.
 
 === TRANSLATION ===
 剪纸是中国民间艺术的一种独特形式，已有2000 多年历史。剪纸很可能源于汉代，继纸张发明之后。从此，它在中国的许多地方得到了普及。剪纸用的材料和工具很简单：纸和剪刀。剪纸作品通常是用红纸做成的，因为红色在中国传统文化中与幸福相联。因此，在婚礼、春节等喜庆场合，红颜色的剪纸是门窗装饰的首选。
+
+=== KEYS:Listening ===
+1: B
+2: D
+3: C
+4: A
+5: D
+6: B
+7: C
+8: D
+9: C
+10: B
+11: A
+12: B
+13: C
+14: D
+15: A
+16: C
+17: D
+18: B
+19: A
+20: B
+21: A
+22: D
+23: C
+24: A
+25: B
 
 === KEYS:Reading ===
 26: G

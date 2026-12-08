@@ -5,12 +5,143 @@ session: 2025.12
 set: 3
 format: modern
 source_mode: pdf
-listening_mode: shared_with:2025_12_2
-bili_page: none
+listening_mode: standard
+bili_page: 4
 answer_source: embedded:cet4_2025_12_3.pdf
 
 === WRITING ===
 Suppose your university is organizing a forum on how students can make the best use of on-campus resources for academic development. You are now to write an essay to express your view. You will have 30 minutes to write the essay. You should write at least 120 words but no more than 180 words.
+
+=== LISTENING:Section A ===
+1.
+A) It has gone up sharply.
+B) It has been fluctuating.
+C) It has risen because of bird flu.
+D) It has been consumers' concern.
+2.
+A) They don't want to abandon their eggs.
+B) They don't know they will be heavily fined.
+C) They don't know they are forbidden to bring eggs.
+D) They don't declare their eggs during the inspection.
+3.
+A) It is no longer critical of younger customers.
+B) It has banned kids under 10 from dining there.
+C) It is no longer as noisy and crowded as before.
+D) It has implemented a decision to expand business.
+4.
+A) It is fully aware of frequent customers' feelings.
+B) It caters to the tastes of different customers.
+C) It is entitled to adopt any rules it wants.
+D) It should announce its decisions online.
+5.
+A) A missing pet.
+B) A grown-up snake.
+C) A huge animal skin.
+D) A snake specialist.
+6.
+A) In a government office.
+B) In a deserted house.
+C) At a local zoo.
+D) At a construction site.
+7.
+A) Figuring out where it came from.
+B) Curing it of any possible diseases.
+C) Protecting its babies against harm.
+D) Determining how to catch it safely.
+
+=== LISTENING:Section B ===
+8.
+A) The man doesn't agree Hannah is poor.
+B) The man doesn't believe what she says.
+C) The man doesn't think she can be a millionaire.
+D) The man doesn't consider her to be trustworthy.
+9.
+A) She no longer has any money left.
+B) She has been betrayed by her family.
+C) She can no longer hold on to her job.
+D) She has been robbed of 5 million Euros.
+10.
+A) Fortune.
+B) Family.
+C) Harmony.
+D) Happiness.
+11.
+A) Divorce her.
+B) Leave home.
+C) Buy her a more expensive model.
+D) Let the best thing happen to them.
+12.
+A) He is not outstanding in Science and Math.
+B) He does not have a strong academic record.
+C) He is not yet mature enough to live on his own.
+D) He does not like Westwood Elementary School.
+13.
+A) It is too far away.
+B) It is newly opened.
+C) It lacks outdoor sports facilities.
+D) It has too few first-class teachers.
+14.
+A) It has a beautiful campus.
+B) It is within walking distance.
+C) It has a wonderful arts program.
+D) It is helpful to Jake's breathing problems.
+15.
+A) Asking Jake which school he himself prefers to enroll in.
+B) Thinking twice about what is best for Jake's education next year.
+C) Consulting her mother about which school Jake is to attend.
+D) Sending Jake to the school near the biome of the man's mother.
+
+=== LISTENING:Section C ===
+16.
+A) It is time consuming.
+B) It is unfit for crucial issues.
+C) It relies too much on solid data.
+D) It dulls a leader's sense of urgency.
+17.
+A) Depend on digital technology.
+B) Make assumptions and guesses.
+C) Ignore others' thoughts and ideas.
+D) Lay emphasis on thinking flexibly.
+18.
+A) Maximizing the advantage of available resources.
+B) Minimizing the possibility of a wrong decision.
+C) Discovering new potential markets.
+D) Perfecting promotional strategies.
+19.
+A) She is one of the world's best-known pianists.
+B) She celebrated her 110th birthday this April.
+C) She moved to the U.S. at a young age.
+D) She is the world's oldest individual.
+20.
+A) Being always active on social media.
+B) Doing regular and vigorous exercise.
+C) Playing the piano from a young age.
+D) Following a specific diet every day.
+21.
+A) Eating as little as one can possibly manage.
+B) Having the ability to forget things selectively.
+C) Figuring out the positive properties of each food item.
+D) Knowing how to remember major events in one's life.
+22.
+A) The ability to learn.
+B) The first day of school.
+C) How teachers perceive them.
+D) Where they sit in the classroom.
+23.
+A) They often received close attention from the instructors.
+B) They obtained the highest grade average in their class.
+C) They actually wanted a clear vision of the blackboard.
+D) They scored higher than students sitting behind them.
+24.
+A) A higher grade average among all students of a class.
+B) A better connection between instructors and students.
+C) A stronger support for a student-centered teaching approach.
+D) A more favorable atmosphere for effective classroom learning.
+25.
+A) They may experience some unwanted stress.
+B) They may try hard to show their preparedness.
+C) They may receive extra attention from the instructor.
+D) They may feel helpless when called on by the instructor.
 
 === READING:Cloze ===
 Earth Day is an annual celebration that honors the achievements of the environmental movement and raises awareness of the need to protect Earth's natural resources for future generations. Earth Day is celebrated on April 22 in the United States and on either April 22 or the day the spring equinox (春分) occurs throughout the [26] of the world. Environmental activism during the 1960s [27] Wisconsin Senator Gaylord Nelson to create a [28] celebration uniting the environmental movement. With the help of Denis Hayes, a graduate student at Harvard University, Nelson organized the first Earth Day on April 22, 1970, educating participants in the [29] of environmental protection. Attended by 20 million people across the United States, the event [30] support for legislation such as the Clean Air Act and the Endangered Species Act. In 1990, Hayes organized a global Earth Day, with more than 200 million participants in 140 countries. Earth Day now brings [31] citizens and activists from around the world to raise awareness and take action regarding such environmental [32] as global warming and renewable energy. Today, the Earth Day Network, which rallies more than 20,000 [33] and organizations in 190 countries, supports the Earth Day mission year-round. This mission is founded on the proposition that all people, regardless of race, gender, income, or [34] , have a moral right to a healthy, sustainable environment. The Earth Day Network [35] this mission through education, public policy, and activism campaigns.
@@ -119,6 +250,33 @@ D) They do not make any sense at present.
 
 === TRANSLATION ===
 中国政府十分重视绿色经济的发展。通过加强森林资源保护、加大污染治理力度等一系列措施，许多地区的生态环境得到了显著改善。绿水青山(lucid waters and lush mountains)促进了当地的旅游、健康等产业的发展，创造了可观的经济效益。如今，生态环境与人类社会和谐共存的观念在中国已深入人心。绿色经济的推进不仅能为中国可持续发展做出贡献，也为全球环境保护提供了宝贵经验。
+
+=== KEYS:Listening ===
+1: A
+2: C
+3: B
+4: C
+5: B
+6: D
+7: A
+8: B
+9: A
+10: D
+11: A
+12: C
+13: B
+14: C
+15: D
+16: A
+17: C
+18: B
+19: D
+20: C
+21: B
+22: D
+23: D
+24: B
+25: A
 
 === KEYS:Reading ===
 26: M

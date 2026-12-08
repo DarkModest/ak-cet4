@@ -5,12 +5,143 @@ session: 2023.06
 set: 3
 format: modern
 source_mode: pdf
-listening_mode: shared_with:2023_06_2
-bili_page: none
+listening_mode: standard
+bili_page: 14
 answer_source: CET46-Resources/2023年6月第3套英语四级真题解析.pdf
 
 === WRITING ===
 Suppose the student union of your university is organizing an online discussion on college students doing community service. You are to write an essay on its benefits and the service you can provide to the community. You will have 30 minutes for the task. You should write at least 120 words but no more than 180 words.
+
+=== LISTENING:Section A ===
+1.
+A) A man was bitten by a snake.
+B) A man was taken to a hospital.
+C) and A man kept a 4-foot snake as a pet.
+D) Then mark the corresponding letter on Answer Sheet I with a single line through the center. A man fell off his toilet seat.
+2.
+A) Where the snake had been taken.
+B) Whether the snake was infected.
+C) How the snake was captured.
+D) Who owned the snake.
+3.
+A) Taking her trash out in fancy dresses.
+B) Amusing herself by going to ball parties.
+C) Sharing her photos with famous movie stars.
+D) Posting her daughter's photos on social media.
+4.
+A) To make herself popular.
+B) To amuse people.
+C) To please her daughter.
+D) To record her achievements.
+5.
+A) Eat as much as they want for $10.
+B) Have a chance of winning a $ 100 prize.
+C) Have a meal even if they have no money.
+D) Get a free meal after answering some questions.
+6.
+A) It was brought up by two staffers.
+B) It helped to popularize her restaurant.
+C) It originated from a donation to her staff,
+D) It was suggested by some of her customers.
+7.
+A) Fifty customers have offered donations.
+B) More people have been giving than taking.
+C) Many people have come to eat at the restaurant.
+D) Most staffers have received messages of kindness.
+
+=== LISTENING:Section B ===
+8.
+A) He is a psychologist.
+B) He is a famous writer.
+C) He is a host fora TV program,
+D) He is a primary school teacher.
+9.
+A) Why social media accounts vanish without a trace.
+B) Why parents raise their children in different ways.
+C) Why people fail to respond to emails promptly.
+D) Why friends break off contact all of a sudden.
+10.
+A) They simply shut themselves down.
+B) They avoid showing their emotions.
+C) They scream to get their parents back.
+D) They attempt to ignore the whole situation.
+11.
+A) They may regard any difference as the end of a relationship.
+B) They are on better terms with friends and romantic partners.
+C) They try to express their feelings and thoughts effectively.
+D) They attach more value to their relationships with others.
+12.
+A) Their price.
+B) Their color.
+C) Their quality.
+D) Their design.
+13.
+A) Jeans are a typical American garment.
+B) America makes the best-known brands of jeans.
+C) America has the best weaving tools in the world.
+D) Jeans are available in a greater variety in America.
+14.
+A) They are artificial.
+B) They are natural.
+C) They are unique.
+D) They are special.
+15.
+A) They are for casual wearing.
+B) They are popular with boys.
+C) They are much too pricey.
+D) They are worth the price.
+
+=== LISTENING:Section C ===
+16.
+A) He desires more in life.
+B) He wants to see it again.
+C) He feels as inspired as other audience members.
+D) He longs to become a superstar himself.
+17.
+A) It is rather unrealistic.
+B) It is extremely artistic.
+C) It is somewhat complicated.
+D) It is relatively predictable.
+18.
+A) They are biased against women.
+B) They are basically misleading.
+C) They are full of shootings.
+D) They are too simple.
+19.
+A) It can highlight leadership.
+B) It can help connect people.
+C) It is a means to inspire creative thinking.
+D) It is an intuitive way to solidify friendship.
+20.
+A) Allow them to recite data points.
+B) Make them more open to learning.
+C) Enable them to remember the main idea.
+D) Stimulate them to engage in discussions.
+21.
+A) Inspire listeners' imagination.
+B) Enrich their own experience.
+C) Convey fundamental values.
+D) Explain insightful ideas.
+22.
+A) Immigrants outnumber U.S.-born Americans.
+B) Immigrants have been contributing to the U.S.
+C) Another wave of immigrants is hitting the U.S.
+D) The number of immigrants to the U.S. is declining.
+23.
+A) More of them expect their children to succeed in business.
+B) They have fewer chances to be hired by U.S. companies.
+C) They have founded most Fortune 500 companies.
+D) More of them are successful business people.
+24.
+A) They have higher installment loan debt than native-born Americans.
+B) Nineteen percent of them borrow money from friends and family.
+C) Their level of debt is lower than that of native-born Americans.
+D) Thirty-four percent of them use credit for their daily purchases.
+25.
+A) Keep their traditional values and old habits.
+B) Find employment in competitive businesses.
+C) Borrow money from financial institutions.
+D) Collaborate with native-born Americans.
 
 === READING:Cloze ===
 Whether you're just having a down day or a down period, taking a walk can instantly lift your mood, especially when you go outdoors. Not only can walking make you less depressed, but according to a new study, depression sufferers who took a [26] walk showed just as much improvement in their [27] as people taking medicine. In fact, 60 · 70 percent of the participants in the study could no longer even be [28] as depressed. Bone density may not be one of the most exciting health benefits of walking, but it's an important one. People with stronger bones avoid osteoporosis ('ff JR #.##£) and all the problems that [29] with it, like breaks and other disabilities. And the best way to get strong, healthy bones is by doing weight-bearing exercises like running, dancing and walking, according to a large study. But as regards bones, it's [30] use it or lose it: To keep your bones strong you have to keep exercising. The researchers found that adults who walked regularly had better bone density throughout their lives than their [31] friends. Taking a walk can be great for [32] your head or blowing off some steam. It also provides a great opportunity to [33] with friends and family, far away from electronics and other [34] at home. Even better, you set a powerful example because when they see you [35] the benefits of walking, they'll be encouraged to walk more, too.
@@ -118,6 +249,33 @@ D) They no longer find it shocking.
 
 === TRANSLATION ===
 中国政府一直大力推行义务教育（compulsoryeducation），以使每个儿童都享有受教育的机会。自1986年《义务教育法》生效以来，经过不懈努力，实现了在全国推行义务教育的目标。如今，在中国，儿童年满六周岁开始上小学，从小学到初中一共接受九年义务教育。从2008年秋季学期开始，义务教育阶段学生无须缴纳学费。随着一系列教育改革举措的实施，中国义务教育的质量也有显著提高。第6页,共6页
+
+=== KEYS:Listening ===
+1: A
+2: A
+3: A
+4: B
+5: C
+6: C
+7: B
+8: A
+9: D
+10: A
+11: A
+12: C
+13: D
+14: B
+15: A
+16: D
+17: D
+18: D
+19: B
+20: B
+21: C
+22: B
+23: D
+24: C
+25: A
 
 === KEYS:Reading ===
 26: D

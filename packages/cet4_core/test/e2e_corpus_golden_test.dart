@@ -88,23 +88,23 @@ void main() {
       );
     });
 
-    test('2020_07_1 uses standard listening without bilibili page', () {
+    test('2020_07_1 uses standard listening with custom bilibili track', () {
       final PaperSummary indexed = indexEntries.firstWhere(
         (PaperSummary entry) => entry.id == const PaperId('2020_07_1'),
       );
       expect(indexed.listeningSource, isA<StandardListening>());
-      expect(
-        (indexed.listeningSource as StandardListening).biliPage,
-        isNull,
-      );
+      final StandardListening indexedListening =
+          indexed.listeningSource as StandardListening;
+      expect(indexedListening.biliPage, 27);
+      expect(indexedListening.biliBvid, 'BV1kdz3YkEET');
 
       final ExamPaper paper =
           _resolve(const PaperId('2020_07_1'), rawById);
       expect(paper.summary.listeningSource, isA<StandardListening>());
-      expect(
-        (paper.summary.listeningSource as StandardListening).biliPage,
-        isNull,
-      );
+      final StandardListening parsedListening =
+          paper.summary.listeningSource as StandardListening;
+      expect(parsedListening.biliPage, 27);
+      expect(parsedListening.biliBvid, 'BV1kdz3YkEET');
       expect(paper.hasListening, isTrue);
       expect(paper.listeningQuestions, hasLength(25));
     });

@@ -5,16 +5,174 @@ session: 2023.03
 set: 2
 format: modern
 source_mode: pdf
-listening_mode: shared_with:2023_03_1
+listening_mode: standard
 shared_reading_from: 2023_03_1
-bili_page: none
+bili_page: 16
 answer_source: embedded:cet4_2023_03_2-3.pdf
 
 === WRITING ===
 Suppose you have read a book recently and intend to recommend it to other members of your book club via an online forum. Briefly introduce the book and explain why it ts werth reading. You will have 30 minutes for this task and should write at least 120 words but no more than 180 words.
 
+=== LISTENING:Section A ===
+1.
+A) A proposed policy allowing Africans to travel in Africa without a visa.
+B) An agreement among 13 African countries to set up a free-trade zone.
+C) A plan to invite all African countries to join the African Union.
+D) An important initiative to permit tourists to visit Africa without a visa.
+2.
+A) It will attract more investments from all over the world,
+B) It will help many African countries reduce trade deficits.
+C) It will reduce the cost of trade between African countries.
+D) It will allow Africans to play a bigger role in world trade.
+3.
+A) Cooling down volcanic rock with sea water.
+B) Storing carbon dioxide underground as a gas.
+C) Capturing carbon dioxide and burying it under the sea.
+D) Pumping carbon dioxide underground to form stone.
+4.
+A) Lack of burying ground.
+B) Long time for processing.
+C) High consumption of water.
+D) Enormous cost of energy.
+5.
+A) It varies with the seasons.
+B) It has been on the decline.
+C) It has caused nationwide concern.
+D) It is ninety grams daily on average.
+6.
+A) They emphasize food variety.
+B) They prefer French stick loaves.
+C) They do more cooking than men.
+D) They favor diets lower in calories.
+7.
+A) They bake more bread at home.
+B) They spend less time eating breakfast.
+C) They eat more fruit than they used to.
+D) They put jam instead of butter on bread.
+
+=== LISTENING:Section B ===
+8.
+A) After the rush hour.
+B) Early in the morning.
+C) As soon as possible.
+D) Around lunch time.
+9.
+A) Two first class seats.
+B) Two seats together.
+C) One window seat.
+D) One seat near the exit.
+10.
+A) In the middle of the platform.
+B) At the far end of the platform.
+C) Behind the yellow line.
+D) In the waiting room.
+11.
+A) Wait in a queue for his turn.
+B) Go to the baggage claim area.
+C) Pay an extra fee for the service.
+D) Give the ticket to the train guard.
+12.
+A) Almost all of them were operating at a deficit.
+B) They have all been turned into movie theatres.
+C) Nearly all of them closed down decades ago.
+D) They have adapted to meet fashion changes.
+13.
+A) It shows foreign movies exclusively.
+B) It shows movies from the 1950s.
+C) It is the oldest theatre in London,
+D) It is located next to a hat factory.
+14.
+A) They wear hats on social occasions.
+B) They don't speak foreign languages.
+C) They enjoy watching foreign movies.
+D) They don't go to movie theatres often.
+15.
+A) They are meant mostly for immigrants.
+B) They attract large crowds of young Londoners.
+C) They are hard for English people to appreciate.
+D) They have an English translation on the screen.
+
+=== LISTENING:Section C ===
+16.
+A) She doesn't think smartphones can replace tablets.
+B) She incorporates smartphones into her teaching.
+C) She cannot stop children using smartphones.
+D) She regards smartphones as a distraction.
+17.
+A) To enforce school discipline.
+B) To make students concentrate.
+C) To help children grow up to be professionals.
+D) To cultivate children's good study habits.
+18.
+A) Use books and pens only.
+B) Cut down their screen time.
+C) Make full use of electronic devices.
+D) Learn to use the internet for research.
+19.
+A) By cleaning the kitchen floor.
+B) By looking after her baby brother.
+C) By helping her mother do the dishes.
+D) By helping her brother wash windows.
+20.
+A) She ordered a large number of dolls.
+B) She checked if a purple doll was ordered.
+C) She mistakenly canceled her mom's order.
+D) She ordered a more expensive doll instead.
+21.
+A) They asked the children's hospital to pick them.
+B) They took all of them to the children's hospital.
+C) They opened all of them one by one.
+D) They discussed where to keep them.
+22.
+A) The time one starts school.
+B) The classroom atmosphere.
+C) The school that one attends.
+D) The relationship with classmates.
+23.
+A) To help parents decide when to send their children to school.
+B) To find causes for differences in the participants' performance.
+C) To identify students having potential to be professional athletes.
+D) To offer constructive suggestions for making educational policies.
+24.
+A) Political leaders.
+B) Financial analysts.
+C) Professional athletes.
+D) High-school students.
+25.
+A) Leadership ability.
+B) Commitment to work.
+C) Risk-taking.
+D) Self-confidence.
+
 === TRANSLATION ===
 近年来，越来越多的城市居民为农村的由园风光所吸引利用节假日到乡村旅游，他们住在农民家中，品尝具有当地风味的农家饭菜，有些游客还参与采摘瓜果等活动，亲身感受收获的喜悦。乡村旅游能够有效地帮助游客舒缓压力，放松心情，增进身心健康。实际上，这种旅游开形式不仅能使城市游客受益，同时也能增加农民的收入，促进农村经济发展。
+
+=== KEYS:Listening ===
+1: A
+2: C
+3: D
+4: C
+5: B
+6: D
+7: B
+8: A
+9: A
+10: B
+11: D
+12: C
+13: A
+14: B
+15: D
+16: B
+17: C
+18: A
+19: D
+20: A
+21: B
+22: A
+23: B
+24: D
+25: C
 
 === REFERENCE:Writing ===
 Dear Club Members, I wanted to recommend a book that I recently read and thoroughly enjoyed. The book is called The Nightingale by Kristin Hannah. Set during World War II, the story follows two sisters living in France who are forced to make difficult choices and sacrifices as they try to survive and resist the Nazi occupation. The book is a fascinating and emotional journey that explores the themes of love, courage, and resilience in the face of adversity. Hannah's writing is both beautiful and powerful, and she has created complex characters that will stay with you long after you finish reading. The book has been a best-seller for good reason, and I believe it would be a great addition to our club's reading list. I highly recommend The Nightingale to anyone who enjoys historical fiction or stories of strong women overcoming challenges. I think it would make for a great discussion at our next sharing meeting. Sincerely, Li Mei

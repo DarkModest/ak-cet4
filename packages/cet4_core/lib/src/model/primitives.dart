@@ -11,9 +11,15 @@ sealed class ListeningSource {
 }
 
 final class StandardListening extends ListeningSource {
-  const StandardListening(this.biliPage);
+  const StandardListening(
+    this.biliPage, {
+    this.biliBvid = defaultBiliBvid,
+  });
+
+  static const String defaultBiliBvid = 'BV1oP411X7gX';
 
   final int? biliPage;
+  final String biliBvid;
 }
 
 final class SharedListening extends ListeningSource {

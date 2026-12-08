@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import glob
 import json
 import os
@@ -58,6 +58,11 @@ DIR_HARD_STOP_RE = re.compile(
 )
 
 
+BILI_OVERRIDES: dict[tuple[str, int], tuple[str, str]] = {
+    ("2020.07", 1): ("BV1kdz3YkEET", "27"),
+}
+
+
 @dataclass(frozen=True)
 class PaperSpec:
     paper_id: str
@@ -72,6 +77,7 @@ class PaperSpec:
     is_delta_wt: bool = False
     shared_source_id: str | None = None
     bili_page: str = "none"
+    bili_bvid: str | None = None
 
 
 @dataclass
@@ -100,6 +106,7 @@ class PaperContent:
     source_mode: str = "pdf"
     listening_mode: str = "standard"
     shared_reading_from: str | None = None
+    shared_listening_from: str | None = None
     answer_source: str = "missing"
     warnings: list[str] = field(default_factory=list)
 
@@ -306,6 +313,12 @@ def discover_paper_specs(
             )
             shared_src = f"{yyyy}_{mm}_1" if is_delta else None
             bili_page = bili_parts.get((session, set_num), "none")
+            bili_bvid: str | None = None
+            if (session, set_num) in BILI_OVERRIDES:
+                override_bvid, override_page = BILI_OVERRIDES[(session, set_num)]
+                bili_bvid = override_bvid
+                if bili_page == "none":
+                    bili_page = override_page
             specs.append(
                 PaperSpec(
                     paper_id=paper_id,
@@ -320,6 +333,7 @@ def discover_paper_specs(
                     is_delta_wt=is_delta,
                     shared_source_id=shared_src,
                     bili_page=bili_page,
+                    bili_bvid=bili_bvid,
                 )
             )
     return specs
@@ -1385,6 +1399,8 @@ def render_canonical_txt(spec: PaperSpec, content: PaperContent) -> str:
     ]
     if content.shared_reading_from:
         meta_lines.append(f"shared_reading_from: {content.shared_reading_from}")
+    if spec.bili_bvid:
+        meta_lines.append(f"bili_bvid: {spec.bili_bvid}")
     meta_lines.extend(
         [
             f"bili_page: {spec.bili_page}",
@@ -1446,8 +1462,9 @@ def build_single_paper(
             writing=clean_writing(parts["writing"]),
             translation=clean_translation(parts["translation"]),
             source_mode="pdf",
-            listening_mode=f"shared_with:{spec.shared_source_id}",
+            listening_mode="standard",
             shared_reading_from=spec.shared_source_id,
+            shared_listening_from=spec.shared_source_id,
         )
     else:
         pdf_content = extract_paper_from_lines(pdf_lines)
@@ -1485,8 +1502,9 @@ def build_single_paper(
         shared_set = question_fixes.is_shared_listening_notice(pdf_lines)
         total_l = sum(len(v) for v in content.listening.values())
         if shared_set:
-            content.listening_mode = f"shared_with:{spec.session.replace('.', '_')}_{shared_set}"
+            content.listening_mode = "standard"
             content.listening = {}
+            content.shared_listening_from = f"{spec.session.replace('.', '_')}_{shared_set}"
         elif total_l == 25:
             content.listening_mode = "standard"
         elif total_l == 0:
@@ -1505,6 +1523,46 @@ def build_single_paper(
     return content
 
 
+def _inline_shared_listening(
+    built: list[tuple[PaperSpec, PaperContent]],
+) -> list[tuple[PaperSpec, PaperContent]]:
+    by_id: dict[str, tuple[PaperSpec, PaperContent]] = {
+        spec.paper_id: (spec, content) for spec, content in built
+    }
+
+    def resolve_target(paper_id: str) -> tuple[PaperSpec, PaperContent] | None:
+        seen: set[str] = set()
+        cur = paper_id
+        while cur in by_id and cur not in seen:
+            seen.add(cur)
+            t_spec, t_content = by_id[cur]
+            if not t_content.shared_listening_from:
+                return t_spec, t_content
+            cur = t_content.shared_listening_from
+        return None
+
+    out: list[tuple[PaperSpec, PaperContent]] = []
+    for spec, content in built:
+        target_id = content.shared_listening_from
+        if target_id:
+            resolved = resolve_target(target_id)
+            if resolved is not None:
+                t_spec, t_content = resolved
+                content.listening = {
+                    sec: [
+                        QuestionItem(num=q.num, stem=q.stem, options=dict(q.options))
+                        for q in qs
+                    ]
+                    for sec, qs in t_content.listening.items()
+                }
+                if len(content.listening_keys) < 25 and t_content.listening_keys:
+                    content.listening_keys = dict(t_content.listening_keys)
+                if spec.bili_page == "none" and t_spec.bili_page != "none":
+                    spec = replace(spec, bili_page=t_spec.bili_page)
+        out.append((spec, content))
+    return out
+
+
 def run_build(args: argparse.Namespace) -> int:
     bili_parts = load_bili_parts(Path(args.html_path))
     sess_filter = {s.strip() for s in args.sessions.split(",") if s.strip()} if args.sessions else None
@@ -1519,28 +1577,39 @@ def run_build(args: argparse.Namespace) -> int:
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    index_entries: list[dict[str, object]] = []
-
-    for spec in specs:
-        content = build_single_paper(
+    built = [
+        (
             spec,
-            skip_missing_ocr=args.skip_missing_ocr,
-            cache_root=cache_root,
+            build_single_paper(
+                spec,
+                skip_missing_ocr=args.skip_missing_ocr,
+                cache_root=cache_root,
+            ),
         )
+        for spec in specs
+    ]
+    built = _inline_shared_listening(built)
+
+    index_entries: list[dict[str, object]] = []
+    for spec, content in built:
         folder = spec.session.replace(".", "_")
         rel_path = f"{folder}/{spec.paper_id}.txt"
         atomic_write_text(out_dir / rel_path, render_canonical_txt(spec, content))
-        index_entries.append(
+        entry: dict[str, object] = {
+            "id": spec.paper_id,
+            "title": spec.title,
+            "session": spec.session,
+            "set": spec.set_num,
+            "format": "modern",
+            "source_mode": content.source_mode,
+            "listening_mode": content.listening_mode,
+            "shared_reading_from": content.shared_reading_from,
+            "bili_page": spec.bili_page,
+        }
+        if spec.bili_bvid:
+            entry["bili_bvid"] = spec.bili_bvid
+        entry.update(
             {
-                "id": spec.paper_id,
-                "title": spec.title,
-                "session": spec.session,
-                "set": spec.set_num,
-                "format": "modern",
-                "source_mode": content.source_mode,
-                "listening_mode": content.listening_mode,
-                "shared_reading_from": content.shared_reading_from,
-                "bili_page": spec.bili_page,
                 "answer_source": content.answer_source,
                 "has_listening_keys": len(content.listening_keys) == 25,
                 "has_reading_keys": len(content.reading_keys) == 30,
@@ -1550,6 +1619,7 @@ def run_build(args: argparse.Namespace) -> int:
                 "warnings": content.warnings,
             }
         )
+        index_entries.append(entry)
 
     atomic_write_text(
         out_dir / "papers_index.json",

@@ -5,12 +5,143 @@ session: 2016.12
 set: 3
 format: modern
 source_mode: pdf+docx
-listening_mode: shared_with:2016_12_2
+listening_mode: standard
 bili_page: 42
 answer_source: ocr:2016.12__2016年12月四级答案及解析（第三套）.ocr.txt
 
 === WRITING ===
 For this part, you are allowed 30 minutes to write an essay. Suppose you have two options upon graduation: one is to find a job somewhere and the other to start a business of your own. You are to make a decision. Write an essay to explain the reasons for your choice. You should write at least 120 words but no more than 180words.
+
+=== LISTENING:Section A ===
+1.
+A) To satisfy the curiosity of tourists.
+B) To replace two old stone bridges.
+C) To enable tourists to visit Goat Island.
+D) To improve utility services in the state.
+2.
+A) Countless tree limbs.
+B) A few skeletons.
+C) Lots of wrecked boats and ships.
+D) Millions of coins on the bottom.
+3.
+A) It suspended diplomatic relations with Libya.
+B) It urged tourists to leave Tunisia immediately.
+C) It shut down two border crossings with Libya.
+D) It launched a fierce attack against Islamic State.
+4.
+A) Advise Tunisian civilians on how to take safety precautions.
+B) Track down the organization responsible for the terrorist attack.
+C) Train qualified security personnel for the Tunisian government.
+D) Devise a monitoring system on the Tunisian border with Libya.
+5.
+A) An environment-friendly battery.
+B) An energy-saving mobile phone.
+C) A plant-powered mobile phone charger.
+D) A device to help plants absorb sunlight.
+6.
+A) While sitting in their school's courtyard.
+B) While playing games on their phones.
+C) While solving a mathematical problem.
+D) While doing a chemical experiment.
+7.
+A) It increases the applications of mobile phones.
+B) It speeds up the process of photosynthesis.
+C) It improves the reception of mobile phones.
+D) It collects the energy released by plants.
+
+=== LISTENING:Section B ===
+8.
+A) He visited the workshops in the Grimsby plant.
+B) He called the woman and left her a message.
+C) He used stand-ins as replacements on all lines.
+D) He asked a technician to fix the broken production line.
+9.
+A) It is the most modern production line.
+B) It assembles super-intelligent robots.
+C) It has stopped working completely.
+D) It is going to be upgraded soon.
+10.
+A) To seek her permission.
+B) To place an order for robots.
+C) To request her to return at once.
+D) To ask for Tom's phone number.
+11.
+A) She is on duty.
+B) She is having her day off.
+C) She is on sick leave.
+D) She is abroad on business.
+12.
+A) He saved a baby boy's life.
+B) He wanted to be a superhero.
+C) He prevented a train crash.
+D) He was a witness to an accident.
+13.
+A) He has a 9-month-old boy.
+B) He is currently unemployed.
+C) He enjoys the interview.
+D) He commutes by subway.
+14.
+A) A rock on the tracks.
+B) A misplaced pushchair.
+C) A strong wind.
+D) A speeding car.
+15.
+A) She stood motionless in shock.
+B) She cried bitterly.
+C) She called the police at once.
+D) She shouted for help.
+
+=== LISTENING:Section C ===
+16.
+A) She inherited her family ice-cream business in Billings.
+B) She loved the ice-cream business more than teaching primary school.
+C) She started an ice-cream business to finance her daughter's education.
+D) She wanted to have an ice-cream truck when she was a little girl.
+17.
+A) To preserve a tradition.
+B) To amuse her daughter.
+C) To help local education.
+D) To make some extra money.
+18.
+A) To raise money for business expansion.
+B) To make her truck attractive to children.
+C) To allow poor kids to have ice-cream too.
+D) To teach kids the value of mutual support.
+19.
+A) The reasons for imposing taxes.
+B) The various services money can buy.
+C) The various burdens on ordinary citizens.
+D) The function of money in the modem world.
+20.
+A) Educating and training citizens.
+B) Improving public transportation.
+C) Protecting people's life and property.
+D) Building hospitals and public libraries.
+21.
+A) By asking for donations.
+B) By selling public lands.
+C) By selling government bonds.
+D) By exploiting natural resources.
+22.
+A) It is located at the center of the European continent.
+B) It relies on tourism as its chief source of revenues.
+C) It contains less than a square mile of land.
+D) It is surrounded by France on three sides.
+23.
+A) Its beauty is frequently mentioned in American media.
+B) Its ruler Prince Rainier married an American actress.
+C) It is where many American movies are shot.
+D) It is a favorite place Americans like to visit.
+24.
+A) Tobacco.
+B) Potatoes.
+C) Machinery.
+D) Clothing.
+25.
+A) European history.
+B) European geography.
+C) Small countries in Europe.
+D) Tourist attractions in Europe.
 
 === READING:Cloze ===
 When someone commits a criminal act, we always hope the punishment will match the offense. But when it comes to one of the crudest crimes—animal fighting—things [26] work out that way. Dog-fighting victims are [27] and killed for profit and "sport," yet their criminal abusers often receive a [28] sentence for causing a lifetime of pain. Roughly half of all federally-convicted animal fighters only get probation （缓刑）. Some progress has been made in the prosecution（起诉）of animal fighters. But federal judges often rely heavily on the U.S. Sentencing Guidelines when they [29] penalties, and in the case of animal fighting, those guidelines are outdated and extremely [30] . The U.S. Sentencing Commission, which [31] these sentencing guidelines, is revisiting them, proposing to raise the minimum sentence from 6-12 to 21-[27] months. This is a step in the right [32] , but we'd like to see the U.S. Sentencing Commission make further changes to the guidelines. Along with this effort, we're working with animal advocates and state and federal lawmakers to [33] anticruelty laws across the country, as well as supporting laws and policies that assist overburdened animal [34] that care for animal fighting victims. This help is [35] important because the high cost of caring for animal victims is a major factor that prevents people from getting involved in cruelty cases in the first place.
@@ -117,6 +248,33 @@ D) More studies are needed to find out the impact of emotion on behavior.
 
 === TRANSLATION ===
 在中国文化中，黄颜色是一种很重要的颜色，因为它具有独特的象征意义。在封建(feudal)社会中，它象征统治者的权力和权威。那时，黄色是专为皇帝使用的颜色，皇家宫殿全部漆成黄色，皇袍总是黄色的， 而普通老百姓是禁止穿黄色衣服的。在中国，黄色也是收获的象征。秋天庄稼成熟时，田野变得一片金黄。 人们兴高采烈，庆祝丰收。
+
+=== KEYS:Listening ===
+1: B
+2: D
+3: C
+4: D
+5: C
+6: A
+7: D
+8: B
+9: C
+10: A
+11: B
+12: A
+13: B
+14: C
+15: A
+16: D
+17: A
+18: C
+19: A
+20: C
+21: B
+22: D
+23: B
+24: D
+25: C
 
 === KEYS:Reading ===
 26: K

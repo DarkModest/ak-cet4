@@ -5,12 +5,143 @@ session: 2026.06
 set: 3
 format: modern
 source_mode: pdf
-listening_mode: shared_with:2026_06_2
-bili_page: none
+listening_mode: standard
+bili_page: 3
 answer_source: CET46-Resources/2026年6月四级参考答案（卷面对照校对版）.md
 
 === WRITING ===
 Suppose it is proposed that university students should be required to participate in at least one research project. You are now to write a response by stating what you think of the proposal in terms of its necessity and practicality. You will have 30 minutes to write the response. You should write at least 120 words but no more than 180 words.
+
+=== LISTENING:Section A ===
+1.
+A) She was born months after the end of World War I.
+B) She has been living in her house throughout her life.
+C) She suffered a great deal during the Second World War.
+D) She is a 102-year-old woman living in Somerset Village.
+2.
+A) She has been persuaded by the estate agent.
+B) She needs the money badly for her health.
+C) She is leaving Glastonbury Village.
+D) She is moving to a nursing home.
+3.
+A) The navy's timely arrival.
+B) His rich sailing experience.
+C) The word HELP written on the boat.
+D) His use of a mirror to send a signal.
+4.
+A) He lost all consciousness.
+B) He was in good condition.
+C) He was too distressed to pick himself up.
+D) He entirely abandoned himself to despair.
+5.
+A) Their efforts to provide social services have been ignored.
+B) They have been criticized by the Denver school board.
+C) They have taken various steps to get more funding.
+D) Their enrollment has been on a noticeable decline.
+6.
+A) Approve criteria for closing schools with decreased funding.
+B) Enroll 3,000 fewer elementary and middle school students.
+C) Decide which elementary and middle schools to close.
+D) Alter its per-pupil funding policy on a rational basis.
+7.
+A) To enable the district to remain competitive.
+B) To avoid a negative impact on its economy.
+C) To keep the district free of debt.
+D) To obtain the expected funding.
+
+=== LISTENING:Section B ===
+8.
+A) To book tickets for a musical.
+B) To enquire about the price of cats.
+C) To pay for her afternoon flight to London.
+D) To have her personal computer repaired.
+9.
+A) He frequents the Lion Theatre.
+B) He knows how to sell things well.
+C) He is a computer science expert.
+D) He is away on a business trip.
+10.
+A) They are sold at a discount.
+B) They are in low demand.
+C) They are no longer available.
+D) They are not too expensive.
+11.
+A) Heights.
+B) Circus.
+C) Wild animals.
+D) Dark nights.
+12.
+A) He finds it bothersome to reply.
+B) He has switched off his phone.
+C) He hasn't got the time to text back.
+D) He doesn't know how to respond.
+13.
+A) His lack of sufficient sleep at night.
+B) His addiction to mobile phone games.
+C) His excessive use of the mobile phone.
+D) His high frequency of surfing the net.
+14.
+A) Shopping online and paying for his purchases.
+B) Communicating with friends on social media.
+C) Exploring whatever content to his liking.
+D) Sharing and posting pictures and videos.
+15.
+A) She prefers chatting with others online to meeting them.
+B) There are few physical stores near where she lives.
+C) Ordering meals online is a great convenience to her.
+D) She needs to talk with her friends and family far away.
+
+=== LISTENING:Section C ===
+16.
+A) It is now narrowing.
+B) It keeps increasing.
+C) It has remained huge.
+D) It will soon disappear.
+17.
+A) It is fluctuating between 5-7%.
+B) It is slowing down for everyone.
+C) It is faster for those who stay in their jobs.
+D) It is inadequate for dealing with inflation.
+18.
+A) Booming.
+B) Stabilizing.
+C) Struggling.
+D) Cooling.
+19.
+A) They have smaller amounts of nutrients than unprocessed diets.
+B) Their contribution to calorie consumption is hard to determine.
+C) They account for nearly half of the average American diet.
+D) Their low price and convenience negatively impact health.
+20.
+A) A strong desire to overeat.
+B) A lack of nutrients like fiber.
+C) A higher risk of cancer and obesity.
+D) A greater intake of sugar and salt.
+21.
+A) Eat more quickly.
+B) Feel full sooner.
+C) Chew thoroughly.
+D) Swallow bit by bit.
+22.
+A) By attributing them to current cultural influences.
+B) By attributing them to conservative thinking.
+C) In terms of new genetic findings.
+D) In terms of personal preferences.
+23.
+A) Sharing with women the chores they see necessary.
+B) Dividing housework that is demanding for women.
+C) Performing household tasks that they enjoy.
+D) Doing tasks that are physically challenging.
+24.
+A) The large within-group differences.
+B) The great similarities across groups.
+C) The researchers' subjective biases.
+D) The noticeable overgeneralizations.
+25.
+A) They seem to be universal.
+B) They impact people's whole life.
+C) They shape one's role in society.
+D) They appear at an early age.
 
 === READING:Cloze ===
 Junk-food lovers who try to cut back on fries or chocolate may experience symptoms similar to drug withdrawal, a new study suggests. Researchers found that people attempting to cut down on eating highly processed foods experience some of the same [26] and psychological symptoms—such as mood swings, anxiety, headaches and poor sleep—as those [27] smoking cigarettes or using drugs, according to the study. The new study [28] the first evidence that these withdrawal-like symptoms can occur when people cut down on highly processed foods, said lead study author Erica Schulte. Based on the participants' self-reported symptoms, withdrawal symptoms were [29] more intense between the second and fifth days after attempting to reduce junk-food consumption, which [30] the time span people live through during drug withdrawal. The idea that food may be addictive after "heavy" use by some individuals is a [31] subject, Schulte said. Although prior studies in animals and humans have shown some biological and behavioral similarities between substance-use disorders and addictive-like consumption of highly processed foods, no studies have looked at whether reducing junk food can [32] withdrawal symptoms in people, she noted. Raising [33] that people may experience irritability (烦躁) or headaches when cutting down on junk food can help individuals [34] coping strategies in advance, Schulte noted. The findings may also [35] light on the barriers people face when changing eating habits—barriers that may play a role in people dropping out of treatments, she said.
@@ -117,6 +248,33 @@ D) Local police related better to residents there than to those in other areas.
 
 === TRANSLATION ===
 在中国传统文化中，亲朋好友之间互赠礼物是人际交往的一种重要礼节(etiquette)。赠送礼物不仅是物质的馈赠，更是情感的表达，是维系人际关系的重要纽带。一份精心挑选、符合接受者喜好的礼物，往往能加深彼此的感情。中国人遵循"礼尚往来"(mutually exchanging courtesies)的传统，接受礼物时会表达谢意，并适时回赠礼物，以增进彼此的融洽关系。
+
+=== KEYS:Listening ===
+1: A
+2: D
+3: C
+4: B
+5: D
+6: B
+7: C
+8: A
+9: D
+10: C
+11: A
+12: B
+13: C
+14: B
+15: D
+16: A
+17: B
+18: D
+19: D
+20: C
+21: A
+22: B
+23: C
+24: A
+25: D
 
 === KEYS:Reading ===
 26: I

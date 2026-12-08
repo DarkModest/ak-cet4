@@ -151,11 +151,7 @@ def validate_paper_file(
     if session < "2016.06" or session > "2026.06":
         res.errors.append(f"Session out of range (2016.06-2026.06): {session!r}")
 
-    if l_mode.startswith("shared_with:"):
-        target = l_mode.split(":", 1)[1]
-        if target not in all_index_by_id:
-            res.errors.append(f"listening_mode target missing: {target}")
-    elif l_mode not in ("standard", "none"):
+    if l_mode not in ("standard", "none"):
         res.errors.append(f"Invalid listening_mode: {l_mode!r}")
 
     if shared_reading:
@@ -170,6 +166,11 @@ def validate_paper_file(
     # 3. LISTENING
     l_headers = ("LISTENING:Section A", "LISTENING:Section B", "LISTENING:Section C")
     if l_mode == "standard":
+        bili_page = meta.get("bili_page", "").strip()
+        if not bili_page.isdigit() or int(bili_page) <= 0:
+            res.errors.append(
+                f"listening_mode=standard requires positive integer bili_page, got {bili_page!r}"
+            )
         all_l_qs: dict[int, set[str]] = {}
         for h in l_headers:
             if h not in sections:

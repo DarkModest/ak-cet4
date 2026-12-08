@@ -5,12 +5,143 @@ session: 2023.12
 set: 3
 format: modern
 source_mode: pdf
-listening_mode: shared_with:2023_12_2
-bili_page: none
+listening_mode: standard
+bili_page: 12
 answer_source: CET46-Resources/2023.12英语四级解析第3套.pdf; ocr:2023.12__2023.12英语四级解析第3套.ocr.txt
 
 === WRITING ===
 Suppose the university newspaper is inviting submissions from the students for its coining edition on what in their university impresses them most. You are now to write an essay for submission. You will have 30 minutes to write the essay. You should write at least 120 words but no more than 180 words.
+
+=== LISTENING:Section A ===
+1.
+A) He noticed the driver was too young to drive.
+B) He found there was no one sitting at the wheel.
+C) He thought something must be wrong with the driver.
+D) He saw the driver changing lanes much too frequently.
+2.
+A) Buy a sports car.
+B) Drive across town.
+C) Leave California.
+D) Visit his sister.
+3.
+A) How they change the way we shop.
+B) How they alter human skeletons.
+C) How they cause increased headaches.
+D) How they affect our communication.
+4.
+A) It loosens.
+B) It brightens.
+C) It hardens.
+D) It softens.
+5.
+A) Create Internet pages for him.
+B) Ask a local pet shop to adopt him.
+C) Name an orange tree after him.
+D) Hold a birthday party for him.
+6.
+A) He is a bold and aggressive pet.
+B) He pays regular visits to village shops.
+C) He once bit a doctor's receptionist.
+D) He likes to sit on the hairdresser's chair.
+7.
+A) He is fond of luxury cat food.
+B) He likes to stay in villagers5 6 7houses.
+C) He knows everybody in the village.
+D) He often seeks food around her pub.
+
+=== LISTENING:Section B ===
+8.
+A) Who to order the food.
+B) Whether to have sandwiches.
+C) When to go for their meal.
+D) Where to have their lunch.
+9.
+A) In the shopping center nearby.
+B) In the expensive Italian style diner.
+C) At the Sandwich Place on Camden Street.
+D) At the American restaurant they frequent.
+10.
+A) There is to be a conference call.
+B) She has to meet with her boss then.
+C) There will be crowds of people waiting for her.
+D) She will have a photo taken with Brigette Clark.
+11.
+A) She doesn't deem homemade soup tasty.
+B) She doesn't think his wife cooks well.
+C) She feels Jeremy would rather dine out.
+D) She has found the soup smells terrible.
+12.
+A) A landlady.
+B) A waitress.
+C) A receptionist.
+D) A saleswoman.
+13.
+A) He was involved in a terrible car accident last April.
+B) He has much difficulty getting up and down stairs.
+C) He is expected to undergo a knee operation.
+D) He prefers to stay next door to the children.
+14.
+A) To please his parents-in-law.
+B) To find the best trip fbr his kids.
+C) To satisfy his curiosity.
+D) To compare prices.
+15.
+A) Visit a local art gallery.
+B) Go on a boat trip.
+C) Take some photos of the islands.
+D) Try her hand-made clothing.
+
+=== LISTENING:Section C ===
+16.
+A) They are more intelligent than many of us.
+B) They have already become our new friends.
+C) They have begun to affect our social behavior.
+D) They play increasingly more important roles.
+17.
+A) Whether it might have any effect on the way we negotiate.
+B) Whether it might actually outperform human negotiators.
+C) Whether it can facilitate business transactions.
+D) Whether it can speed up legal procedures.
+18.
+A) Choose to be tough.
+B) Sympathize with their opponent.
+C) Use deceptive strategies.
+D) Appear to be pleasant.
+19.
+A) They were perceived differently by some academics.
+B) They still existed six months after the course ended.
+C) They varied greatly among the course participants.
+D) They were only measurable within seven weeks.
+20.
+A) They can be easily seen among participants in a healthy weight range.
+B) They should be attributed to participants5 change in diet behaviors.
+C) They are linked to cooking confidence and cooking satisfaction.
+D) They actually result from eating more fruits and vegetables.
+21.
+A) Gender.
+B) Confidence.
+C) Health.
+D) Practice.
+22.
+A) It keeps others away.
+B) It causes discomfort.
+C) It remains visible.
+D) It varies in size.
+23.
+A) It makes us feel uncomfortable.
+B) It renders the acquaintance a stranger.
+C) It brings the acquaintance closer to us.
+D) It causes the bubble around us to vanish.
+24.
+A) In personal space.
+B) In social space.
+C) Within a distance of 18 inches.
+D) Over 2 feet away from one another.
+25.
+A) When we begin to feel fear.
+B) When we develop a sense of space.
+C) When we are 3 or 4 years old.
+D) When we enter our teens.
 
 === READING:Cloze ===
 When people set out to improve their health, they usually take a familiar path: starting a healthy diet, getting better sleep, and doing regular exercise. Each of these behaviors is important, of course, but they all [26] on physical health- and a growing body of research suggests that social health is just as, if not more, important to [27] well-being. One recent study published in the journal PLOS ONE, for example, found that the strength of a person's social circle was a better [28] of self-reported stress, happiness and well-being levels than fitness tracker data on physical activity, heart rate and sleep. That finding suggests that the " [29] self" represented by endless amounts of health data doesn't tell the whole [30] . There's also a qualified self, which is who I am, what are my activities, my social network, and all of these aspects are not [31] in any of these measurements. This idea is supported by plenty of [32] research. Studies have shown that social support~~whether it comes from friends, family members or a spouse—is [33] associated with better mental and physical health. A rich social life, these studies suggest, can lower stress levels, improve mood, encourage positive health behaviors and discourage damaging ones, boost heart health and improve illness [34] rates. Social isolation, meanwhile, is linked to higher rates of physical diseases and mental health conditions. Ifs a significant problem, [35] since loneliness is emerging as a widespread public health problem in many countries.
@@ -119,6 +250,33 @@ D) Refraining from trusting instincts arbitrarily.
 
 === TRANSLATION ===
 改革开放以来，中国人民生活水平不断提高，这在人们的饮食（diet）变化上得到充分体现。如今,人们不再满足于吃得饱，而是追求吃得更加安全、更加营养、更加健康，食物也愈来愈丰富多样，不再限于本地的农产品。 （logistics industry）的发展使人们很容易品尝到全国各地的特产。毫无疑问，食品质量与饮食结构的改善为增进人们健康提供了有力的保障。
+
+=== KEYS:Listening ===
+1: C
+2: C
+3: B
+4: C
+5: B
+6: A
+7: D
+8: D
+9: C
+10: A
+11: B
+12: C
+13: D
+14: D
+15: B
+16: D
+17: A
+18: B
+19: B
+20: C
+21: D
+22: D
+23: B
+24: B
+25: D
 
 === KEYS:Reading ===
 26: D
