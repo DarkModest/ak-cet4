@@ -785,9 +785,31 @@ def parse_listening_sections(lines: list[str]) -> dict[str, list[QuestionItem]]:
     }
 
 
+_CLOZE_BLANK_NOISE = r"·*[_＿]+(?:[ \t·]*[_＿]+)*·*"
+_CLOZE_OPEN_PUNCT = frozenset("([{（【“‘«《")
+_CLOZE_CLOSE_PUNCT = frozenset(".,;:!?)]}）”，。；：！？")
+
+
+def _cloze_noise_replacement(m: re.Match[str]) -> str:
+    src = m.string
+    start, end = m.start(), m.end()
+    left = src[start - 1] if start > 0 else ""
+    right = src[end] if end < len(src) else ""
+    if not left or not right or left.isspace() or right.isspace():
+        return ""
+    if left in _CLOZE_OPEN_PUNCT or right in _CLOZE_CLOSE_PUNCT:
+        return ""
+    if left in ('"', "'") and not m.group(0)[0].isspace():
+        return ""
+    if right in ('"', "'") and not m.group(0)[-1].isspace():
+        return ""
+    return " "
+
+
 def normalize_cloze_blanks_text(text: str) -> str:
-    text = re.sub(r"_{1,}[ \t]*(2[6-9]|3[0-5])[ \t]*_{1,}", r"[\1]", text)
-    text = re.sub(r"_{1,}[ \t]*(2[6-9]|3[0-5])\b(?!\])", r"[\1]", text)
+    text = re.sub(r"([_＿][ \t]*)(?<!\[)(2[6-9]|3[0-5])(?!\])(?=[ \t]*[_＿])", r"\1[\2]", text)
+    text = re.sub(r"(?<![\[\d])(2[6-9]|3[0-5])(?!\])(?=[ \t]*[_＿])", r"[\1]", text)
+    text = re.sub(r"([_＿][ \t]*)(?<!\[)(2[6-9]|3[0-5])\b(?!\])", r"\1[\2]", text)
     text = re.sub(r"[（(][ \t]*(2[6-9]|3[0-5])[ \t]*[)）]", r"[\1]", text)
     text = re.sub(r"(?<!\[)\b(2[6-9]|3[0-5])\b(?!\])", r"[\1]", text)
     text = re.sub(
@@ -796,6 +818,7 @@ def normalize_cloze_blanks_text(text: str) -> str:
         text,
         flags=re.I,
     )
+    text = re.sub(rf"[ \t]*{_CLOZE_BLANK_NOISE}[ \t]*", _cloze_noise_replacement, text)
     return re.sub(r"\s{2,}", " ", text)
 
 

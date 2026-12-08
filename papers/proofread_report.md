@@ -3,7 +3,7 @@
 - **Total papers validated**: 70
 - **Passed strict schema**: 70
 - **With errors**: 0
-- **Zip-compressed bundle size**: 609,718 bytes (0.581 MB / limit 0.700 MB)
+- **Zip-compressed bundle size**: 609,552 bytes (0.581 MB / limit 0.700 MB)
 
 ## Per-Paper Summary
 

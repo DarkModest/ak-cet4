@@ -197,6 +197,8 @@ def validate_paper_file(
     # 4. READING
     if not shared_reading:
         cloze = sections.get("READING:Cloze", "")
+        if "_" in cloze or "＿" in cloze:
+            res.errors.append("Cloze passage contains residual underline characters")
         blanks = {int(m) for m in re.findall(r"\[(\d{2})\]", cloze) if 26 <= int(m) <= 35}
         res.cloze_blanks_count = len(blanks)
         if len(blanks) != 10:
