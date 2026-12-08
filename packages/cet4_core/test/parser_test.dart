@@ -254,6 +254,84 @@ void main() {
       expect(paper.references.writing, isNotNull);
       expect(paper.references.translation, isNull);
     });
+
+    test('assigns listening sources for 2021_06_1/2 and 19 shared-listening papers',
+        () {
+      const Map<String, int> expectedStandard = <String, int>{
+        '2021_06_1': 24,
+        '2021_06_2': 23,
+      };
+      for (final MapEntry<String, int> entry in expectedStandard.entries) {
+        final PaperId id = PaperId(entry.key);
+        final ExamPaper paper = PaperCorpusParser.resolvePaper(
+          id: id,
+          rawById: rawById,
+        );
+        expect(
+          paper.summary.listeningSource,
+          isA<StandardListening>(),
+          reason: '${entry.key} should be StandardListening',
+        );
+        expect(
+          (paper.summary.listeningSource as StandardListening).biliPage,
+          entry.value,
+          reason: '${entry.key} biliPage should be ${entry.value}',
+        );
+        expect(paper.hasListening, isTrue, reason: entry.key);
+        expect(paper.listeningQuestions, hasLength(25), reason: entry.key);
+        expect(paper.listeningKeys, hasLength(25), reason: entry.key);
+        expect(
+          paper.writingPrompt,
+          isNot(contains('Listening Comprehension')),
+          reason: entry.key,
+        );
+        expect(
+          paper.writingPrompt,
+          isNot(contains('Section A')),
+          reason: entry.key,
+        );
+      }
+
+      const Map<String, String> expectedShared = <String, String>{
+        '2019_06_3': '2019_06_2',
+        '2020_09_2': '2020_09_1',
+        '2022_06_2': '2022_06_1',
+        '2023_12_3': '2023_12_2',
+        '2024_06_3': '2024_06_2',
+        '2024_12_3': '2024_12_2',
+        '2025_06_3': '2025_06_2',
+        '2025_12_3': '2025_12_2',
+        '2016_12_3': '2016_12_2',
+        '2017_12_3': '2017_12_2',
+        '2018_06_3': '2018_06_2',
+        '2018_12_3': '2018_12_2',
+        '2019_12_3': '2019_12_2',
+        '2020_12_3': '2020_12_2',
+        '2021_06_3': '2021_06_2',
+        '2021_12_3': '2021_12_2',
+        '2022_12_3': '2022_12_2',
+        '2023_06_3': '2023_06_2',
+        '2026_06_3': '2026_06_2',
+      };
+      for (final MapEntry<String, String> entry in expectedShared.entries) {
+        final PaperId id = PaperId(entry.key);
+        final ExamPaper paper = PaperCorpusParser.resolvePaper(
+          id: id,
+          rawById: rawById,
+        );
+        expect(
+          paper.summary.listeningSource,
+          isA<SharedListening>(),
+          reason: '${entry.key} should share listening with ${entry.value}',
+        );
+        expect(
+          (paper.summary.listeningSource as SharedListening).sourcePaperId,
+          PaperId(entry.value),
+          reason: '${entry.key} should point to ${entry.value}',
+        );
+        expect(paper.listeningQuestions, hasLength(25), reason: entry.key);
+      }
+    });
   });
 
   group('Normalization, legacy format, and error guards', () {
