@@ -18,7 +18,6 @@ final class AkCet4Controller extends ChangeNotifier {
     _audioStateSub = audioEngine.stateStream.listen(_onAudioState);
   }
 
-  static const String biliBvid = 'BV1oP411X7gX';
   static const Duration _tickInterval = Duration(seconds: 1);
   static const Duration _tickSnapshotThrottle = Duration(seconds: 5);
 
@@ -239,7 +238,14 @@ final class AkCet4Controller extends ChangeNotifier {
         return;
       }
 
-      _selectedPaper = _findSummaryById(snapshot.paperId) ?? paper.summary;
+      PaperSummary matchedSummary = paper.summary;
+      for (final PaperSummary candidate in _papers) {
+        if (candidate.id == snapshot.paperId) {
+          matchedSummary = candidate;
+          break;
+        }
+      }
+      _selectedPaper = matchedSummary;
       _pendingResume = null;
 
       final Millis sectionMs =
@@ -401,10 +407,15 @@ final class AkCet4Controller extends ChangeNotifier {
     if (_disposed) {
       return;
     }
-    final int? biliPage = _resolveBiliPage(summary);
+    final ListeningSource listeningSource = summary.listeningSource;
+    if (listeningSource is! StandardListening) {
+      return;
+    }
+    final int? biliPage = listeningSource.biliPage;
     if (biliPage == null) {
       return;
     }
+    final String biliBvid = listeningSource.biliBvid;
 
     final int fetchEpoch = ++_audioFetchEpoch;
     _completeActiveFetch();
@@ -923,30 +934,6 @@ final class AkCet4Controller extends ChangeNotifier {
           unawaited(audioEngine.setSpeed(speed));
         }
     }
-  }
-
-  int? _resolveBiliPage(PaperSummary summary) {
-    switch (summary.listeningSource) {
-      case StandardListening(:final int? biliPage):
-        return biliPage;
-      case SharedListening(:final PaperId sourcePaperId):
-        final PaperSummary? target = _findSummaryById(sourcePaperId);
-        if (target?.listeningSource case StandardListening(:final biliPage)) {
-          return biliPage;
-        }
-        return null;
-      case NoListening():
-        return null;
-    }
-  }
-
-  PaperSummary? _findSummaryById(PaperId id) {
-    for (final PaperSummary summary in _papers) {
-      if (summary.id == id) {
-        return summary;
-      }
-    }
-    return null;
   }
 
   _ReportPayload? _buildCurrentReport() {

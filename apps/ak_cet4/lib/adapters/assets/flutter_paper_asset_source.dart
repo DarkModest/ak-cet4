@@ -79,14 +79,9 @@ final class FlutterPaperAssetSource implements PaperAssetSource {
       }
 
       final Set<PaperId> deps = <PaperId>{};
-      if (summary != null) {
-        if (summary.listeningSource case SharedListening(:final sourcePaperId)) {
-          deps.add(sourcePaperId);
-        }
-        final PaperId? sharedReading = summary.sharedReadingFrom;
-        if (sharedReading != null) {
-          deps.add(sharedReading);
-        }
+      final PaperId? sharedReading = summary?.sharedReadingFrom;
+      if (sharedReading != null) {
+        deps.add(sharedReading);
       }
       deps.addAll(_extractMetaDependencies(raw));
 
@@ -125,12 +120,7 @@ final class FlutterPaperAssetSource implements PaperAssetSource {
       }
       final String key = line.substring(0, colon).trim();
       final String value = line.substring(colon + 1).trim();
-      if (key == 'listening_mode' && value.startsWith('shared_with:')) {
-        final String target = value.substring('shared_with:'.length).trim();
-        if (target.isNotEmpty) {
-          deps.add(PaperId(target));
-        }
-      } else if (key == 'shared_reading_from' &&
+      if (key == 'shared_reading_from' &&
           value.isNotEmpty &&
           value != 'null' &&
           value != 'none') {

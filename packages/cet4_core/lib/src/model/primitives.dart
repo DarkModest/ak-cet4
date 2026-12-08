@@ -22,12 +22,6 @@ final class StandardListening extends ListeningSource {
   final String biliBvid;
 }
 
-final class SharedListening extends ListeningSource {
-  const SharedListening(this.sourcePaperId);
-
-  final PaperId sourcePaperId;
-}
-
 final class NoListening extends ListeningSource {
   const NoListening();
 }

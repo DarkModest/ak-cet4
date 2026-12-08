@@ -55,7 +55,6 @@ final class AppStrings {
     required this.clearSelectionTooltip,
     required this.legacyBadge,
     required this.noListeningBadge,
-    required this.sharedAudioBadge,
     required this.standardAudioBadge,
     required this.noKeysBadge,
     required this.noListeningKeysBadge,
@@ -224,7 +223,6 @@ final class AppStrings {
           clearSelectionTooltip: 'Clear selection',
           legacyBadge: 'legacy',
           noListeningBadge: 'No Listening',
-          sharedAudioBadge: 'Shared Audio',
           standardAudioBadge: 'Standard Audio',
           noKeysBadge: 'No Keys',
           noListeningKeysBadge: 'No Listening Keys',
@@ -399,7 +397,6 @@ final class AppStrings {
           clearSelectionTooltip: '清除选择',
           legacyBadge: '旧题型',
           noListeningBadge: '无听力',
-          sharedAudioBadge: '共享音频',
           standardAudioBadge: '标准听力',
           noKeysBadge: '无答案',
           noListeningKeysBadge: '缺听力答案',
@@ -581,7 +578,6 @@ final class AppStrings {
   final String clearSelectionTooltip;
   final String legacyBadge;
   final String noListeningBadge;
-  final String sharedAudioBadge;
   final String standardAudioBadge;
   final String noKeysBadge;
   final String noListeningKeysBadge;

@@ -985,20 +985,10 @@ class _ListeningAudioBar extends StatelessWidget {
   }
 
   bool _hasBiliPage(PaperSummary summary) {
-    switch (summary.listeningSource) {
-      case StandardListening(:final int? biliPage):
-        return biliPage != null;
-      case SharedListening(:final PaperId sourcePaperId):
-        for (final PaperSummary p in controller.papers) {
-          if (p.id == sourcePaperId) {
-            return p.listeningSource is StandardListening &&
-                (p.listeningSource as StandardListening).biliPage != null;
-          }
-        }
-        return false;
-      case NoListening():
-        return false;
-    }
+    return switch (summary.listeningSource) {
+      StandardListening(:final int? biliPage) => biliPage != null,
+      NoListening() => false,
+    };
   }
 
   static String _formatMs(int ms) {

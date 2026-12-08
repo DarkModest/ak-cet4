@@ -1746,8 +1746,6 @@ class _SelectedPaperPanelState extends State<_SelectedPaperPanel> {
         switch (summary.listeningSource) {
       NoListening() =>
         (s.noListeningBadge, tokens.textSecondary, tokens.bgSubtle),
-      SharedListening() =>
-        (s.sharedAudioBadge, tokens.accent, tokens.accentTint),
       StandardListening() =>
         (s.standardAudioBadge, tokens.statusPass, tokens.statusPassBg),
     };

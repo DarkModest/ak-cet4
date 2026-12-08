@@ -106,6 +106,9 @@ void main() {
 
   group('Real 70-paper corpus', () {
     test('parses and resolves every paper in papers_index.json', () {
+      int standardCount = 0;
+      int noListeningCount = 0;
+
       for (final PaperSummary entry in indexEntries) {
         final String raw = rawById[entry.id]!;
         final ExamPaper direct = PaperCorpusParser.parsePaper(raw);
@@ -121,7 +124,18 @@ void main() {
         expect(resolved.isLegacy, isFalse);
 
         switch (entry.listeningSource) {
-          case StandardListening():
+          case StandardListening(:final int? biliPage, :final String biliBvid):
+            standardCount++;
+            expect(entry.id, isNot(const PaperId('2016_06_3')));
+            expect(biliPage, isNotNull, reason: entry.id.value);
+            expect(biliPage, greaterThan(0), reason: entry.id.value);
+            expect(biliBvid, isNotEmpty, reason: entry.id.value);
+            if (entry.id == const PaperId('2020_07_1')) {
+              expect(biliPage, 27);
+              expect(biliBvid, 'BV1kdz3YkEET');
+            } else {
+              expect(biliBvid, StandardListening.defaultBiliBvid);
+            }
             expect(resolved.hasListening, isTrue);
             expect(resolved.listeningSections, hasLength(3));
             expect(resolved.listeningQuestions, hasLength(25));
@@ -129,11 +143,9 @@ void main() {
               expect(q.options, hasLength(4));
             }
             expect(resolved.listeningKeys, hasLength(25));
-          case SharedListening():
-            expect(resolved.hasListening, isTrue);
-            expect(resolved.listeningQuestions, hasLength(25));
-            expect(resolved.listeningKeys, hasLength(25));
           case NoListening():
+            noListeningCount++;
+            expect(entry.id, const PaperId('2016_06_3'));
             expect(resolved.hasListening, isFalse);
             expect(resolved.listeningSections, isEmpty);
             expect(resolved.listeningQuestions, isEmpty);
@@ -182,6 +194,9 @@ void main() {
           ReadingSubType.careful,
         );
       }
+
+      expect(standardCount, 69);
+      expect(noListeningCount, 1);
     });
 
     test('parses 2026_06_1 content, keys, and references accurately', () {
@@ -496,6 +511,40 @@ void main() {
       );
     });
 
+    test('rejects legacy shared_with listening_mode', () {
+      const String rawSharedPaper = '''
+=== META ===
+id: legacy_shared
+title: Shared
+session: 2020.09
+set: 2
+format: modern
+listening_mode: shared_with:2020_09_1
+''';
+      expect(
+        () => PaperCorpusParser.parsePaper(rawSharedPaper),
+        throwsFormatException,
+      );
+
+      const String sharedIndexJson = '''
+[
+  {
+    "id": "legacy_shared",
+    "title": "Shared",
+    "session": "2020.09",
+    "set": 2,
+    "format": "modern",
+    "listening_mode": "shared_with:2020_09_1",
+    "bili_page": "none"
+  }
+]
+''';
+      expect(
+        () => PaperCorpusParser.parseIndex(sharedIndexJson),
+        throwsFormatException,
+      );
+    });
+
     test('detects dependency cycles and missing papers in resolvePaper', () {
       const String paperA = '''
 === META ===
@@ -504,7 +553,8 @@ title: A
 session: 2020.09
 set: 1
 format: modern
-listening_mode: shared_with:paper_b
+listening_mode: none
+shared_reading_from: paper_b
 ''';
       const String paperB = '''
 === META ===
@@ -513,7 +563,8 @@ title: B
 session: 2020.09
 set: 2
 format: modern
-listening_mode: shared_with:paper_a
+listening_mode: none
+shared_reading_from: paper_a
 ''';
       expect(
         () => PaperCorpusParser.resolvePaper(

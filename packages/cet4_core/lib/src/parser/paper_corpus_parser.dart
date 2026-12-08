@@ -60,7 +60,6 @@ abstract final class PaperCorpusParser {
 
   static ExamPaper parsePaper(
     String rawText, {
-    ExamPaper? sharedListeningSource,
     ExamPaper? sharedReadingSource,
   }) {
     final Map<String, String> sections = _splitSections(rawText);
@@ -84,17 +83,10 @@ abstract final class PaperCorpusParser {
     final PaperId? sharedReadingFrom =
         _parseSharedReadingFrom(meta['shared_reading_from']);
 
-    List<ListeningSection> listeningSections = _parseListeningSections(sections);
-    Map<QuestionNum, String> listeningKeys =
+    final List<ListeningSection> listeningSections =
+        _parseListeningSections(sections);
+    final Map<QuestionNum, String> listeningKeys =
         _parseKeys(sections['KEYS:Listening']);
-    if (listeningSource is SharedListening && sharedListeningSource != null) {
-      if (listeningSections.isEmpty) {
-        listeningSections = sharedListeningSource.listeningSections;
-      }
-      if (listeningKeys.isEmpty) {
-        listeningKeys = sharedListeningSource.listeningKeys;
-      }
-    }
 
     ClozeSection? cloze = _parseCloze(
       passageBody: sections['READING:Cloze'],
@@ -200,23 +192,13 @@ abstract final class PaperCorpusParser {
     }
     final Map<String, String> meta = _parseMeta(metaBody);
 
-    final ListeningSource listeningSource = _parseListeningSource(
+    _parseListeningSource(
       mode: _requireString(meta['listening_mode'], 'META.listening_mode'),
       biliPage: meta['bili_page'],
       biliBvid: meta['bili_bvid'],
     );
     final PaperId? sharedReadingFrom =
         _parseSharedReadingFrom(meta['shared_reading_from']);
-
-    ExamPaper? sharedListeningSource;
-    if (listeningSource is SharedListening) {
-      sharedListeningSource = _resolveRecursive(
-        id: listeningSource.sourcePaperId,
-        rawById: rawById,
-        resolved: resolved,
-        visiting: visiting,
-      );
-    }
 
     ExamPaper? sharedReadingSource;
     if (sharedReadingFrom != null) {
@@ -230,7 +212,6 @@ abstract final class PaperCorpusParser {
 
     final ExamPaper paper = parsePaper(
       rawText,
-      sharedListeningSource: sharedListeningSource,
       sharedReadingSource: sharedReadingSource,
     );
     visiting.remove(id);
@@ -335,13 +316,6 @@ abstract final class PaperCorpusParser {
     final String trimmed = mode.trim();
     if (trimmed == 'none') {
       return const NoListening();
-    }
-    if (trimmed.startsWith('shared_with:')) {
-      final String target = trimmed.substring('shared_with:'.length).trim();
-      if (target.isEmpty) {
-        throw const FormatException('Empty shared_with listening target.');
-      }
-      return SharedListening(PaperId(target));
     }
     if (trimmed == 'standard') {
       return StandardListening(

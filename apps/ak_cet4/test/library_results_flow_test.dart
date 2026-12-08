@@ -187,6 +187,28 @@ final class _TestAssetBundle extends CachingAssetBundle {
   }
 }
 
+final class _RecordingBiliAudioFetcher implements BiliAudioFetcherPort {
+  final InMemoryBiliAudioFetcherPort _delegate = InMemoryBiliAudioFetcherPort();
+  final List<(String bvid, int page)> cachedLookups = <(String, int)>[];
+  final List<(String bvid, int page)> fetchedTracks = <(String, int)>[];
+
+  @override
+  Future<String?> cachedAudioPath(String bvid, int page) {
+    cachedLookups.add((bvid, page));
+    return _delegate.cachedAudioPath(bvid, page);
+  }
+
+  @override
+  Stream<AudioFetchEvent> fetchAudio(
+    String bvid,
+    int page, {
+    String? sessData,
+  }) {
+    fetchedTracks.add((bvid, page));
+    return _delegate.fetchAudio(bvid, page, sessData: sessData);
+  }
+}
+
 final class _FlowHarness {
   const _FlowHarness({
     required this.controller,
@@ -835,6 +857,188 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Skipped (461.5 base)'), findsOneWidget);
+    });
+
+    testWidgets('library hides Shared Audio badge and shows Pre-fetch Audio for 2020_07_1',
+        (WidgetTester tester) async {
+      _configureDesktopView(tester);
+      final String customIndex = jsonEncode(<Map<String, Object?>>[
+        <String, Object?>{
+          'id': '2020_07_1',
+          'title': '2020年7月大学英语四级真题（第1套）',
+          'session': '2020.07',
+          'set': 1,
+          'format': 'modern',
+          'source_mode': 'pdf',
+          'listening_mode': 'standard',
+          'shared_reading_from': null,
+          'bili_page': '27',
+          'bili_bvid': 'BV1kdz3YkEET',
+          'answer_source': 'synthetic fixture',
+          'has_listening_keys': true,
+          'has_reading_keys': true,
+          'has_ref_writing': false,
+          'has_ref_translation': false,
+          'path': 'modern_2024_06_1.txt',
+          'warnings': <String>[],
+        },
+        <String, Object?>{
+          'id': 'modern_2024_06_1',
+          'title': '2024 Modern Flow Paper',
+          'session': '2024.06',
+          'set': 1,
+          'format': 'modern',
+          'source_mode': 'synthetic',
+          'listening_mode': 'standard',
+          'shared_reading_from': null,
+          'bili_page': '12',
+          'answer_source': 'synthetic fixture',
+          'has_listening_keys': true,
+          'has_reading_keys': true,
+          'has_ref_writing': true,
+          'has_ref_translation': false,
+          'path': 'modern_2024_06_1.txt',
+          'warnings': <String>[],
+        },
+        <String, Object?>{
+          'id': 'no_listen_2022_12_1',
+          'title': '2022 No Listening Paper',
+          'session': '2022.12',
+          'set': 1,
+          'format': 'modern',
+          'source_mode': 'synthetic',
+          'listening_mode': 'none',
+          'shared_reading_from': null,
+          'bili_page': 'none',
+          'answer_source': 'synthetic fixture',
+          'has_listening_keys': false,
+          'has_reading_keys': true,
+          'has_ref_writing': false,
+          'has_ref_translation': false,
+          'path': 'no_listen_2022_12_1.txt',
+          'warnings': <String>[],
+        },
+      ]);
+      final _RecordingBiliAudioFetcher fetcher = _RecordingBiliAudioFetcher();
+      final InMemoryAudioEnginePort audioEngine = InMemoryAudioEnginePort();
+      final AkCet4Controller controller = AkCet4Controller(
+        FlutterPaperAssetSource(
+          bundle: _TestAssetBundle(<String, String>{
+            'assets/papers/papers_index.json': customIndex,
+            'assets/papers/modern_2024_06_1.txt': _modernPaperText,
+            'assets/papers/no_listen_2022_12_1.txt': _noListeningPaperText,
+          }),
+        ),
+        InMemoryAppStoragePort(),
+        fetcher,
+        audioEngine,
+        InMemoryExportPort(),
+        enableTicker: false,
+      );
+      addTearDown(controller.dispose);
+      addTearDown(audioEngine.dispose);
+
+      await controller.initialize();
+      await _pumpApp(tester, controller);
+
+      await _selectPaperFromDropdowns(
+        tester,
+        year: '2022',
+        monthLabel: '12月',
+        setLabel: 'Set 1 (第1套)',
+      );
+      expect(find.text('Shared Audio'), findsNothing);
+      expect(find.text('No Listening'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Clear selection'));
+      await tester.pumpAndSettle();
+      await _selectPaperFromDropdowns(
+        tester,
+        year: '2020',
+        monthLabel: '07月',
+        setLabel: 'Set 1 (第1套)',
+      );
+      expect(find.text('Standard Audio'), findsOneWidget);
+      expect(find.text('Shared Audio'), findsNothing);
+      expect(find.text('Pre-fetch Audio'), findsOneWidget);
+      await tester.tap(find.text('Pre-fetch Audio'));
+      await tester.pump();
+    });
+
+    test('fetchBiliAudioForPaper passes custom and default biliBvid to fetcher', () async {
+      final String customIndex = jsonEncode(<Map<String, Object?>>[
+        <String, Object?>{
+          'id': '2020_07_1',
+          'title': '2020年7月大学英语四级真题（第1套）',
+          'session': '2020.07',
+          'set': 1,
+          'format': 'modern',
+          'source_mode': 'pdf',
+          'listening_mode': 'standard',
+          'shared_reading_from': null,
+          'bili_page': '27',
+          'bili_bvid': 'BV1kdz3YkEET',
+          'answer_source': 'synthetic fixture',
+          'has_listening_keys': true,
+          'has_reading_keys': true,
+          'has_ref_writing': false,
+          'has_ref_translation': false,
+          'path': 'modern_2024_06_1.txt',
+          'warnings': <String>[],
+        },
+        <String, Object?>{
+          'id': 'modern_2024_06_1',
+          'title': '2024 Modern Flow Paper',
+          'session': '2024.06',
+          'set': 1,
+          'format': 'modern',
+          'source_mode': 'synthetic',
+          'listening_mode': 'standard',
+          'shared_reading_from': null,
+          'bili_page': '12',
+          'answer_source': 'synthetic fixture',
+          'has_listening_keys': true,
+          'has_reading_keys': true,
+          'has_ref_writing': true,
+          'has_ref_translation': false,
+          'path': 'modern_2024_06_1.txt',
+          'warnings': <String>[],
+        },
+      ]);
+      final _RecordingBiliAudioFetcher fetcher = _RecordingBiliAudioFetcher();
+      final InMemoryAudioEnginePort audioEngine = InMemoryAudioEnginePort();
+      final AkCet4Controller controller = AkCet4Controller(
+        FlutterPaperAssetSource(
+          bundle: _TestAssetBundle(<String, String>{
+            'assets/papers/papers_index.json': customIndex,
+            'assets/papers/modern_2024_06_1.txt': _modernPaperText,
+          }),
+        ),
+        InMemoryAppStoragePort(),
+        fetcher,
+        audioEngine,
+        InMemoryExportPort(),
+        enableTicker: false,
+      );
+      addTearDown(controller.dispose);
+      addTearDown(audioEngine.dispose);
+
+      await controller.initialize();
+      await controller.fetchBiliAudioForPaper(
+        _findSummary(controller, '2020_07_1'),
+      );
+      await controller.fetchBiliAudioForPaper(
+        _findSummary(controller, 'modern_2024_06_1'),
+      );
+
+      expect(fetcher.cachedLookups, <(String, int)>[
+        ('BV1kdz3YkEET', 27),
+        (StandardListening.defaultBiliBvid, 12),
+      ]);
+      expect(fetcher.fetchedTracks, <(String, int)>[
+        ('BV1kdz3YkEET', 27),
+        (StandardListening.defaultBiliBvid, 12),
+      ]);
     });
   });
 }
