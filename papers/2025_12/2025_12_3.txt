@@ -5,7 +5,7 @@ session: 2025.12
 set: 3
 format: modern
 source_mode: pdf
-listening_mode: none
+listening_mode: shared_with:2025_12_2
 bili_page: none
 answer_source: embedded:cet4_2025_12_3.pdf
 

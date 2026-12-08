@@ -5,12 +5,143 @@ session: 2021.06
 set: 1
 format: modern
 source_mode: pdf
-listening_mode: none
+listening_mode: standard
 bili_page: 24
 answer_source: ocr:2021.06__cet4_2021_06_1_ans.ocr.txt
 
 === WRITING ===
-£.!kffiApp !3H"F For this pa.rt, you are allowed 30 minutes to write an essay titled ''Are people becoming addicted to technology?". The statement given below is for your reference. You should write at least 120 words but no more than 180 words. Numerous studies claim that addiction to technology is real and it has the same eff ect on the brain as drug addiction. Il Part Listening Comprehension (25 minutes) Section A In this section, you will hear three news reports. At the end of each news report, you will hear two or three questions. Both the news report and the questions will be spoken only once. After you hear a question, you must choose the best answer from the four choices marked A), B), C) and D). Then mark the corresponding letter on Answer Sheet 1 with a single line through the centre. Questions 1 and 2 are based on the news report yon have just heard. 1. A) Enrolhim in a Newcastle football club. C) Forbid him to draw in his workbook. B) Send him to an after-school art class. D) Help him post his drawings online. 2. A) Contacted Joe to decorate its dining-room. B) Hired Joe to paint all the walls of its buildings. C) Renovated its kitchen and all the dining-rooms. D) Asked Joe for permission to use his online drawings. Questions 3 and 4 are based on the news report yon have just heard. 3. A) Get her pet dog back. C) Identify the suspect on the security video. B) Beg for help from the police. D) Post pictures of her pet dog on social media. 4. A) It is suffering a great deal from the incident. B) It is helping the police with the investigation. C) It is bringing the case to the local district court. D) It is offering a big reward to anyone who helps. Questions 5 to 7 are based on the news report yon have just heard. 5. A) Provide free meals to the local poor. C) Help eliminate class difference in his area. B) Help people connect with each other. D) Provide customers with first-class service. 6. A) It does not supervise its employees. C) It does not use volunteers. B) It donates regularly to a local charity. D) It is open round the clock. 7. A) They will realise the importance of communication. B) They will come to the cafe even more frequently. C) They will care less about their own background. D) They will find they have something in common. Section B In this section, you will hear two long conversations. At the end of each conversation, you will hear four questions. Both the conversation and the questions will be spoken only once. After you hear a question, you must choose the best answer from the four choices marked A), B), C) and D). Then mark the corresponding letter on Answer Sheet 1 with a single line through the centre. Questions 8 to 11 are based on the conversation you have just heard. 8. A) A surprise party for Paul's birthday. C) Preparations for Saturday's get-together. B) Travel plans for the coming weekend. D) The new market on the other side of town. 9. A) It makes the hostess's job a whole lot easier. B) It enables guests to walk around and chat freely.微信公众号：AMYOU C) It saves considerable time and labor. D) It requires fewer tables and chairs. 10. A) It offers some big discounts. C) It is more spacious and less crowded. B) It is quite close to her house. D) It sells local wines and soft drinks. 11. A) Cook a dish for the party. C) Prepare a few opening remarks. B) Arrive 10 minutes earlier. D) Bring his computer and speakers. Questions 12 to 15 are based on the conversation you have just heard. 12. A) For commuting to work. C) For getting around in Miami. B) For long-distance travel. D) For convenience at weekends. 13. A) They are reliable. C) They are spacious. B) They are compact. D) They are easy to drive. 14. A) Buy a second-hand car. C) Seek advice from his friend. -t Tlll_s! her ownjudgee_!lt. D) Look around before deciding. ---- - - 15. A) He sells new cars. C) He is starting a business. B) He can be trusted. D) He is a successful car dealer. Section C In this section , you will hear three passages. At the end of each passage , you will hear three or four questions. Both the passage and the questions will be spoken only once. After you hear a question , you must choose the best answer from the four choices marked A ) , B) , C) and D) . Then mark the corresponding letter on Answer Sheet 1 with a single line through the centre. Questions 16 to 18 are based on the passage you have just heard. 16. A) Many escaped from farms and became wild. B) They were actually native to North America. C) Many got killed in the wild when searching for food. D) They were hunted by Spanish and Russian explorers. 17. A) They often make sudden attacks on people. B) They break up nature's food supply chain. C) They cause much environmental pollution. D) They carry a great many diseases. fil}20216J=j 2 18. A) They lived peacefully with wild pigs. C) They fell victim to eagles. B) They ran out of food completely. D) They reproduced quickly. Questions 19 to 21 are based on the passage you have just heard. 19. A) Taste coffee while in outer space. C) Develop a new strain of coffee bean. B) Roast coffee beans in outer space. D) Use a pressurised tank to brew coffee. 20. A) They can easily get burned. C) They have to be heated to 36D°C. B) They float around in the oven. D) They receive evenly distributed heat. 21. A) They charged a high price for their space-roasted coffee beans. B) They set up a branch in Dubai to manufacture coffee roasters. C) They collaborated on building the first spacC;! coffee machine. D) They abandoned the attempt to roast coffee beans in space. Questions 22 to 25 are based on the passage you have just heard. 22. A) It is the best time for sightseeing. C) They come to clean the Iditarod Trail. B) A race passes through it annually. D) It is when the villagers choose a queen. 23. A) Its children's baking skills. C) Its tasty fruit pies. B) Its unique winter scenery. D) Its great food variety. 24. A) The contestants. C) Jan Newton and her friends. B) The entire village. D) People from the state of Idaho. 25. A) She owned a restaurant in Idaho. C) She went to Alaska to compete in a race. 'B) She married her husband in 1972. D) She helped the village to become famous.
+For this pa.rt, you are allowed 30 minutes to write an essay titled ''Are people becoming addicted to technology?". The statement given below is for your reference. You should write at least 120 words but no more than 180 words. Numerous studies claim that addiction to technology is real and it has the same eff ect on the brain as drug addiction.
+
+=== LISTENING:Section A ===
+1.
+A) Enrol him in a Newcastle football club.
+B) Send him to an after-school art class.
+C) Forbid him to draw in his workbook.
+D) Help him post his drawings online.
+2.
+A) Contacted Joe to decorate its dining-room.
+B) Hired Joe to paint all the walls of its buildings.
+C) Renovated its kitchen and all the dining-rooms.
+D) Asked Joe for permission to use his online drawings.
+3.
+A) Get her pet dog back.
+B) Beg for help from the police.
+C) Identify the suspect on the security video.
+D) Post pictures of her pet dog on social media.
+4.
+A) It is suffering a great deal from the incident.
+B) It is helping the police with the investigation.
+C) It is bringing the case to the local district court.
+D) It is offering a big reward to anyone who helps.
+5.
+A) Provide free meals to the local poor.
+B) Help people connect with each other.
+C) Help eliminate class difference in his area.
+D) Provide customers with first-class service.
+6.
+A) It does not supervise its employees.
+B) It donates regularly to a local charity.
+C) It does not use volunteers.
+D) It is open round the clock.
+7.
+A) They will realise the importance of communication.
+B) They will come to the cafe even more frequently.
+C) They will care less about their own background.
+D) They will find they have something in common.
+
+=== LISTENING:Section B ===
+8.
+A) A surprise party for Paul's birthday.
+B) Travel plans for the coming weekend.
+C) Preparations for Saturday's get-together.
+D) The new market on the other side of town.
+9.
+A) It makes the hostess's job a whole lot easier.
+B) It enables guests to walk around and chat freely.
+C) It saves considerable time and labor.
+D) It requires fewer tables and chairs.
+10.
+A) It offers some big discounts.
+B) It is quite close to her house.
+C) It is more spacious and less crowded.
+D) It sells local wines and soft drinks.
+11.
+A) Cook a dish for the party.
+B) Arrive 10 minutes earlier.
+C) Prepare a few opening remarks.
+D) Bring his computer and speakers.
+12.
+A) For commuting to work.
+B) For long-distance travel.
+C) For getting around in Miami.
+D) For convenience at weekends.
+13.
+A) They are reliable.
+B) They are compact.
+C) They are spacious.
+D) They are easy to drive.
+14.
+A) Buy a second-hand car.
+B) Trust her own judgment.
+C) Seek advice from his friend.
+D) Look around before deciding.
+15.
+A) He sells new cars.
+B) He can be trusted.
+C) He is starting a business.
+D) He is a successful car dealer.
+
+=== LISTENING:Section C ===
+16.
+A) Many escaped from farms and became wild.
+B) They were actually native to North America.
+C) Many got killed in the wild when searching for food.
+D) They were hunted by Spanish and Russian explorers.
+17.
+A) They often make sudden attacks on people.
+B) They break up nature's food supply chain.
+C) They cause much environmental pollution.
+D) They carry a great many diseases.
+18.
+A) They lived peacefully with wild pigs.
+B) They ran out of food completely.
+C) They fell victim to eagles.
+D) They reproduced quickly.
+19.
+A) Taste coffee while in outer space.
+B) Roast coffee beans in outer space.
+C) Develop a new strain of coffee bean.
+D) Use a pressurised tank to brew coffee.
+20.
+A) They can easily get burned.
+B) They float around in the oven.
+C) They have to be heated to 360°C.
+D) They receive evenly distributed heat.
+21.
+A) They charged a high price for their space-roasted coffee beans.
+B) They set up a branch in Dubai to manufacture coffee roasters.
+C) They collaborated on building the first space coffee machine.
+D) They abandoned the attempt to roast coffee beans in space.
+22.
+A) It is the best time for sightseeing.
+B) A race passes through it annually.
+C) They come to clean the Iditarod Trail.
+D) It is when the villagers choose a queen.
+23.
+A) Its children's baking skills.
+B) Its unique winter scenery.
+C) Its tasty fruit pies.
+D) Its great food variety.
+24.
+A) The contestants.
+B) The entire village.
+C) Jan Newton and her friends.
+D) People from the state of Idaho.
+25.
+A) She owned a restaurant in Idaho.
+B) She married her husband in 1972.
+C) She went to Alaska to compete in a race.
+D) She helped the village to become famous.
 
 === READING:Cloze ===
 Most animals seek shade when temperatures in the Sahara Desert soar to 120 degrees Fahrenheit. But for the Saharan silver ant, [26] from their underground nests into the sun's brutal rays to [27] for food, this is the perfect time to seek lunch. In 2015 these ants were joined in the desert by scientists from two Belgian universities, who spent a month in the [28] heat tracking the ants and digging out their _ adapted to the kind of heat that can [30] [29] nests. The goal was simple, to discover how the melt the bottom of shoes. Back in Belgium, the scientists looked at the ants under an electronic microscope and found that their [31] , triangular hair reflects light like a prism (棱镜), giving them a metallic reflection and protecting them from the sun's awful heat. When Ph.D. student Quentin Willot [32] the hair from an ant with a [33] knife and put it under a heat lamp, its temperature jumped. The ants' method of staying cool is _ [34] among animals. Could this reflective type of hair protect people? Willot says companies are interested in _ [35] these ants' method of heat protection for human use, including everything from helping to protect the lives of firefighters to keeping homes cool in summer. 四级2021年6月3 F) hunt A) adapting K) species B) consciously G) literally L) specimens C) crawling H) moderate M) thick D) crowded N) remote tiny
@@ -116,6 +247,33 @@ D) By offormg tliem regular· m-serv1ce trammg. N
 
 === TRANSLATION ===
 铁观音(Tieguanyin)是中国最受欢迎的茶之一，原产于福建省安溪县西坪镇,如今安溪全县普遍种植，但该县不同地区生产的铁观音又各具风味。铁观音一年四李均可采摘，尤以春秋两李采摘的茶叶品质最佳。铁观音的加工非常复杂，需要专门的技术和丰富的经验。铁观音含有多种维生素，喝起来口感独特。常饮铁观音有助于预防心脏病、降低血压、增强记忆力。四级2021年6月　8
+
+=== KEYS:Listening ===
+1: D
+2: A
+3: A
+4: D
+5: B
+6: C
+7: D
+8: A
+9: B
+10: B
+11: A
+12: A
+13: A
+14: D
+15: B
+16: A
+17: B
+18: D
+19: B
+20: D
+21: C
+22: B
+23: C
+24: B
+25: D
 
 === KEYS:Reading ===
 26: E

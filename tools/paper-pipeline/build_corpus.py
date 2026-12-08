@@ -542,6 +542,10 @@ def split_major_parts(lines: list[str]) -> dict[str, list[str]]:
         ("reading", re.compile(r"^\s*阅读(?:\s*部分|理解)?\s*[（(：:]?")),
         ("translation", re.compile(r"^\s*翻译(?:\s*部分)?\s*[（(：:]?")),
     ]
+    _midline_listening_re = re.compile(
+        r"(?:(?:[Il1\]]{1,2}\s+)?Part(?:\s*(?:II|2|Ⅱ|:U:|\]I|I\]|Il|lI|\[I))?\s+)Listening\s+Comprehension\b(?:\s*\(\s*\d*\s*minutes?\s*\))?",
+        re.I,
+    )
     buckets: dict[str, list[str]] = {
         "writing": [],
         "listening": [],
@@ -582,6 +586,18 @@ def split_major_parts(lines: list[str]) -> dict[str, list[str]]:
             mode = "reading"
             visited.add("reading")
             continue
+        if "listening" not in visited and mode in ("writing", "unknown"):
+            mid = _midline_listening_re.search(s)
+            if mid:
+                before = s[: mid.start()].strip()
+                if before and mode != "unknown":
+                    buckets[mode].append(before)
+                mode = "listening"
+                visited.add("listening")
+                after = s[mid.end() :].strip()
+                if after:
+                    buckets["listening"].append(after)
+                continue
         if mode != "unknown":
             buckets[mode].append(s)
 

@@ -5,7 +5,7 @@ session: 2018.12
 set: 3
 format: modern
 source_mode: pdf+docx
-listening_mode: none
+listening_mode: shared_with:2018_12_2
 bili_page: none
 answer_source: ocr:2018.12__2018.12四级答案解析第三套.ocr.txt
 

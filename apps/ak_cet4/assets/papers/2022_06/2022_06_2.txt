@@ -5,7 +5,7 @@ session: 2022.06
 set: 2
 format: modern
 source_mode: pdf
-listening_mode: none
+listening_mode: shared_with:2022_06_1
 bili_page: none
 answer_source: ocr:2022.06__cet4_2022_06_2_ans.ocr.txt
 

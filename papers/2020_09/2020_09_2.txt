@@ -5,7 +5,7 @@ session: 2020.09
 set: 2
 format: modern
 source_mode: pdf
-listening_mode: none
+listening_mode: shared_with:2020_09_1
 bili_page: 27
 answer_source: ocr:2020.09__cet4_2020_09_2_ans.ocr.txt
 

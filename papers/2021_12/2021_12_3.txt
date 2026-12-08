@@ -5,7 +5,7 @@ session: 2021.12
 set: 3
 format: modern
 source_mode: pdf
-listening_mode: none
+listening_mode: shared_with:2021_12_2
 bili_page: none
 answer_source: embedded:cet4_2021_12_3.pdf; ocr:2021.12__cet4_2021_12_3_ans.ocr.txt
 

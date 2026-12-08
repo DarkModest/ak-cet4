@@ -5,12 +5,12 @@ session: 2016.12
 set: 3
 format: modern
 source_mode: pdf+docx
-listening_mode: none
+listening_mode: shared_with:2016_12_2
 bili_page: 42
 answer_source: ocr:2016.12__2016年12月四级答案及解析（第三套）.ocr.txt
 
 === WRITING ===
-For this part, you are allowed 30 minutes to write an essay. Suppose you have two options upon graduation: one is to find a job somewhere and the other to start a business of your own. You are to make a decision. Write an essay to explain the reasons for your choice. You should write at least 120 words but no more than 180words. 说明：由于 2016 年 12 月四级考试全国共考了 2 套听力，本套真题听力与前 2 套内容完全一样，只是顺 序不一样，因此在本套真题中不再重复出现。
+For this part, you are allowed 30 minutes to write an essay. Suppose you have two options upon graduation: one is to find a job somewhere and the other to start a business of your own. You are to make a decision. Write an essay to explain the reasons for your choice. You should write at least 120 words but no more than 180words.
 
 === READING:Cloze ===
 When someone commits a criminal act, we always hope the punishment will match the offense. But when it comes to one of the crudest crimes—animal fighting—things __[26] work out that way. Dog-fighting victims are __[27] and killed for profit and "sport," yet their criminal abusers often receive a __[28] sentence for causing a lifetime of pain. Roughly half of all federally-convicted animal fighters only get probation （缓刑）. Some progress has been made in the prosecution（起诉）of animal fighters. But federal judges often rely heavily on the U.S. Sentencing Guidelines when they __[29] penalties, and in the case of animal fighting, those guidelines are outdated and extremely __[30] . The U.S. Sentencing Commission, which __[31] these sentencing guidelines, is revisiting them, proposing to raise the minimum sentence from 6-12 to 21-[27] months. This is a step in the right __[32] , but we'd like to see the U.S. Sentencing Commission make further changes to the guidelines. Along with this effort, we're working with animal advocates and state and federal lawmakers to __[33] anticruelty laws across the country, as well as supporting laws and policies that assist overburdened animal __[34] that care for animal fighting victims. This help is__[35] important because the high cost of caring for animal victims is a major factor that prevents people from getting involved in cruelty cases in the first place.

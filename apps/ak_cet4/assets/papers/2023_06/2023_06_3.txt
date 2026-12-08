@@ -5,7 +5,7 @@ session: 2023.06
 set: 3
 format: modern
 source_mode: pdf
-listening_mode: none
+listening_mode: shared_with:2023_06_2
 bili_page: none
 answer_source: CET46-Resources/2023年6月第3套英语四级真题解析.pdf
 

@@ -5,7 +5,7 @@ session: 2017.12
 set: 3
 format: modern
 source_mode: pdf+docx
-listening_mode: none
+listening_mode: shared_with:2017_12_2
 bili_page: none
 answer_source: CET46-Resources/2017年12月英语四级真题答案及解析（第三套）.pdf
 

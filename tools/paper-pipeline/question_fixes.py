@@ -13,6 +13,9 @@ from collections.abc import Mapping
 
 _CN_DIGITS = {"一": "1", "二": "2", "三": "3"}
 _SHARED_NOTICE_RE = re.compile(r"听力内容与第([一二三123])套\s*相同")
+_SHARED_BEFORE_RE = re.compile(r"与前\s*[2两]\s*套.*(?:相同|一样)|与.*第1\s*套.*或.*第2\s*套")
+_SHARED_EXACT_RE = re.compile(r"与第([一二三123])\s*套\s*(?:相同|内容完全一样|真题的一致)")
+_SHARED_BROAD_RE = re.compile(r"与.*第([一二三123])\s*套.*(?:一致|相同|一样)")
 
 # Full-width closing bracket used as an option delimiter (``A）foo``).
 _FULLWIDTH_BRACKET_RE = re.compile(r"([A-D])\s*）\s*")
@@ -62,10 +65,13 @@ def is_shared_listening_notice(lines: list[str]) -> str | None:
     if not lines:
         return None
     head = " ".join(line.strip() for line in lines[:40] if line)
-    match = _SHARED_NOTICE_RE.search(head)
-    if not match:
-        return None
-    return _to_ascii_digit(match.group(1))
+    if _SHARED_BEFORE_RE.search(head):
+        return "2"
+    for pattern in (_SHARED_NOTICE_RE, _SHARED_EXACT_RE, _SHARED_BROAD_RE):
+        match = pattern.search(head)
+        if match:
+            return _to_ascii_digit(match.group(1))
+    return None
 
 
 def preprocess_option_line(line: str) -> list[str]:
