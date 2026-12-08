@@ -6,6 +6,7 @@ import 'package:ak_cet4/adapters/assets/flutter_paper_asset_source.dart';
 import 'package:ak_cet4/adapters/memory/in_memory_ports.dart';
 import 'package:ak_cet4/app/ak_cet4_app.dart';
 import 'package:ak_cet4/app/ak_cet4_controller.dart';
+import 'package:ak_cet4/app/app_version.dart';
 import 'package:ak_cet4/ui/library/library_screen.dart';
 import 'package:ak_cet4/ui/results/results_screen.dart';
 import 'package:ak_cet4/ui/settings/settings_dialog.dart';
@@ -230,6 +231,22 @@ Future<void> _selectPaperFromDropdowns(
 }
 
 void main() {
+  test('AppVersion matches pubspec.yaml version', () {
+    final File pubspec = File('pubspec.yaml').existsSync()
+        ? File('pubspec.yaml')
+        : File(p.join('apps', 'ak_cet4', 'pubspec.yaml'));
+    expect(pubspec.existsSync(), isTrue);
+    final String? versionLine = pubspec
+        .readAsLinesSync()
+        .map((String line) => line.trim())
+        .where((String line) => line.startsWith('version:'))
+        .firstOrNull;
+    expect(versionLine, isNotNull);
+    final String rawVersion = versionLine!.substring('version:'.length).trim();
+    expect(rawVersion, startsWith('${AppVersion.semver}+${AppVersion.buildNumber}'));
+    expect(AppVersion.label, 'v1.0.0');
+  });
+
   test('AppLanguage.fromCode parses zh variants case-insensitively', () {
     expect(AppLanguage.fromCode('zh'), AppLanguage.zh);
     expect(AppLanguage.fromCode('ZH'), AppLanguage.zh);
@@ -251,18 +268,21 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Papers (1)'), findsOneWidget);
+      expect(find.text('v1.0.0'), findsOneWidget);
       expect(find.byTooltip('Settings'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
       expect(find.byType(SettingsDialog), findsOneWidget);
       expect(find.text('Settings'), findsOneWidget);
+      expect(find.text('Version v1.0.0'), findsOneWidget);
 
       await tester.tap(find.text('中文'));
       await tester.pumpAndSettle();
 
       expect(harness.controller.language, AppLanguage.zh);
       expect(find.text('设置'), findsOneWidget);
+      expect(find.text('版本 v1.0.0'), findsOneWidget);
       expect(find.text('界面语言'), findsOneWidget);
       expect(find.text('试卷 (1)'), findsOneWidget);
 
@@ -487,6 +507,58 @@ void main() {
       }
       expect(find.byType(ResultsScreen), findsOneWidget);
       expect(errors, isEmpty, reason: 'ResultsScreen zh @ 390x844');
+    },
+  );
+
+  testWidgets(
+    'App version badge and SettingsDialog version render without overflow at 390x844 and 1440x900',
+    (WidgetTester tester) async {
+      final List<FlutterErrorDetails> errors = <FlutterErrorDetails>[];
+      final void Function(FlutterErrorDetails)? prevOnError =
+          FlutterError.onError;
+      FlutterError.onError = errors.add;
+      addTearDown(() => FlutterError.onError = prevOnError);
+
+      try {
+        for (final Size viewport in const <Size>[
+          Size(390, 844),
+          Size(1440, 900),
+        ]) {
+          final String viewportLabel =
+              '${viewport.width.toStringAsFixed(0)}x${viewport.height.toStringAsFixed(0)}';
+          final _Harness harness = await _createHarness(
+            viewport: viewport,
+            tester: tester,
+          );
+          addTearDown(harness.controller.dispose);
+
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpWidget(AkCet4App(controller: harness.controller));
+          await tester.pumpAndSettle();
+
+          expect(find.text('AK CET-4'), findsOneWidget);
+          expect(find.text('v1.0.0'), findsOneWidget);
+          expect(errors, isEmpty, reason: 'LibraryScreen en @ $viewportLabel');
+
+          await tester.tap(find.byTooltip('Settings'));
+          await tester.pumpAndSettle();
+          expect(find.text('Version v1.0.0'), findsOneWidget);
+          expect(errors, isEmpty, reason: 'SettingsDialog en @ $viewportLabel');
+
+          await tester.tap(find.text('中文'));
+          await tester.pumpAndSettle();
+          expect(find.text('版本 v1.0.0'), findsOneWidget);
+          expect(errors, isEmpty, reason: 'SettingsDialog zh @ $viewportLabel');
+
+          await tester.tap(find.text('完成'));
+          await tester.pumpAndSettle();
+          expect(find.text('AK CET-4'), findsOneWidget);
+          expect(find.text('v1.0.0'), findsOneWidget);
+          expect(errors, isEmpty, reason: 'LibraryScreen zh @ $viewportLabel');
+        }
+      } finally {
+        FlutterError.onError = prevOnError;
+      }
     },
   );
 

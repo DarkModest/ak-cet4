@@ -706,6 +706,9 @@ final class AppStrings {
 
   bool get isZh => language == AppLanguage.zh;
 
+  String versionText(String version) =>
+      isZh ? '版本 $version' : 'Version $version';
+
   String papersTabLabel(int count) => isZh ? '试卷 ($count)' : 'Papers ($count)';
 
   String mistakesTabLabel(int count) =>

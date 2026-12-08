@@ -4,6 +4,7 @@ import 'package:cet4_core/cet4_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/ak_cet4_controller.dart';
+import '../../app/app_version.dart';
 import '../../l10n/app_strings.dart';
 import '../../theme/ak_cet4_theme.dart';
 
@@ -247,12 +248,26 @@ class SettingsDialog extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 20),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: FilledButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: Text(s.doneLabel),
-                    ),
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          s.versionText(AppVersion.label),
+                          style: AkCet4Theme.tabularStyle(
+                            TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: tokens.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      FilledButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: Text(s.doneLabel),
+                      ),
+                    ],
                   ),
                 ],
               ),

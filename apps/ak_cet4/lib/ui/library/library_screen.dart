@@ -4,6 +4,7 @@ import 'package:cet4_core/cet4_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/ak_cet4_controller.dart';
+import '../../app/app_version.dart';
 import '../../l10n/app_strings.dart';
 import '../../theme/ak_cet4_theme.dart';
 import '../settings/settings_dialog.dart';
@@ -93,20 +94,48 @@ class _LibraryScreenState extends State<LibraryScreen> {
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
           final bool wide = constraints.maxWidth >= 780;
-          final Widget title = Row(
-            mainAxisSize: MainAxisSize.min,
+          final Widget title = Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
             children: <Widget>[
-              Icon(Icons.menu_book_rounded, color: tokens.accent, size: 22),
-              const SizedBox(width: 8),
-              Flexible(
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Icon(Icons.menu_book_rounded, color: tokens.accent, size: 22),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      s.appTitle,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: tokens.textPrimary,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 7,
+                  vertical: 2,
+                ),
+                decoration: BoxDecoration(
+                  color: tokens.bgSubtle,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: tokens.borderHairline),
+                ),
                 child: Text(
-                  s.appTitle,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: tokens.textPrimary,
-                    letterSpacing: -0.2,
+                  AppVersion.label,
+                  style: AkCet4Theme.tabularStyle(
+                    TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: tokens.textSecondary,
+                    ),
                   ),
                 ),
               ),

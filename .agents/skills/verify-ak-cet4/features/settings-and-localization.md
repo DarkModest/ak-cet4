@@ -21,7 +21,7 @@ Preconditions:
 - Run from `apps/ak_cet4` with resolved Flutter dependencies and mirror environment variables.
 
 - **Bilingual switch, persistence, and preference effects.** Run `flutter test --timeout 45s test/settings_localization_test.dart --plain-name 'SettingsDialog opens from Library and ExamTopBar'`. It opens Settings from both Library and Exam, switches EN/ZH live, and verifies preferences survive controller re-initialization.
-- **Preference behavior checks.** Run `flutter test --timeout 45s test/settings_localization_test.dart` to verify `AppLanguage.fromCode`, dark mode, font scale bounds, `showTimerInPractice`, `instantRevealInPractice`, `defaultPlaybackSpeed`, and `390x844` Chinese layout overflow safety.
+- **Language, appearance, and version checks.** Run `flutter test --timeout 45s test/settings_localization_test.dart` to verify `AppLanguage.fromCode`, `AppVersion` / `pubspec.yaml` parity (`v1.0.0` in Library and `Version v1.0.0` / `版本 v1.0.0` in Settings), dark mode, font scale bounds, `showTimerInPractice`, `instantRevealInPractice`, `defaultPlaybackSpeed`, and `390x844` / `1440x900` layout overflow safety.
 
 ## Gotchas
 
