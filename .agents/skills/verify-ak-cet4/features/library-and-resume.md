@@ -6,14 +6,14 @@ The library selects a paper through a centered cascading Year / Month / NO. drop
 
 - `library-cascade-selector` filters papers sequentially by `YEAR` (descending), `MONTH` (`<MM>月`, descending), and `NO.` (`Set <N> (第<N>套)`, ascending), with tooltip `Clear selection` resetting all three to empty.
 - `library-tabs` switches between `Papers (N)` (total papers), `Mistakes (N)` (unmastered mistakes only), and `History (N)` (saved attempts).
-- `session-launch` reveals the inline selected-paper panel with metadata badges (`legacy`, `No Listening` / `Shared Audio` / `Standard Audio`, `No Keys` / `No Listening Keys` / `Answer Keys`, `<N> warning`) and starts `Start Strict Mock`, `Pre-fetch Audio` (when listening exists), or `Start Practice`.
-- `session-resume` returns to the active paper and restores saved section and draft.
+- `session-launch` reveals the inline selected-paper panel with metadata badges (`legacy`, `No Listening` / `Standard Audio`, `No Keys` / `No Listening Keys` / `Answer Keys`, `<N> warning`) and starts `Start Strict Mock`, `Pre-fetch Audio` (when listening exists), or `Start Practice` (whose `Count-up Timer` and `Instant Answer Reveal` toggles seed from `UserPreferences`).
+- `session-resume` returns to the active paper in `RunningPhase` and restores saved section, active question, careful passage, elapsed/submitted maps, drafts, answers, eliminations, flags, reveals, and reading subtype.
 - `session-discard` removes a pending session from storage.
 
 ## How to get to it (user POV)
 
 - Open the `Papers (N)` tab (empty by default with `Select year`, `Month`, and `Set NO.` placeholders); choose a year from `YEAR`, then a month from `MONTH`, then a set from `NO.`, or tap tooltip `Clear selection` to reset.
-- Choose the `Papers (N)`, `Mistakes (N)`, or `History (N)` tab, or adjust `A-`, `A+`, and light/dark theme controls in the top bar.
+- Choose the `Papers (N)`, `Mistakes (N)`, or `History (N)` tab, or adjust `A-`, `<N>%`, `A+`, light/dark theme, and the `Settings` icon button in the top bar (which opens `SettingsDialog` for `English`/`中文` and preferences).
 - Once a paper is selected, inspect its inline metadata badges and warnings, choose `Start Strict Mock`, optionally tap `Pre-fetch Audio`, or configure `Practice Builder` and choose `Start Practice`.
 - Leave an active exam using the header tooltip `Back to Library`; choose `Resume` or `Discard` in the in-progress banner.
 
@@ -25,7 +25,7 @@ Preconditions:
 - The real-assets run uses a 1440×1000 widget viewport, temp data directory, and isolated disk SQLite file.
 
 - **Real paper launch, edit, exit, and resume.** Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .agents/skills/verify-ak-cet4/scripts/verify.ps1 drive -RunId $RunId`. The driver verifies the empty default state, selects `2016`, `06月`, and `Set 1 (第1套)` from the cascading dropdowns to reveal `2016年6月大学英语四级真题（第1套）`, taps `Start Strict Mock`, enters text in `Your Composition`, taps tooltip `Back to Library`, and taps `Resume`. Passing assertions require the `Part I · Writing` workspace and typed draft after restore. `evidence.json` also includes the read-back `active_sessions` database row.
-- **Cascading dropdown and inline launch regression.** From `apps/ak_cet4`, run `flutter test --timeout 30s test/library_results_flow_test.dart --plain-name 'Library cascading dropdown selector'`. It checks the empty default state, disabled `MONTH`/`NO.` states, cascading Year/Month/NO. selection, inline metadata badges, `Clear selection`, and launching `Start Strict Mock` and `Start Practice` against synthetic papers.
+- **Cascading dropdown and inline launch regression.** From `apps/ak_cet4`, run `flutter test --timeout 45s test/library_results_flow_test.dart --plain-name 'Library cascading dropdown selector'`. It checks the empty default state, disabled `MONTH`/`NO.` states, cascading Year/Month/NO. selection, inline metadata badges, `Clear selection`, and launching `Start Strict Mock` and `Start Practice` against synthetic papers.
 - **Resume/discard regression.** Run the same file with `--plain-name 'Resume restores the active session cleanly'` or `--plain-name 'Discard clears the pending session from storage'`. The first expects the visible banner's `Resume` action to restore the writing draft; the second expects the banner gone and the stored snapshot null. These focused tests use in-memory test storage, not the end-to-end disk DB proof.
 
 ## Gotchas

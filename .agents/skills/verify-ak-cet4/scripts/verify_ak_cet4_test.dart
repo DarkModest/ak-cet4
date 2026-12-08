@@ -102,6 +102,14 @@ void main() {
       final UserPreferences defaults = await storage.loadPreferences();
       expect(defaults.darkMode, isFalse);
       expect(defaults.fontScale, 1.0);
+      expect(defaults.defaultPlaybackSpeed, 1.0);
+      expect(defaults.showTimerInPractice, isTrue);
+      expect(defaults.instantRevealInPractice, isFalse);
+      expect(defaults.language, AppLanguage.en);
+
+      final List<QueryRow> versionRows =
+          await database.customSelect('PRAGMA user_version').get();
+      expect(versionRows.single.read<int>('user_version'), 2);
 
       final List<QueryRow> tableRows = await database
           .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
@@ -111,7 +119,14 @@ void main() {
       };
       expect(
         tables,
-        containsAll(<String>{'active_sessions', 'attempts', 'mistakes'}),
+        containsAll(<String>{
+          'active_sessions',
+          'attempts',
+          'mistakes',
+          'user_keys',
+          'preferences',
+          'audio_cache',
+        }),
       );
       expect(await databaseFile.exists(), isTrue);
       stdout.writeln(

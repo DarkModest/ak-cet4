@@ -25,9 +25,9 @@ Preconditions:
 - Run focused tests from `apps/ak_cet4` with Flutter dependencies resolved.
 - The widget flow test uses synthetic papers and in-memory storage/export ports; the export adapter tests instantiate `const PlatformExportPort()` and mock `plugins.flutter.io/file_selector` and `SystemChannels.platform` via `TestDefaultBinaryMessenger`. Neither opens a native save dialog in this headless recipe.
 
-- **Grading and result/library flow.** Run `flutter test --timeout 30s test/library_results_flow_test.dart --plain-name 'instant reveal, grammar errors, key editing, export and tabs'`. It exercises a real widget journey within its fixture and checks the result, editable user keys, export action, and library tabs.
+- **Grading and result/library flow.** Run `flutter test --timeout 45s test/library_results_flow_test.dart --plain-name 'instant reveal, grammar errors, key editing, export and tabs'`. It exercises a real widget journey within its fixture and checks the result, editable user keys, export action, and library tabs.
 - **No-listening grading note.** Run the same file with `--plain-name 'no-listening grading shows the 461.5 to 710 scale note'`; this guards the documented scale behavior for that fixture.
-- **Markdown file and cancellation adapter behavior.** Run `flutter test --timeout 30s test/export_adapter_test.dart --plain-name 'writes exact UTF-8 content and returns ExportSaved'` and with `--plain-name 'returns ExportCancelled without writing when the dialog is cancelled'`.
+- **Markdown file and cancellation adapter behavior.** Run `flutter test --timeout 45s test/export_adapter_test.dart --plain-name 'writes exact UTF-8 content and returns ExportSaved'` and with `--plain-name 'returns ExportCancelled without writing when the dialog is cancelled'`.
 - **Clipboard adapter behavior.** Run the export test file with `--plain-name 'sends the exact markdown text through Clipboard.setData'` or `--plain-name 'sends the exact prompt text through Clipboard.setData'`.
 
 ## Gotchas

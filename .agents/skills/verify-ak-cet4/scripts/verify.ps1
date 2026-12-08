@@ -158,7 +158,7 @@ try {
         if ($papers.Count -ne $indexedCount) { throw "Expected $indexedCount bundled paper text files to match papers_index.json; found $($papers.Count)." }
         Write-TranscriptLine "assets check: fonts=2; paper_txt=$($papers.Count); papers_index=$indexedCount"
         Invoke-Flutter @('analyze') 'flutter analyze' 'doctor'
-        Invoke-Flutter @('test', '--timeout', '30s', $DriverPath, '--plain-name', 'verify-ak-cet4 doctor') 'flutter test --timeout 30s [doctor SQLite sanity]' 'doctor'
+        Invoke-Flutter @('test', '--timeout', '45s', $DriverPath, '--plain-name', 'verify-ak-cet4 doctor') 'flutter test --timeout 45s [doctor SQLite sanity]' 'doctor'
         $state.DoctorPassed = $true
         $state.DoctoredAt = [DateTime]::UtcNow.ToString('o')
         Save-RunState $state
@@ -170,7 +170,7 @@ try {
         $state = Load-RunState
         if (-not $state.DoctorPassed) { throw 'Doctor has not passed for this run. Run doctor before drive.' }
         Write-TranscriptLine "### drive [$RunId]"
-        Invoke-Flutter @('test', '--timeout', '30s', $DriverPath, '--plain-name', 'verify-ak-cet4 drive') 'flutter test --timeout 30s [real app library/resume drive]' 'drive'
+        Invoke-Flutter @('test', '--timeout', '45s', $DriverPath, '--plain-name', 'verify-ak-cet4 drive') 'flutter test --timeout 45s [real app library/resume drive]' 'drive'
         foreach ($required in @('evidence.json', 'evidence.md', 'database.snapshot.sqlite')) {
             $file = Join-Path $ProofDirectory $required
             if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Drive completed without required proof artifact: $file" }

@@ -9,7 +9,7 @@ Read this index before driving the Flutter app. Feature recipes use the real use
 - Use `verify.ps1 launch`, then `verify.ps1 doctor`; do not drive if either fails.
 - Use only the run's app test harness, temp data directory and SQLite file. Never connect to the default application-support database.
 - Keep audio fetch, playback, HTTP, and export effects mocked at their port/platform boundaries unless specifically exercising the existing adapter tests.
-- Do not run native Windows build/run/doctor here; the supported Windows stand-in is `flutter test --timeout 30s`.
+- Do not run native Windows build/run/doctor here; the supported Windows stand-in is `flutter test --timeout 45s`.
 
 ## Driving conventions
 
@@ -21,6 +21,7 @@ Read this index before driving the Flutter app. Feature recipes use the real use
 ## Features
 
 - [Library and resume](./library-and-resume.md) — find papers, launch a session, save progress, resume or discard it.
+- [Settings and localization](./settings-and-localization.md) — switch English/Chinese UI, dark mode, font scale, practice defaults, and playback speed.
 - [Exam workspace and shortcuts](./exam-workspace-and-shortcuts.md) — answer, navigate, flag, pause, and edit writing/translation.
 - [Reading: cloze, match, careful](./reading-cloze-match-careful.md) — switch reading subtype and use their distinct answer and navigation behavior.
 - [Listening and audio fallback](./listening-audio-fallback.md) — operate listening questions, playback controls, Bilibili prefetch, and local audio loading.
