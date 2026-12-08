@@ -13,7 +13,7 @@ Unit tests verify scripted transitions, while TLC exhaustively checks all reacha
 
 ## Sync-Commit SHA
 
-- **Verified code baseline:** `b2468ba` (`git rev-parse HEAD` checked against `packages/cet4_core` and `apps/ak_cet4` callers)
+- **Verified code baseline:** `a3fd09c` (`git rev-parse HEAD` checked against `packages/cet4_core` and `apps/ak_cet4` callers; `ExamReducer`, `ExamController`, `session.dart`, and `readingQuestionSubType` had no behavioral changes since `b2468ba`, while `SharedListening` was removed in `primitives.dart` and `ak_cet4_controller.dart`)
 - Advance this SHA only after confirming the TLA+ model, code-to-model mapping, and Dart tests still match the code at the new commit (see `/maintain-formal-verification-skill`).
 
 ## Coverage Map
