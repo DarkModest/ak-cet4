@@ -118,7 +118,7 @@ void main() {
       );
     });
 
-    tester.view.physicalSize = const Size(1280, 820);
+    tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -198,11 +198,11 @@ void main() {
     controller.dispatch(const SwitchReadingSubType(ReadingSubType.cloze));
     controller.dispatch(const SelectClozeBlank(QuestionNum(26)));
     controller.dispatch(
-      const PickOption(num: QuestionNum(26), option: 'A'),
+      const PickOption(num: QuestionNum(26), option: 'N'),
     );
     controller.dispatch(const SelectClozeBlank(QuestionNum(27)));
     controller.dispatch(
-      const PickOption(num: QuestionNum(27), option: 'B'),
+      const PickOption(num: QuestionNum(27), option: 'A'),
     );
     await tester.pumpAndSettle();
 

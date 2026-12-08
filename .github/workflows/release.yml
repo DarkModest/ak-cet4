@@ -6,9 +6,6 @@ on:
       - "v*"
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 jobs:
   verify:
     name: Verify corpus, assets, and tests
@@ -90,75 +87,88 @@ jobs:
           channel: "stable"
           cache: true
 
-      - name: Build Linux release
+      - name: Build and package Linux release
         if: matrix.platform == 'linux'
-        working-directory: apps/ak_cet4
-        run: flutter pub get && flutter build linux --release
+        run: |
+          cd apps/ak_cet4
+          flutter pub get
+          flutter build linux --release
+          cd build/linux/x64/release/bundle
+          tar -czf "$RUNNER_TEMP/ak-cet4-${{ github.ref_name }}-linux-x64.tar.gz" .
 
-      - name: Upload Linux bundle
+      - name: Upload Linux archive
         if: matrix.platform == 'linux'
         uses: actions/upload-artifact@v4
         with:
-          name: ak-cet4-linux-x64
-          path: apps/ak_cet4/build/linux/x64/release/bundle/
+          name: release-linux
+          path: ${{ runner.temp }}/ak-cet4-${{ github.ref_name }}-linux-x64.tar.gz
 
-      - name: Build Windows release
+      - name: Build and package Windows release
         if: matrix.platform == 'windows'
-        working-directory: apps/ak_cet4
-        run: flutter pub get && flutter build windows --release
+        shell: pwsh
+        run: |
+          Push-Location apps/ak_cet4
+          flutter pub get
+          flutter build windows --release
+          Pop-Location
+          Compress-Archive -Path "apps/ak_cet4/build/windows/x64/runner/Release/*" -DestinationPath "$env:RUNNER_TEMP/ak-cet4-${{ github.ref_name }}-windows-x64.zip" -Force
 
-      - name: Upload Windows release
+      - name: Upload Windows archive
         if: matrix.platform == 'windows'
         uses: actions/upload-artifact@v4
         with:
-          name: ak-cet4-windows-x64
-          path: apps/ak_cet4/build/windows/x64/runner/Release/
+          name: release-windows
+          path: ${{ runner.temp }}/ak-cet4-${{ github.ref_name }}-windows-x64.zip
 
-      - name: Build macOS release
+      - name: Build and package macOS release
         if: matrix.platform == 'macos'
-        working-directory: apps/ak_cet4
-        run: flutter pub get && flutter build macos --release
+        run: |
+          cd apps/ak_cet4
+          flutter pub get
+          flutter build macos --release
+          cd build/macos/Build/Products/Release
+          APP_BUNDLE=$(find . -maxdepth 1 -name '*.app' -print -quit)
+          zip -ry "$RUNNER_TEMP/ak-cet4-${{ github.ref_name }}-macos.zip" "$APP_BUNDLE"
 
-      - name: Upload macOS release
+      - name: Upload macOS archive
         if: matrix.platform == 'macos'
         uses: actions/upload-artifact@v4
         with:
-          name: ak-cet4-macos
-          path: apps/ak_cet4/build/macos/Build/Products/Release/
+          name: release-macos
+          path: ${{ runner.temp }}/ak-cet4-${{ github.ref_name }}-macos.zip
 
       - name: Build Android APK and App Bundle
         if: matrix.platform == 'android'
         working-directory: apps/ak_cet4
-        run: flutter pub get && flutter build apk --release && flutter build appbundle --release
+        run: |
+          flutter pub get
+          flutter build apk --release
+          flutter build appbundle --release
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/ak-cet4-${{ github.ref_name }}-android.apk"
+          cp build/app/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/ak-cet4-${{ github.ref_name }}-android.aab"
 
       - name: Upload Android artifacts
         if: matrix.platform == 'android'
         uses: actions/upload-artifact@v4
         with:
-          name: ak-cet4-android
+          name: release-android
           path: |
-            apps/ak_cet4/build/app/outputs/flutter-apk/app-release.apk
-            apps/ak_cet4/build/app/outputs/bundle/release/app-release.aab
+            ${{ runner.temp }}/ak-cet4-${{ github.ref_name }}-android.apk
+            ${{ runner.temp }}/ak-cet4-${{ github.ref_name }}-android.aab
 
   release:
     name: Publish GitHub Release
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - name: Download build artifacts
+      - name: Download release assets
         uses: actions/download-artifact@v4
         with:
-          path: artifacts
-
-      - name: Package release assets
-        run: |
-          mkdir -p release-assets
-          tar -czf "release-assets/ak-cet4-${{ github.ref_name }}-linux-x64.tar.gz" -C artifacts/ak-cet4-linux-x64 .
-          (cd artifacts/ak-cet4-windows-x64 && zip -r "../../release-assets/ak-cet4-${{ github.ref_name }}-windows-x64.zip" .)
-          (cd artifacts/ak-cet4-macos && zip -ry "../../release-assets/ak-cet4-${{ github.ref_name }}-macos.zip" .)
-          cp "$(find artifacts/ak-cet4-android -name 'app-release.apk' | head -n 1)" "release-assets/ak-cet4-${{ github.ref_name }}-android.apk"
-          cp "$(find artifacts/ak-cet4-android -name 'app-release.aab' | head -n 1)" "release-assets/ak-cet4-${{ github.ref_name }}-android.aab"
+          path: release-assets
+          merge-multiple: true
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
