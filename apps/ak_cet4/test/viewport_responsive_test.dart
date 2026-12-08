@@ -227,24 +227,51 @@ Future<void> _dispatchAndPump(
 
 void main() {
   testWidgets(
-    'LibraryScreen renders without overflow at desktop and mobile sizes',
+    'LibraryScreen renders empty and selected-paper states without overflow '
+    'at desktop and mobile sizes',
     (WidgetTester tester) async {
       _configureViewport(tester);
       final List<FlutterErrorDetails> errors = _captureFlutterErrors();
-      final AkCet4Controller controller = await _buildInitializedController();
-      addTearDown(controller.dispose);
 
       for (final Size size in <Size>[_desktopSize, _mobileSize]) {
+        final String viewportLabel =
+            '${size.width.toStringAsFixed(0)}x${size.height.toStringAsFixed(0)}';
         _setViewport(tester, size);
+        final AkCet4Controller controller = await _buildInitializedController();
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpWidget(AkCet4App(controller: controller));
         await tester.pumpAndSettle();
 
         expect(find.byType(LibraryScreen), findsOneWidget);
         expect(find.text('AK CET-4'), findsOneWidget);
+        expect(find.text('Select year'), findsOneWidget);
+        expect(find.text('Viewport Fixture Paper'), findsNothing);
+        _expectNoFlutterErrors(errors, 'LibraryScreen empty @ $viewportLabel');
+        errors.clear();
+
+        await tester.tap(find.text('YEAR'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('2026').last);
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('MONTH'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('06月').last);
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('NO.'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Set 1 (第1套)').last);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Viewport Fixture Paper'), findsOneWidget);
+        expect(find.text('Start Strict Mock'), findsOneWidget);
+        expect(find.text('Practice Builder'), findsOneWidget);
         _expectNoFlutterErrors(
           errors,
-          'LibraryScreen at ${size.width.toStringAsFixed(0)}x'
-          '${size.height.toStringAsFixed(0)}',
+          'LibraryScreen selected @ $viewportLabel',
         );
         errors.clear();
       }
@@ -266,6 +293,7 @@ void main() {
         addTearDown(controller.dispose);
         await _startFixtureExam(controller);
 
+        await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpWidget(AkCet4App(controller: controller));
         await tester.pumpAndSettle();
 
@@ -531,6 +559,7 @@ void main() {
         addTearDown(controller.dispose);
         await _startFixtureExam(controller);
 
+        await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpWidget(AkCet4App(controller: controller));
         await tester.pumpAndSettle();
 

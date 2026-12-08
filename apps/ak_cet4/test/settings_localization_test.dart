@@ -204,6 +204,31 @@ Future<void> _captureBoundaryPng(
   await tester.runAsync(() => outputFile.writeAsBytes(pngBytes, flush: true));
 }
 
+Future<void> _selectPaperFromDropdowns(
+  WidgetTester tester, {
+  required String yearField,
+  required String year,
+  required String monthField,
+  required String monthLabel,
+  required String setField,
+  required String setLabel,
+}) async {
+  await tester.tap(find.text(yearField).first);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(year).last);
+  await tester.pumpAndSettle();
+
+  await tester.tap(find.text(monthField).first);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(monthLabel).last);
+  await tester.pumpAndSettle();
+
+  await tester.tap(find.text(setField).first);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(setLabel).last);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   test('AppLanguage.fromCode parses zh variants case-insensitively', () {
     expect(AppLanguage.fromCode('zh'), AppLanguage.zh);
@@ -246,8 +271,16 @@ void main() {
       expect(find.byType(SettingsDialog), findsNothing);
       expect(find.byTooltip('设置'), findsOneWidget);
 
-      await tester.tap(find.text('2025年6月大学英语四级真题（第1套）'));
-      await tester.pumpAndSettle();
+      await _selectPaperFromDropdowns(
+        tester,
+        yearField: '年份',
+        year: '2025',
+        monthField: '月份',
+        monthLabel: '06月',
+        setField: '套卷',
+        setLabel: '第1套',
+      );
+      expect(find.text('2025年6月大学英语四级真题（第1套）'), findsOneWidget);
       expect(find.text('开始严格模考'), findsOneWidget);
       expect(find.text('自定义练习'), findsOneWidget);
       expect(find.text('开始练习'), findsOneWidget);
@@ -354,8 +387,16 @@ void main() {
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('2025年6月大学英语四级真题（第1套）'));
-      await tester.pumpAndSettle();
+      await _selectPaperFromDropdowns(
+        tester,
+        yearField: 'YEAR',
+        year: '2025',
+        monthField: 'MONTH',
+        monthLabel: '06月',
+        setField: 'NO.',
+        setLabel: 'Set 1 (第1套)',
+      );
+      await tester.ensureVisible(find.text('Start Practice'));
       await tester.tap(find.text('Start Practice'));
       await tester.pumpAndSettle();
 
@@ -408,10 +449,19 @@ void main() {
       await tester.tap(find.text('完成'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('2025年6月大学英语四级真题（第1套）'));
-      await tester.pumpAndSettle();
-      expect(errors, isEmpty, reason: 'SessionLauncherDialog zh @ 390x844');
+      await _selectPaperFromDropdowns(
+        tester,
+        yearField: '年份',
+        year: '2025',
+        monthField: '月份',
+        monthLabel: '06月',
+        setField: '套卷',
+        setLabel: '第1套',
+      );
+      expect(find.text('2025年6月大学英语四级真题（第1套）'), findsOneWidget);
+      expect(errors, isEmpty, reason: 'SelectedPaperPanel zh @ 390x844');
 
+      await tester.ensureVisible(find.text('开始严格模考'));
       await tester.tap(find.text('开始严格模考'));
       await tester.pumpAndSettle();
       expect(errors, isEmpty, reason: 'Writing zh @ 390x844');
@@ -544,11 +594,16 @@ void main() {
       File(p.join(outDirPath, 'library_zh.png')),
     );
 
-    final Finder firstPaper = find.text('2016年6月大学英语四级真题（第1套）');
-    await tester.ensureVisible(firstPaper);
-    await tester.pumpAndSettle();
-    await tester.tap(firstPaper);
-    await tester.pumpAndSettle();
+    await _selectPaperFromDropdowns(
+      tester,
+      yearField: '年份',
+      year: '2016',
+      monthField: '月份',
+      monthLabel: '06月',
+      setField: '套卷',
+      setLabel: '第1套',
+    );
+    await tester.ensureVisible(find.text('开始严格模考'));
     await tester.tap(find.text('开始严格模考'));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     await tester.pumpAndSettle();

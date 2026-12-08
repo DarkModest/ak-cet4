@@ -352,45 +352,168 @@ GradingResult _liveResult(AkCet4Controller controller) {
   );
 }
 
+Future<void> _selectPaperFromDropdowns(
+  WidgetTester tester, {
+  required String year,
+  required String monthLabel,
+  required String setLabel,
+}) async {
+  await tester.tap(find.text('YEAR'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(year).last);
+  await tester.pumpAndSettle();
+
+  await tester.tap(find.text('MONTH'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(monthLabel).last);
+  await tester.pumpAndSettle();
+
+  await tester.tap(find.text('NO.'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(setLabel).last);
+  await tester.pumpAndSettle();
+}
+
 void main() {
-  group('Library filters and badges', () {
-    testWidgets('search, legacy and session chips filter the paper list',
-        (WidgetTester tester) async {
+  group('Library cascading dropdown selector', () {
+    testWidgets(
+        'default state hides papers, cascading selection reveals inline labels '
+        'and options, and Clear resets', (WidgetTester tester) async {
       await _initializeHarness(tester);
 
-      expect(find.text('2014 Legacy No Listening Paper'), findsOneWidget);
-      expect(find.text('2024 Modern Flow Paper'), findsOneWidget);
-      expect(find.text('2022 No Listening Paper'), findsOneWidget);
-
-      await tester.enterText(find.byType(TextField).first, '2024_06_1');
-      await tester.pump();
-      expect(find.text('2024 Modern Flow Paper'), findsOneWidget);
+      expect(find.text('YEAR'), findsOneWidget);
+      expect(find.text('MONTH'), findsOneWidget);
+      expect(find.text('NO.'), findsOneWidget);
+      expect(find.text('Select year'), findsOneWidget);
+      expect(find.text('Month'), findsOneWidget);
+      expect(find.text('Set NO.'), findsOneWidget);
       expect(find.text('2014 Legacy No Listening Paper'), findsNothing);
-      expect(find.text('2022 No Listening Paper'), findsNothing);
-
-      await tester.tap(find.byTooltip('Clear search'));
-      await tester.pump();
-      expect(find.text('2014 Legacy No Listening Paper'), findsOneWidget);
-      expect(find.text('2022 No Listening Paper'), findsOneWidget);
-
-      await tester.tap(find.widgetWithText(FilterChip, 'Legacy'));
-      await tester.pump();
-      expect(find.text('2014 Legacy No Listening Paper'), findsOneWidget);
       expect(find.text('2024 Modern Flow Paper'), findsNothing);
       expect(find.text('2022 No Listening Paper'), findsNothing);
+      expect(find.text('Start Strict Mock'), findsNothing);
+      expect(find.text('Practice Builder'), findsNothing);
+
+      await tester.tap(find.text('MONTH'));
+      await tester.pumpAndSettle();
+      expect(find.text('06月'), findsNothing);
+
+      await tester.tap(find.text('NO.'));
+      await tester.pumpAndSettle();
+      expect(find.text('Set 1 (第1套)'), findsNothing);
+
+      await _selectPaperFromDropdowns(
+        tester,
+        year: '2014',
+        monthLabel: '06月',
+        setLabel: 'Set 1 (第1套)',
+      );
+
+      expect(find.text('2014 Legacy No Listening Paper'), findsOneWidget);
+      expect(find.text('2014.06  •  Set 1'), findsOneWidget);
       expect(find.text('legacy'), findsOneWidget);
       expect(find.text('No Listening'), findsOneWidget);
+      expect(find.text('Answer Keys'), findsOneWidget);
+      expect(find.text('Start Strict Mock'), findsOneWidget);
+      expect(find.text('Practice Builder'), findsOneWidget);
+      expect(find.text('Start Practice'), findsOneWidget);
+      expect(find.text('Pre-fetch Audio'), findsNothing);
 
-      await tester.tap(find.widgetWithText(FilterChip, 'All'));
-      await tester.pump();
-      expect(find.text('legacy'), findsOneWidget);
-      expect(find.text('No Listening'), findsNWidgets(2));
+      await tester.tap(find.text('YEAR'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('2024').last);
+      await tester.pumpAndSettle();
 
-      await tester.tap(find.widgetWithText(FilterChip, '2024'));
-      await tester.pump();
-      expect(find.text('2024 Modern Flow Paper'), findsOneWidget);
       expect(find.text('2014 Legacy No Listening Paper'), findsNothing);
-      expect(find.text('2022 No Listening Paper'), findsNothing);
+      expect(find.text('Start Strict Mock'), findsNothing);
+      expect(find.text('Month'), findsOneWidget);
+      expect(find.text('Set NO.'), findsOneWidget);
+
+      await tester.tap(find.text('MONTH'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('06月').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('NO.'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Set 1 (第1套)').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('2024 Modern Flow Paper'), findsOneWidget);
+      expect(find.text('2024.06  •  Set 1'), findsOneWidget);
+      expect(find.text('Standard Audio'), findsOneWidget);
+      expect(find.text('Answer Keys'), findsOneWidget);
+      expect(find.text('Pre-fetch Audio'), findsOneWidget);
+      expect(find.text('Start Strict Mock'), findsOneWidget);
+      expect(find.text('Practice Builder'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Clear selection'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('2024 Modern Flow Paper'), findsNothing);
+      expect(find.text('Start Strict Mock'), findsNothing);
+      expect(find.text('Practice Builder'), findsNothing);
+      expect(find.text('Select year'), findsOneWidget);
+      expect(find.text('Month'), findsOneWidget);
+      expect(find.text('Set NO.'), findsOneWidget);
+    });
+
+    testWidgets(
+        'Start Strict Mock and Start Practice launch directly from the inline '
+        'panel', (WidgetTester tester) async {
+      final _FlowHarness harness = await _initializeHarness(tester);
+      final AkCet4Controller controller = harness.controller;
+
+      await _selectPaperFromDropdowns(
+        tester,
+        year: '2024',
+        monthLabel: '06月',
+        setLabel: 'Set 1 (第1套)',
+      );
+
+      await tester.tap(find.text('Start Strict Mock'));
+      await tester.pumpAndSettle();
+
+      expect(controller.examState, isNotNull);
+      expect(controller.examState!.mode, isA<StrictMockMode>());
+      expect(controller.examState!.paper!.summary.id.value, 'modern_2024_06_1');
+      expect(find.text('Part I · Writing'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Back to Library'));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pumpAndSettle();
+      expect(controller.examState, isNull);
+      expect(controller.pendingResume, isNotNull);
+      await tester.tap(find.text('Discard'));
+      await tester.pumpAndSettle();
+
+      await _selectPaperFromDropdowns(
+        tester,
+        year: '2022',
+        monthLabel: '12月',
+        setLabel: 'Set 1 (第1套)',
+      );
+      expect(find.text('2022 No Listening Paper'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Instant Answer Reveal'));
+      await tester.tap(find.text('Instant Answer Reveal'));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Start Practice'));
+      await tester.tap(find.text('Start Practice'));
+      await tester.pumpAndSettle();
+
+      expect(controller.examState, isNotNull);
+      expect(controller.examState!.mode, isA<PracticeMode>());
+      expect(
+        (controller.examState!.mode as PracticeMode).instantReveal,
+        isTrue,
+      );
+      expect(
+        controller.examState!.paper!.summary.id.value,
+        'no_listen_2022_12_1',
+      );
+      expect(find.text('Part I · Writing'), findsOneWidget);
     });
   });
 

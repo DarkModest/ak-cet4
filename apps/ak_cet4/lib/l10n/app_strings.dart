@@ -45,18 +45,21 @@ final class AppStrings {
     required this.libraryDarkModeTooltip,
     required this.discardLabel,
     required this.resumeLabel,
-    required this.searchHint,
-    required this.clearSearchTooltip,
     required this.filterAll,
-    required this.filterLegacy,
-    required this.noPapersLoadedTitle,
-    required this.noPapersLoadedSubtitle,
-    required this.noMatchingPapersTitle,
-    required this.noMatchingPapersSubtitle,
+    required this.yearFieldLabel,
+    required this.monthFieldLabel,
+    required this.setNoFieldLabel,
+    required this.selectYearPlaceholder,
+    required this.monthPlaceholder,
+    required this.setNoPlaceholder,
+    required this.clearSelectionTooltip,
     required this.legacyBadge,
     required this.noListeningBadge,
     required this.sharedAudioBadge,
+    required this.standardAudioBadge,
     required this.noKeysBadge,
+    required this.noListeningKeysBadge,
+    required this.answerKeysBadge,
     required this.mistakeNotebookTitle,
     required this.unmasteredOnlyLabel,
     required this.noUnmasteredMistakesTitle,
@@ -211,20 +214,21 @@ final class AppStrings {
           libraryDarkModeTooltip: 'Dark mode',
           discardLabel: 'Discard',
           resumeLabel: 'Resume',
-          searchHint:
-              'Search by title, session (e.g. 2024_06), or paper id...',
-          clearSearchTooltip: 'Clear search',
           filterAll: 'All',
-          filterLegacy: 'Legacy',
-          noPapersLoadedTitle: 'No papers loaded',
-          noPapersLoadedSubtitle: 'Check asset index configuration.',
-          noMatchingPapersTitle: 'No matching papers',
-          noMatchingPapersSubtitle:
-              'Try clearing the search query or year filter.',
+          yearFieldLabel: 'YEAR',
+          monthFieldLabel: 'MONTH',
+          setNoFieldLabel: 'NO.',
+          selectYearPlaceholder: 'Select year',
+          monthPlaceholder: 'Month',
+          setNoPlaceholder: 'Set NO.',
+          clearSelectionTooltip: 'Clear selection',
           legacyBadge: 'legacy',
           noListeningBadge: 'No Listening',
           sharedAudioBadge: 'Shared Audio',
+          standardAudioBadge: 'Standard Audio',
           noKeysBadge: 'No Keys',
+          noListeningKeysBadge: 'No Listening Keys',
+          answerKeysBadge: 'Answer Keys',
           mistakeNotebookTitle: 'Mistake Notebook',
           unmasteredOnlyLabel: 'Unmastered only',
           noUnmasteredMistakesTitle: 'No unmastered mistakes',
@@ -385,18 +389,21 @@ final class AppStrings {
           libraryDarkModeTooltip: '切换深色模式',
           discardLabel: '丢弃',
           resumeLabel: '继续',
-          searchHint: '搜索试卷标题、场次（如 2024_06）或编号...',
-          clearSearchTooltip: '清除搜索',
           filterAll: '全部',
-          filterLegacy: '旧题型',
-          noPapersLoadedTitle: '未加载任何试卷',
-          noPapersLoadedSubtitle: '请检查试卷资源索引配置。',
-          noMatchingPapersTitle: '未找到匹配的试卷',
-          noMatchingPapersSubtitle: '请尝试清空搜索关键词或年份筛选。',
+          yearFieldLabel: '年份',
+          monthFieldLabel: '月份',
+          setNoFieldLabel: '套卷',
+          selectYearPlaceholder: '选择年份',
+          monthPlaceholder: '月份',
+          setNoPlaceholder: '套卷号',
+          clearSelectionTooltip: '清除选择',
           legacyBadge: '旧题型',
           noListeningBadge: '无听力',
           sharedAudioBadge: '共享音频',
+          standardAudioBadge: '标准听力',
           noKeysBadge: '无答案',
+          noListeningKeysBadge: '缺听力答案',
+          answerKeysBadge: '含参考答案',
           mistakeNotebookTitle: '错题本',
           unmasteredOnlyLabel: '仅看未掌握',
           noUnmasteredMistakesTitle: '暂无未掌握错题',
@@ -564,18 +571,21 @@ final class AppStrings {
   final String libraryDarkModeTooltip;
   final String discardLabel;
   final String resumeLabel;
-  final String searchHint;
-  final String clearSearchTooltip;
   final String filterAll;
-  final String filterLegacy;
-  final String noPapersLoadedTitle;
-  final String noPapersLoadedSubtitle;
-  final String noMatchingPapersTitle;
-  final String noMatchingPapersSubtitle;
+  final String yearFieldLabel;
+  final String monthFieldLabel;
+  final String setNoFieldLabel;
+  final String selectYearPlaceholder;
+  final String monthPlaceholder;
+  final String setNoPlaceholder;
+  final String clearSelectionTooltip;
   final String legacyBadge;
   final String noListeningBadge;
   final String sharedAudioBadge;
+  final String standardAudioBadge;
   final String noKeysBadge;
+  final String noListeningKeysBadge;
+  final String answerKeysBadge;
   final String mistakeNotebookTitle;
   final String unmasteredOnlyLabel;
   final String noUnmasteredMistakesTitle;
@@ -755,6 +765,11 @@ final class AppStrings {
     }
     return isZh ? '$base  •  旧题型' : '$base  •  Legacy';
   }
+
+  String monthOptionLabel(String month) => '$month月';
+
+  String setOptionLabel(int setNumber) =>
+      isZh ? '第$setNumber套' : 'Set $setNumber (第$setNumber套)';
 
   String warningCountBadge(int count) =>
       isZh ? '$count 条提示' : '$count warning';

@@ -23,19 +23,11 @@ class LibraryScreen extends StatefulWidget {
 }
 
 class _LibraryScreenState extends State<LibraryScreen> {
-  final TextEditingController _searchController = TextEditingController();
   _LibraryTab _activeTab = _LibraryTab.papers;
-  String _searchQuery = '';
   String? _selectedYear;
-  bool _legacyOnly = false;
+  String? _selectedMonth;
+  int? _selectedSetNumber;
   bool _unmasteredOnly = true;
-  PaperId? _selectedPaperId;
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -491,290 +483,180 @@ class _LibraryScreenState extends State<LibraryScreen> {
     AkCet4Controller controller,
     AppStrings s,
   ) {
-    final List<String> years = _distinctYears(controller.papers);
-    final List<PaperSummary> filtered = _filterPapers(controller.papers);
+    final _PaperCascadeIndex index = _PaperCascadeIndex(controller.papers);
+    final PaperSummary? selectedPaper = index.resolve(
+      _selectedYear,
+      _selectedMonth,
+      _selectedSetNumber,
+    );
 
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1280),
-        child: ListView(
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final bool isHorizontal = constraints.maxWidth >= 520;
+        final double minBodyHeight =
+            (constraints.maxHeight - 32).clamp(0.0, double.infinity);
+
+        return SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          children: <Widget>[
-            _buildPaperFilterBar(tokens, years, s),
-            const SizedBox(height: 16),
-            if (filtered.isEmpty)
-              _buildEmptyState(
-                tokens,
-                icon: Icons.search_off_rounded,
-                title: controller.papers.isEmpty
-                    ? s.noPapersLoadedTitle
-                    : s.noMatchingPapersTitle,
-                subtitle: controller.papers.isEmpty
-                    ? s.noPapersLoadedSubtitle
-                    : s.noMatchingPapersSubtitle,
-              )
-            else
-              LayoutBuilder(
-                builder: (BuildContext context, BoxConstraints constraints) {
-                  const double spacing = 12;
-                  final double width = constraints.maxWidth;
-                  final int columns = width >= 1040
-                      ? 3
-                      : width >= 620
-                          ? 2
-                          : 1;
-                  final double cardWidth =
-                      (width - spacing * (columns - 1)) / columns;
-
-                  return Wrap(
-                    spacing: spacing,
-                    runSpacing: spacing,
-                    children: <Widget>[
-                      for (final PaperSummary summary in filtered)
-                        SizedBox(
-                          width: cardWidth,
-                          child: _buildPaperCard(
-                            context,
-                            tokens,
-                            controller,
-                            summary,
-                            s,
-                          ),
-                        ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: minBodyHeight),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 580),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    _buildCascadeSelectorBar(
+                      tokens,
+                      index,
+                      s,
+                      isHorizontal: isHorizontal,
+                    ),
+                    if (selectedPaper != null) ...<Widget>[
+                      const SizedBox(height: 16),
+                      _SelectedPaperPanel(
+                        key: ValueKey<String>(selectedPaper.id.value),
+                        controller: controller,
+                        summary: selectedPaper,
+                      ),
                     ],
-                  );
-                },
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPaperFilterBar(
-    AkCet4Tokens tokens,
-    List<String> years,
-    AppStrings s,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        TextField(
-          controller: _searchController,
-          onChanged: (String value) => setState(() => _searchQuery = value),
-          decoration: InputDecoration(
-            hintText: s.searchHint,
-            prefixIcon: Icon(Icons.search, size: 20, color: tokens.textMuted),
-            suffixIcon: _searchQuery.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: s.clearSearchTooltip,
-                    onPressed: () {
-                      _searchController.clear();
-                      setState(() => _searchQuery = '');
-                    },
-                    icon: Icon(Icons.close, size: 18, color: tokens.textMuted),
-                  ),
-            isDense: true,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 10,
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: <Widget>[
-              FilterChip(
-                label: Text(s.filterAll),
-                selected: _selectedYear == null && !_legacyOnly,
-                onSelected: (bool _) {
-                  setState(() {
-                    _selectedYear = null;
-                    _legacyOnly = false;
-                  });
-                },
-              ),
-              const SizedBox(width: 8),
-              FilterChip(
-                label: Text(s.filterLegacy),
-                selected: _legacyOnly,
-                onSelected: (bool value) {
-                  setState(() => _legacyOnly = value);
-                },
-              ),
-              for (final String year in years) ...<Widget>[
-                const SizedBox(width: 8),
-                FilterChip(
-                  label: Text(
-                    year,
-                    style: AkCet4Theme.tabularStyle(const TextStyle()),
-                  ),
-                  selected: _selectedYear == year,
-                  onSelected: (bool value) {
-                    setState(() => _selectedYear = value ? year : null);
-                  },
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPaperCard(
-    BuildContext context,
-    AkCet4Tokens tokens,
-    AkCet4Controller controller,
-    PaperSummary summary,
-    AppStrings s,
-  ) {
-    final bool isSelected = _selectedPaperId == summary.id;
-    final bool noListening = summary.listeningSource is NoListening;
-    final bool sharedAudio = summary.listeningSource is SharedListening;
-    final bool isLegacy = summary.format == PaperFormat.legacy;
-
-    return Material(
-      color: isSelected ? tokens.accentTint : tokens.bgSurface,
-      borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: () {
-          setState(() => _selectedPaperId = summary.id);
-          unawaited(_openSessionLauncher(context, controller, summary));
-        },
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: isSelected ? tokens.accent : tokens.borderHairline,
-              width: isSelected ? 1.5 : 1,
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Expanded(
-                    child: Text(
-                      summary.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: tokens.textPrimary,
-                      ),
-                    ),
-                  ),
-                  if (summary.warnings.isNotEmpty) ...<Widget>[
-                    const SizedBox(width: 6),
-                    Tooltip(
-                      message: summary.warnings.join('\n'),
-                      child: Icon(
-                        Icons.warning_amber_rounded,
-                        size: 18,
-                        color: tokens.statusFlag,
-                      ),
-                    ),
                   ],
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                s.sessionSetLabel(summary.session, summary.setNumber),
-                style: AkCet4Theme.tabularStyle(
-                  TextStyle(
-                    fontSize: 12,
-                    color: tokens.textSecondary,
-                  ),
                 ),
               ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: <Widget>[
-                  if (isLegacy)
-                    _buildMetaBadge(
-                      label: s.legacyBadge,
-                      fg: tokens.statusFlag,
-                      bg: tokens.statusFlagBg,
-                    ),
-                  if (noListening)
-                    _buildMetaBadge(
-                      label: s.noListeningBadge,
-                      fg: tokens.textSecondary,
-                      bg: tokens.bgSubtle,
-                    ),
-                  if (sharedAudio)
-                    _buildMetaBadge(
-                      label: s.sharedAudioBadge,
-                      fg: tokens.accent,
-                      bg: tokens.accentTint,
-                    ),
-                  if (!summary.hasListeningKeys && !summary.hasReadingKeys)
-                    _buildMetaBadge(
-                      label: s.noKeysBadge,
-                      fg: tokens.statusError,
-                      bg: tokens.statusErrorBg,
-                    ),
-                  if (summary.warnings.isNotEmpty)
-                    _buildMetaBadge(
-                      label: s.warningCountBadge(summary.warnings.length),
-                      fg: tokens.statusFlag,
-                      bg: tokens.statusFlagBg,
-                    ),
-                ],
-              ),
-            ],
+            ),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMetaBadge({
-    required String label,
-    required Color fg,
-    required Color bg,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: fg,
-        ),
-      ),
-    );
-  }
-
-  Future<void> _openSessionLauncher(
-    BuildContext context,
-    AkCet4Controller controller,
-    PaperSummary summary,
-  ) {
-    return showDialog<void>(
-      context: context,
-      builder: (BuildContext dialogContext) {
-        return _SessionLauncherDialog(
-          controller: controller,
-          summary: summary,
         );
       },
+    );
+  }
+
+  Widget _buildCascadeSelectorBar(
+    AkCet4Tokens tokens,
+    _PaperCascadeIndex index,
+    AppStrings s, {
+    required bool isHorizontal,
+  }) {
+    final List<String> years = index.years;
+    final List<String> months = index.monthsFor(_selectedYear);
+    final List<int> setNumbers = index
+        .papersFor(_selectedYear, _selectedMonth)
+        .map((PaperSummary summary) => summary.setNumber)
+        .toSet()
+        .toList();
+    final bool hasSelection = _selectedYear != null ||
+        _selectedMonth != null ||
+        _selectedSetNumber != null;
+
+    final Widget yearField = _AkDropdownField<String>(
+      label: s.yearFieldLabel,
+      placeholder: s.selectYearPlaceholder,
+      value: _selectedYear,
+      items: years,
+      itemLabel: (String year) => year,
+      borderRadius: isHorizontal
+          ? const BorderRadius.horizontal(left: Radius.circular(9))
+          : const BorderRadius.vertical(top: Radius.circular(9)),
+      onSelected: (String year) {
+        setState(() {
+          _selectedYear = year;
+          _selectedMonth = null;
+          _selectedSetNumber = null;
+        });
+      },
+    );
+
+    final Widget monthField = _AkDropdownField<String>(
+      label: s.monthFieldLabel,
+      placeholder: s.monthPlaceholder,
+      value: _selectedMonth,
+      items: months,
+      enabled: _selectedYear != null,
+      itemLabel: s.monthOptionLabel,
+      onSelected: (String month) {
+        setState(() {
+          _selectedMonth = month;
+          _selectedSetNumber = null;
+        });
+      },
+    );
+
+    final Widget setField = _AkDropdownField<int>(
+      label: s.setNoFieldLabel,
+      placeholder: s.setNoPlaceholder,
+      value: _selectedSetNumber,
+      items: setNumbers,
+      enabled: _selectedYear != null && _selectedMonth != null,
+      itemLabel: s.setOptionLabel,
+      onSelected: (int setNumber) {
+        setState(() {
+          _selectedSetNumber = setNumber;
+        });
+      },
+    );
+
+    final Widget clearButton = IconButton(
+      tooltip: s.clearSelectionTooltip,
+      onPressed: hasSelection
+          ? () {
+              setState(() {
+                _selectedYear = null;
+                _selectedMonth = null;
+                _selectedSetNumber = null;
+              });
+            }
+          : null,
+      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+      icon: Icon(
+        Icons.close,
+        size: 18,
+        color: hasSelection ? tokens.textSecondary : tokens.textMuted,
+      ),
+    );
+
+    return Container(
+      decoration: BoxDecoration(
+        color: tokens.bgSurface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: tokens.borderHairline),
+      ),
+      child: isHorizontal
+          ? IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Expanded(flex: 3, child: yearField),
+                  Container(width: 1, color: tokens.borderHairline),
+                  Expanded(flex: 3, child: monthField),
+                  Container(width: 1, color: tokens.borderHairline),
+                  Expanded(flex: 5, child: setField),
+                  Container(width: 1, color: tokens.borderHairline),
+                  Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: clearButton,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                yearField,
+                Container(height: 1, color: tokens.borderHairline),
+                monthField,
+                Container(height: 1, color: tokens.borderHairline),
+                setField,
+                Container(height: 1, color: tokens.borderHairline),
+                SizedBox(
+                  height: 44,
+                  child: Center(child: clearButton),
+                ),
+              ],
+            ),
     );
   }
 
@@ -876,12 +758,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         ),
                       ),
                     ),
-                    _buildMetaBadge(
+                    _buildAkMetaBadge(
                       label: s.sectionName(entry.section),
                       fg: tokens.accent,
                       bg: tokens.accentTint,
                     ),
-                    _buildMetaBadge(
+                    _buildAkMetaBadge(
                       label: '×${entry.wrongCount}',
                       fg: tokens.statusError,
                       bg: tokens.statusErrorBg,
@@ -1044,7 +926,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: <Widget>[
-                    _buildMetaBadge(
+                    _buildAkMetaBadge(
                       label: modeLabel,
                       fg: tokens.accent,
                       bg: tokens.accentTint,
@@ -1296,41 +1178,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
     );
   }
 
-  List<String> _distinctYears(List<PaperSummary> papers) {
-    final Set<String> years = <String>{};
-    for (final PaperSummary summary in papers) {
-      final RegExpMatch? match = RegExp(r'\b(20\d{2})\b').firstMatch(
-        summary.session,
-      );
-      if (match != null) {
-        years.add(match.group(1)!);
-      } else if (summary.session.trim().isNotEmpty) {
-        years.add(summary.session.trim());
-      }
-    }
-    final List<String> sorted = years.toList()
-      ..sort((String a, String b) => b.compareTo(a));
-    return sorted;
-  }
-
-  List<PaperSummary> _filterPapers(List<PaperSummary> papers) {
-    final String query = _searchQuery.trim().toLowerCase();
-    return papers.where((PaperSummary summary) {
-      if (_legacyOnly && summary.format != PaperFormat.legacy) {
-        return false;
-      }
-      if (_selectedYear != null && !summary.session.contains(_selectedYear!)) {
-        return false;
-      }
-      if (query.isEmpty) {
-        return true;
-      }
-      return summary.title.toLowerCase().contains(query) ||
-          summary.session.toLowerCase().contains(query) ||
-          summary.id.value.toLowerCase().contains(query);
-    }).toList();
-  }
-
   PaperSummary? _findPaper(AkCet4Controller controller, PaperId id) {
     for (final PaperSummary summary in controller.papers) {
       if (summary.id == id) {
@@ -1357,8 +1204,295 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 }
 
-class _SessionLauncherDialog extends StatefulWidget {
-  const _SessionLauncherDialog({
+Widget _buildAkMetaBadge({
+  required String label,
+  required Color fg,
+  required Color bg,
+}) {
+  return Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    decoration: BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(6),
+    ),
+    child: Text(
+      label,
+      style: TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
+        color: fg,
+      ),
+    ),
+  );
+}
+
+final class _PaperCascadeIndex {
+  factory _PaperCascadeIndex(List<PaperSummary> papers) {
+    final Set<String> yearSet = <String>{};
+    final Map<String, Set<String>> monthSets = <String, Set<String>>{};
+    final Map<(String, String), List<PaperSummary>> buckets =
+        <(String, String), List<PaperSummary>>{};
+
+    for (final PaperSummary summary in papers) {
+      final (String year, String month) = _parseSession(summary.session);
+      yearSet.add(year);
+      monthSets.putIfAbsent(year, () => <String>{}).add(month);
+      buckets.putIfAbsent((year, month), () => <PaperSummary>[]).add(summary);
+    }
+
+    final List<String> years = yearSet.toList()
+      ..sort((String a, String b) => b.compareTo(a));
+
+    final Map<String, List<String>> monthsByYear = <String, List<String>>{
+      for (final MapEntry<String, Set<String>> entry in monthSets.entries)
+        entry.key: List<String>.unmodifiable(
+          entry.value.toList()..sort((String a, String b) => b.compareTo(a)),
+        ),
+    };
+
+    final Map<(String, String), List<PaperSummary>> papersByYearMonth =
+        <(String, String), List<PaperSummary>>{
+      for (final MapEntry<(String, String), List<PaperSummary>> entry
+          in buckets.entries)
+        entry.key: List<PaperSummary>.unmodifiable(
+          List<PaperSummary>.of(entry.value)
+            ..sort((PaperSummary a, PaperSummary b) {
+              final int bySet = a.setNumber.compareTo(b.setNumber);
+              return bySet != 0 ? bySet : a.id.value.compareTo(b.id.value);
+            }),
+        ),
+    };
+
+    return _PaperCascadeIndex._(
+      List<String>.unmodifiable(years),
+      Map<String, List<String>>.unmodifiable(monthsByYear),
+      Map<(String, String), List<PaperSummary>>.unmodifiable(
+        papersByYearMonth,
+      ),
+    );
+  }
+
+  const _PaperCascadeIndex._(
+    this._years,
+    this._monthsByYear,
+    this._papersByYearMonth,
+  );
+
+  final List<String> _years;
+  final Map<String, List<String>> _monthsByYear;
+  final Map<(String, String), List<PaperSummary>> _papersByYearMonth;
+
+  List<String> get years => _years;
+
+  List<String> monthsFor(String? year) {
+    if (year == null) {
+      return const <String>[];
+    }
+    return _monthsByYear[year] ?? const <String>[];
+  }
+
+  List<PaperSummary> papersFor(String? year, String? month) {
+    if (year == null || month == null) {
+      return const <PaperSummary>[];
+    }
+    return _papersByYearMonth[(year, month)] ?? const <PaperSummary>[];
+  }
+
+  PaperSummary? resolve(String? year, String? month, int? setNumber) {
+    if (year == null || month == null || setNumber == null) {
+      return null;
+    }
+    for (final PaperSummary summary in papersFor(year, month)) {
+      if (summary.setNumber == setNumber) {
+        return summary;
+      }
+    }
+    return null;
+  }
+
+  static (String, String) _parseSession(String session) {
+    final String trimmed = session.trim();
+    final RegExpMatch? fullMatch = RegExp(
+      r'^(\d{4})[.\-_/\s]+(\d{1,2})$',
+    ).firstMatch(trimmed);
+    if (fullMatch != null) {
+      return (fullMatch.group(1)!, fullMatch.group(2)!.padLeft(2, '0'));
+    }
+    final RegExpMatch? yearMatch = RegExp(r'\b(20\d{2})\b').firstMatch(trimmed);
+    if (yearMatch != null) {
+      return (yearMatch.group(1)!, '00');
+    }
+    return (trimmed.isEmpty ? 'Other' : trimmed, '00');
+  }
+}
+
+class _AkDropdownField<T> extends StatefulWidget {
+  const _AkDropdownField({
+    required this.label,
+    required this.placeholder,
+    required this.value,
+    required this.items,
+    required this.itemLabel,
+    required this.onSelected,
+    this.enabled = true,
+    this.borderRadius = BorderRadius.zero,
+  });
+
+  final String label;
+  final String placeholder;
+  final T? value;
+  final List<T> items;
+  final String Function(T) itemLabel;
+  final ValueChanged<T> onSelected;
+  final bool enabled;
+  final BorderRadius borderRadius;
+
+  @override
+  State<_AkDropdownField<T>> createState() => _AkDropdownFieldState<T>();
+}
+
+class _AkDropdownFieldState<T> extends State<_AkDropdownField<T>> {
+  bool _isOpen = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final AkCet4Tokens tokens = AkCet4Tokens.of(context);
+    final bool isEnabled = widget.enabled && widget.items.isNotEmpty;
+    final T? current = widget.value;
+    final bool hasValue = current != null;
+    final String displayText =
+        hasValue ? widget.itemLabel(current) : widget.placeholder;
+
+    return PopupMenuButton<T>(
+      enabled: isEnabled,
+      tooltip: '',
+      position: PopupMenuPosition.under,
+      offset: const Offset(0, 4),
+      constraints: const BoxConstraints(minWidth: 160, maxHeight: 460),
+      onOpened: () => setState(() => _isOpen = true),
+      onCanceled: () => setState(() => _isOpen = false),
+      onSelected: (T selected) {
+        setState(() => _isOpen = false);
+        widget.onSelected(selected);
+      },
+      itemBuilder: (BuildContext context) {
+        return <PopupMenuEntry<T>>[
+          for (final T item in widget.items)
+            PopupMenuItem<T>(
+              value: item,
+              height: 40,
+              padding: EdgeInsets.zero,
+              child: Container(
+                width: double.infinity,
+                constraints: const BoxConstraints(minHeight: 40),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                color: item == widget.value
+                    ? tokens.accentTint
+                    : Colors.transparent,
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        widget.itemLabel(item),
+                        style: AkCet4Theme.tabularStyle(
+                          TextStyle(
+                            fontSize: 13,
+                            fontWeight: item == widget.value
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            color: item == widget.value
+                                ? tokens.accent
+                                : tokens.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (item == widget.value) ...<Widget>[
+                      const SizedBox(width: 8),
+                      Icon(
+                        Icons.check_rounded,
+                        size: 16,
+                        color: tokens.accent,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+        ];
+      },
+      child: Opacity(
+        opacity: isEnabled ? 1.0 : 0.45,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: _isOpen ? tokens.bgPage : tokens.bgSurface,
+            borderRadius: widget.borderRadius,
+            border: Border.all(
+              color: _isOpen ? tokens.accent : Colors.transparent,
+              width: 1.5,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                widget.label,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.7,
+                  color: _isOpen ? tokens.accent : tokens.textMuted,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      displayText,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AkCet4Theme.tabularStyle(
+                        TextStyle(
+                          fontSize: 13,
+                          fontWeight:
+                              hasValue ? FontWeight.w600 : FontWeight.w400,
+                          color: hasValue
+                              ? tokens.textPrimary
+                              : tokens.textMuted,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  AnimatedRotation(
+                    turns: _isOpen ? 0.5 : 0.0,
+                    duration: const Duration(milliseconds: 150),
+                    child: Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      size: 18,
+                      color: _isOpen ? tokens.accent : tokens.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SelectedPaperPanel extends StatefulWidget {
+  const _SelectedPaperPanel({
+    super.key,
     required this.controller,
     required this.summary,
   });
@@ -1367,10 +1501,10 @@ class _SessionLauncherDialog extends StatefulWidget {
   final PaperSummary summary;
 
   @override
-  State<_SessionLauncherDialog> createState() => _SessionLauncherDialogState();
+  State<_SelectedPaperPanel> createState() => _SelectedPaperPanelState();
 }
 
-class _SessionLauncherDialogState extends State<_SessionLauncherDialog> {
+class _SelectedPaperPanelState extends State<_SelectedPaperPanel> {
   late final Set<SectionKind> _sections;
   final Set<ReadingSubType> _readingSubTypes = <ReadingSubType>{
     ReadingSubType.cloze,
@@ -1400,229 +1534,263 @@ class _SessionLauncherDialogState extends State<_SessionLauncherDialog> {
     final AkCet4Tokens tokens = AkCet4Tokens.of(context);
     final PaperSummary summary = widget.summary;
 
-    return Dialog(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 540),
-        child: ListenableBuilder(
-          listenable: widget.controller,
-          builder: (BuildContext context, Widget? _) {
-            final AppStrings s = AppStrings.of(context);
-            final bool canStartPractice = _sections.isNotEmpty &&
-                (!_sections.contains(SectionKind.reading) ||
-                    _readingSubTypes.isNotEmpty);
+    return ListenableBuilder(
+      listenable: widget.controller,
+      builder: (BuildContext context, Widget? _) {
+        final AppStrings s = AppStrings.of(context);
+        final bool canStartPractice = _sections.isNotEmpty &&
+            (!_sections.contains(SectionKind.reading) ||
+                _readingSubTypes.isNotEmpty);
 
-            return SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              summary.title,
-                              style: TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w700,
-                                color: tokens.textPrimary,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              s.sessionSetLabel(
-                                summary.session,
-                                summary.setNumber,
-                                legacy: summary.format == PaperFormat.legacy,
-                              ),
-                              style: AkCet4Theme.tabularStyle(
-                                TextStyle(
-                                  fontSize: 13,
-                                  color: tokens.textSecondary,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: s.closeTooltip,
-                        onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(Icons.close),
-                      ),
-                    ],
+        return Material(
+          color: tokens.bgSurface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: BorderSide(color: tokens.borderHairline),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Text(
+                  summary.title,
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: tokens.textPrimary,
                   ),
-                  if (summary.warnings.isNotEmpty) ...<Widget>[
-                    const SizedBox(height: 10),
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: tokens.statusFlagBg,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          for (final String w in summary.warnings)
-                            Text(
-                              '• $w',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: tokens.statusFlag,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  FilledButton.icon(
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      unawaited(
-                        widget.controller.startExam(
-                          summary,
-                          const StrictMockMode(),
-                          withAudio: _hasListening,
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.timer_outlined, size: 18),
-                    label: Text(s.startStrictMockLabel),
-                  ),
-                  if (_hasListening) ...<Widget>[
-                    const SizedBox(height: 10),
-                    _buildAudioPrefetchRow(tokens, summary, s),
-                  ],
-                  const SizedBox(height: 16),
-                  const Divider(),
-                  const SizedBox(height: 12),
-                  Text(
-                    s.practiceBuilderTitle,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: tokens.textPrimary,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  s.sessionSetLabel(summary.session, summary.setNumber),
+                  style: AkCet4Theme.tabularStyle(
+                    TextStyle(
+                      fontSize: 13,
+                      color: tokens.textSecondary,
                     ),
                   ),
+                ),
+                const SizedBox(height: 10),
+                _buildMetadataBadges(tokens, summary, s),
+                if (summary.warnings.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: tokens.statusFlagBg,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        for (final String w in summary.warnings)
+                          Text(
+                            '• $w',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: tokens.statusFlag,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () => unawaited(
+                    widget.controller.startExam(
+                      summary,
+                      const StrictMockMode(),
+                      withAudio: _hasListening,
+                    ),
+                  ),
+                  icon: const Icon(Icons.timer_outlined, size: 18),
+                  label: Text(s.startStrictMockLabel),
+                ),
+                if (_hasListening) ...<Widget>[
+                  const SizedBox(height: 10),
+                  _buildAudioPrefetchRow(tokens, summary, s),
+                ],
+                const SizedBox(height: 16),
+                const Divider(),
+                const SizedBox(height: 12),
+                Text(
+                  s.practiceBuilderTitle,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: tokens.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: <Widget>[
+                    _buildSectionCheckbox(
+                      tokens,
+                      SectionKind.writing,
+                      s.sectionName(SectionKind.writing),
+                      s,
+                    ),
+                    _buildSectionCheckbox(
+                      tokens,
+                      SectionKind.listening,
+                      s.sectionName(SectionKind.listening),
+                      s,
+                      disabled: !_hasListening,
+                    ),
+                    _buildSectionCheckbox(
+                      tokens,
+                      SectionKind.reading,
+                      s.sectionName(SectionKind.reading),
+                      s,
+                    ),
+                    _buildSectionCheckbox(
+                      tokens,
+                      SectionKind.translation,
+                      s.sectionName(SectionKind.translation),
+                      s,
+                    ),
+                  ],
+                ),
+                if (_sections.contains(SectionKind.reading)) ...<Widget>[
                   const SizedBox(height: 8),
+                  Text(
+                    s.readingPartsLabel,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: tokens.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
                   Wrap(
                     spacing: 8,
                     runSpacing: 4,
                     children: <Widget>[
-                      _buildSectionCheckbox(
+                      _buildReadingSubCheckbox(
                         tokens,
-                        SectionKind.writing,
-                        s.sectionName(SectionKind.writing),
-                        s,
+                        ReadingSubType.cloze,
+                        s.readingSubTypeName(ReadingSubType.cloze),
                       ),
-                      _buildSectionCheckbox(
+                      _buildReadingSubCheckbox(
                         tokens,
-                        SectionKind.listening,
-                        s.sectionName(SectionKind.listening),
-                        s,
-                        disabled: !_hasListening,
+                        ReadingSubType.match,
+                        s.readingSubTypeName(ReadingSubType.match),
                       ),
-                      _buildSectionCheckbox(
+                      _buildReadingSubCheckbox(
                         tokens,
-                        SectionKind.reading,
-                        s.sectionName(SectionKind.reading),
-                        s,
-                      ),
-                      _buildSectionCheckbox(
-                        tokens,
-                        SectionKind.translation,
-                        s.sectionName(SectionKind.translation),
-                        s,
+                        ReadingSubType.careful,
+                        s.readingSubTypeName(ReadingSubType.careful),
                       ),
                     ],
                   ),
-                  if (_sections.contains(SectionKind.reading)) ...<Widget>[
-                    const SizedBox(height: 8),
-                    Text(
-                      s.readingPartsLabel,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: tokens.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: <Widget>[
-                        _buildReadingSubCheckbox(
-                          tokens,
-                          ReadingSubType.cloze,
-                          s.readingSubTypeName(ReadingSubType.cloze),
-                        ),
-                        _buildReadingSubCheckbox(
-                          tokens,
-                          ReadingSubType.match,
-                          s.readingSubTypeName(ReadingSubType.match),
-                        ),
-                        _buildReadingSubCheckbox(
-                          tokens,
-                          ReadingSubType.careful,
-                          s.readingSubTypeName(ReadingSubType.careful),
-                        ),
-                      ],
-                    ),
-                  ],
-                  const SizedBox(height: 8),
-                  SwitchListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(s.countUpTimerLabel),
-                    value: _countUpTimer,
-                    onChanged: (bool value) =>
-                        setState(() => _countUpTimer = value),
-                  ),
-                  SwitchListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(s.instantAnswerRevealLabel),
-                    value: _instantReveal,
-                    onChanged: (bool value) =>
-                        setState(() => _instantReveal = value),
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: canStartPractice
-                        ? () {
-                            Navigator.of(context).pop();
-                            unawaited(
-                              widget.controller.startExam(
-                                summary,
-                                PracticeMode(
-                                  sections: Set<SectionKind>.of(_sections),
-                                  readingSubTypes: Set<ReadingSubType>.of(
-                                    _readingSubTypes,
-                                  ),
-                                  countUpTimer: _countUpTimer,
-                                  instantReveal: _instantReveal,
-                                ),
-                                withAudio:
-                                    _sections.contains(SectionKind.listening) &&
-                                        _hasListening,
-                              ),
-                            );
-                          }
-                        : null,
-                    icon: const Icon(Icons.tune_rounded, size: 18),
-                    label: Text(s.startPracticeLabel),
-                  ),
                 ],
-              ),
-            );
-          },
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(s.countUpTimerLabel),
+                  value: _countUpTimer,
+                  onChanged: (bool value) =>
+                      setState(() => _countUpTimer = value),
+                ),
+                SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(s.instantAnswerRevealLabel),
+                  value: _instantReveal,
+                  onChanged: (bool value) =>
+                      setState(() => _instantReveal = value),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: canStartPractice
+                      ? () => unawaited(
+                            widget.controller.startExam(
+                              summary,
+                              PracticeMode(
+                                sections: Set<SectionKind>.of(_sections),
+                                readingSubTypes: Set<ReadingSubType>.of(
+                                  _readingSubTypes,
+                                ),
+                                countUpTimer: _countUpTimer,
+                                instantReveal: _instantReveal,
+                              ),
+                              withAudio:
+                                  _sections.contains(SectionKind.listening) &&
+                                      _hasListening,
+                            ),
+                          )
+                      : null,
+                  icon: const Icon(Icons.tune_rounded, size: 18),
+                  label: Text(s.startPracticeLabel),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildMetadataBadges(
+    AkCet4Tokens tokens,
+    PaperSummary summary,
+    AppStrings s,
+  ) {
+    final (String listeningLabel, Color listeningFg, Color listeningBg) =
+        switch (summary.listeningSource) {
+      NoListening() =>
+        (s.noListeningBadge, tokens.textSecondary, tokens.bgSubtle),
+      SharedListening() =>
+        (s.sharedAudioBadge, tokens.accent, tokens.accentTint),
+      StandardListening() =>
+        (s.standardAudioBadge, tokens.statusPass, tokens.statusPassBg),
+    };
+
+    final (String keysLabel, Color keysFg, Color keysBg) =
+        (!summary.hasListeningKeys && !summary.hasReadingKeys)
+            ? (s.noKeysBadge, tokens.statusError, tokens.statusErrorBg)
+            : (summary.listeningSource is! NoListening &&
+                    !summary.hasListeningKeys)
+                ? (
+                    s.noListeningKeysBadge,
+                    tokens.statusFlag,
+                    tokens.statusFlagBg,
+                  )
+                : (s.answerKeysBadge, tokens.statusPass, tokens.statusPassBg);
+
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: <Widget>[
+        if (summary.format == PaperFormat.legacy)
+          _buildAkMetaBadge(
+            label: s.legacyBadge,
+            fg: tokens.statusFlag,
+            bg: tokens.statusFlagBg,
+          ),
+        _buildAkMetaBadge(
+          label: listeningLabel,
+          fg: listeningFg,
+          bg: listeningBg,
         ),
-      ),
+        _buildAkMetaBadge(
+          label: keysLabel,
+          fg: keysFg,
+          bg: keysBg,
+        ),
+        if (summary.warnings.isNotEmpty)
+          _buildAkMetaBadge(
+            label: s.warningCountBadge(summary.warnings.length),
+            fg: tokens.statusFlag,
+            bg: tokens.statusFlagBg,
+          ),
+      ],
     );
   }
 
@@ -1681,49 +1849,20 @@ class _SessionLauncherDialogState extends State<_SessionLauncherDialog> {
     bool disabled = false,
   }) {
     final bool checked = !disabled && _sections.contains(section);
-    void toggle(bool? selected) {
-      if (disabled || selected == null) {
-        return;
-      }
-      setState(() {
-        if (selected) {
-          _sections.add(section);
-        } else {
-          _sections.remove(section);
-        }
-      });
-    }
-
-    return InkWell(
-      borderRadius: BorderRadius.circular(8),
-      onTap: disabled ? null : () => toggle(!checked),
-      child: Container(
-        padding: const EdgeInsets.only(right: 10),
-        decoration: BoxDecoration(
-          color: tokens.bgPage,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: checked ? tokens.accent : tokens.borderHairline,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Checkbox(
-              value: checked,
-              onChanged: disabled ? null : toggle,
-              visualDensity: VisualDensity.compact,
-            ),
-            Text(
-              disabled ? s.sectionDisabledNa(label) : label,
-              style: TextStyle(
-                fontSize: 13,
-                color: disabled ? tokens.textMuted : tokens.textPrimary,
-              ),
-            ),
-          ],
-        ),
-      ),
+    return _buildCheckboxChip(
+      tokens: tokens,
+      label: disabled ? s.sectionDisabledNa(label) : label,
+      checked: checked,
+      disabled: disabled,
+      onToggle: (bool selected) {
+        setState(() {
+          if (selected) {
+            _sections.add(section);
+          } else {
+            _sections.remove(section);
+          }
+        });
+      },
     );
   }
 
@@ -1733,22 +1872,39 @@ class _SessionLauncherDialogState extends State<_SessionLauncherDialog> {
     String label,
   ) {
     final bool checked = _readingSubTypes.contains(subType);
-    void toggle(bool? selected) {
-      if (selected == null) {
+    return _buildCheckboxChip(
+      tokens: tokens,
+      label: label,
+      checked: checked,
+      onToggle: (bool selected) {
+        setState(() {
+          if (selected) {
+            _readingSubTypes.add(subType);
+          } else {
+            _readingSubTypes.remove(subType);
+          }
+        });
+      },
+    );
+  }
+
+  Widget _buildCheckboxChip({
+    required AkCet4Tokens tokens,
+    required String label,
+    required bool checked,
+    required ValueChanged<bool> onToggle,
+    bool disabled = false,
+  }) {
+    void handleTap(bool? selected) {
+      if (disabled || selected == null) {
         return;
       }
-      setState(() {
-        if (selected) {
-          _readingSubTypes.add(subType);
-        } else {
-          _readingSubTypes.remove(subType);
-        }
-      });
+      onToggle(selected);
     }
 
     return InkWell(
       borderRadius: BorderRadius.circular(8),
-      onTap: () => toggle(!checked),
+      onTap: disabled ? null : () => handleTap(!checked),
       child: Container(
         padding: const EdgeInsets.only(right: 10),
         decoration: BoxDecoration(
@@ -1763,14 +1919,14 @@ class _SessionLauncherDialogState extends State<_SessionLauncherDialog> {
           children: <Widget>[
             Checkbox(
               value: checked,
-              onChanged: toggle,
+              onChanged: disabled ? null : handleTap,
               visualDensity: VisualDensity.compact,
             ),
             Text(
               label,
               style: TextStyle(
                 fontSize: 13,
-                color: tokens.textPrimary,
+                color: disabled ? tokens.textMuted : tokens.textPrimary,
               ),
             ),
           ],
