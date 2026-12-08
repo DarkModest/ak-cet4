@@ -173,18 +173,40 @@ void main() {
     await tester.pumpWidget(AkCet4App(controller: controller));
     await tester.pumpAndSettle();
     expect(find.text('AK CET-4'), findsOneWidget);
-    expect(find.text(_paperTitle), findsOneWidget);
+    expect(find.text('Select year'), findsOneWidget);
+    expect(find.text(_paperTitle), findsNothing);
+    expect(find.text('Start Strict Mock'), findsNothing);
     visibleStates.add(
-      'Library rendered with the real paper title $_paperTitle.',
+      'Library rendered empty by default with Year, Month, and NO. dropdowns.',
     );
 
-    final Finder paperCard = find.text(_paperTitle);
-    await tester.ensureVisible(paperCard);
-    await tester.tap(paperCard);
+    await tester.tap(find.text('YEAR'));
     await tester.pumpAndSettle();
+    final Finder yearOption = find.text('2016').last;
+    await tester.ensureVisible(yearOption);
+    await tester.tap(yearOption);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('MONTH'));
+    await tester.pumpAndSettle();
+    final Finder monthOption = find.text('06月').last;
+    await tester.ensureVisible(monthOption);
+    await tester.tap(monthOption);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('NO.'));
+    await tester.pumpAndSettle();
+    final Finder setOption = find.text('Set 1 (第1套)').last;
+    await tester.ensureVisible(setOption);
+    await tester.tap(setOption);
+    await tester.pumpAndSettle();
+
+    expect(find.text(_paperTitle), findsOneWidget);
     expect(find.text('Start Strict Mock'), findsOneWidget);
-    actions.add('Select paper card: $_paperTitle');
-    visibleStates.add('Session launcher shows Start Strict Mock.');
+    actions.add('Select 2016 -> 06月 -> Set 1 (第1套) from cascading dropdowns.');
+    visibleStates.add(
+      'Inline paper panel rendered $_paperTitle and Start Strict Mock.',
+    );
 
     await tester.tap(find.text('Start Strict Mock'));
     await _waitUntilRealAsync(
