@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/ak_cet4_controller.dart';
 import '../../l10n/app_strings.dart';
 import '../../theme/ak_cet4_theme.dart';
+import 'option_badge.dart';
 
 class ReadingWorkspace extends StatefulWidget {
   const ReadingWorkspace({
@@ -975,13 +976,14 @@ class _ReadingWorkspaceState extends State<ReadingWorkspace> {
                         i < q.options.length && i < _carefulLetters.length;
                         i++) ...<Widget>[
                       if (i > 0) const SizedBox(height: 6),
-                      _CarefulOptionRow(
+                      McqOptionRow(
                         letter: _carefulLetters[i],
                         text: q.options[i],
                         isSelected: picked == _carefulLetters[i],
                         isEliminated: elims.contains(_carefulLetters[i]),
                         fontScale: widget.controller.fontScale,
                         tokens: tokens,
+                        textHeight: 1.4,
                         onTap: () => widget.controller.dispatch(
                           PickOption(num: q.num, option: _carefulLetters[i]),
                         ),
@@ -1215,16 +1217,15 @@ class _ClozeWordTile extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             child: Row(
               children: <Widget>[
-                Text(
-                  '${item.letter})',
-                  style: AkCet4Theme.tabularStyle(
-                    (Theme.of(context).textTheme.labelMedium ??
-                            const TextStyle(fontSize: 13))
-                        .copyWith(
-                      color: fg,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                OptionLetterBadge(
+                  letter: item.letter,
+                  isSelected: isPickedForActive,
+                  isEliminated: isEliminated,
+                  tokens: tokens,
+                  size: 22,
+                  fontSize: 12,
+                  idleBackgroundColor:
+                      usedElsewhere ? tokens.bgPage : tokens.bgSubtle,
                 ),
                 const SizedBox(width: 6),
                 Expanded(
@@ -1528,100 +1529,6 @@ class _PassageTabButton extends StatelessWidget {
                   color: selected ? tokens.accent : tokens.textPrimary,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CarefulOptionRow extends StatelessWidget {
-  const _CarefulOptionRow({
-    required this.letter,
-    required this.text,
-    required this.isSelected,
-    required this.isEliminated,
-    required this.fontScale,
-    required this.tokens,
-    required this.onTap,
-    required this.onEliminate,
-  });
-
-  final String letter;
-  final String text;
-  final bool isSelected;
-  final bool isEliminated;
-  final double fontScale;
-  final AkCet4Tokens tokens;
-  final VoidCallback onTap;
-  final VoidCallback onEliminate;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color bg = isSelected
-        ? tokens.accentTint
-        : (isEliminated ? tokens.bgPage : tokens.bgSubtle);
-    final Color border = isSelected ? tokens.accent : tokens.borderHairline;
-    final Color fg = isSelected
-        ? tokens.accent
-        : (isEliminated ? tokens.textMuted : tokens.textPrimary);
-
-    return Listener(
-      onPointerDown: (PointerDownEvent event) {
-        if (event.buttons == kSecondaryMouseButton) {
-          onEliminate();
-        }
-      },
-      child: Material(
-        color: bg,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-          side: BorderSide(color: border, width: isSelected ? 1.5 : 1),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(8),
-          onTap: onTap,
-          onLongPress: onEliminate,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  '$letter)',
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: fg,
-                        fontWeight: FontWeight.w700,
-                      ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    text,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: fg,
-                          fontSize: 14 * fontScale,
-                          height: 1.4,
-                          decoration:
-                              isEliminated ? TextDecoration.lineThrough : null,
-                        ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                InkWell(
-                  onTap: onEliminate,
-                  borderRadius: BorderRadius.circular(4),
-                  child: Padding(
-                    padding: const EdgeInsets.all(2),
-                    child: Icon(
-                      Icons.close,
-                      size: 16,
-                      color: isEliminated ? tokens.statusError : tokens.textMuted,
-                    ),
-                  ),
-                ),
-              ],
-            ),
           ),
         ),
       ),

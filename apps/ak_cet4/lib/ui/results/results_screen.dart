@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/ak_cet4_controller.dart';
 import '../../l10n/app_strings.dart';
 import '../../theme/ak_cet4_theme.dart';
+import '../exam/option_badge.dart';
 
 enum _ReviewFilter { all, wrongOnly, flaggedOnly }
 
@@ -1470,12 +1471,29 @@ class _ResultsScreenState extends State<ResultsScreen> {
         for (int i = 0; i < q.options.length; i++)
           Padding(
             padding: const EdgeInsets.only(bottom: 3),
-            child: Text(
-              '${String.fromCharCode(65 + i)}) ${q.options[i]}',
-              style: TextStyle(
-                fontSize: 12,
-                color: tokens.textSecondary,
-              ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                OptionLetterBadge(
+                  letter: String.fromCharCode(65 + i),
+                  isSelected: false,
+                  isEliminated: false,
+                  tokens: tokens,
+                  size: 20,
+                  fontSize: 11,
+                  idleBackgroundColor: tokens.bgSubtle,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    q.options[i],
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: tokens.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
       ],
@@ -1605,7 +1623,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
     }
     for (final ClozeWordItem item in cloze.wordBank) {
       if (item.letter.trim().toUpperCase() == upper) {
-        return '${item.letter}) ${item.word}';
+        return '${item.letter} ${item.word}';
       }
     }
     return '';
