@@ -66,41 +66,47 @@ class ExamTopBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Row(
         children: <Widget>[
-          _ExitButton(onPressed: _onExit, tooltip: s.backToLibraryTooltip),
-          const SizedBox(width: 8),
-          Flexible(
-            flex: 2,
-            child: Text(
-              paperTitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: tokens.textPrimary,
-                    fontWeight: FontWeight.w600,
+          Expanded(
+            child: Row(
+              children: <Widget>[
+                _ExitButton(onPressed: _onExit, tooltip: s.backToLibraryTooltip),
+                const SizedBox(width: 8),
+                Flexible(
+                  flex: 2,
+                  child: Text(
+                    paperTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          color: tokens.textPrimary,
+                          fontWeight: FontWeight.w600,
+                        ),
                   ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Flexible(
-            flex: 3,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  _buildSectionChips(tokens, s, running),
-                  if (showReadingSubs) ...<Widget>[
-                    const SizedBox(width: 10),
-                    Container(
-                      width: 1,
-                      height: 22,
-                      color: tokens.borderHairline,
+                ),
+                const SizedBox(width: 12),
+                Flexible(
+                  flex: 3,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        _buildSectionChips(tokens, s, running),
+                        if (showReadingSubs) ...<Widget>[
+                          const SizedBox(width: 10),
+                          Container(
+                            width: 1,
+                            height: 22,
+                            color: tokens.borderHairline,
+                          ),
+                          const SizedBox(width: 10),
+                          _buildReadingSubChips(tokens, s),
+                        ],
+                      ],
                     ),
-                    const SizedBox(width: 10),
-                    _buildReadingSubChips(tokens, s),
-                  ],
-                ],
-              ),
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(width: 12),
@@ -330,9 +336,8 @@ class ExamTopBar extends StatelessWidget {
       return null;
     }
 
-    final Millis elapsed =
-        state.sectionElapsed[running.section] ?? running.elapsed;
-    final Millis? limit = ExamReducer.strictSectionLimits[running.section];
+    final Millis elapsed = ExamReducer.timerPoolElapsed(state, running.section);
+    final Millis? limit = ExamReducer.timerPoolLimit(state, running.section);
 
     final int displayMs;
     if (mode is StrictMockMode) {
