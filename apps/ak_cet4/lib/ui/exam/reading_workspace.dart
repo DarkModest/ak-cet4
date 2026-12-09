@@ -454,11 +454,6 @@ class _ReadingWorkspaceState extends State<ReadingWorkspace> {
             itemBuilder: (BuildContext context, int index) {
               final MatchParagraph para = match.paragraphs[index];
               final String letter = para.letter.trim().toUpperCase();
-              final String paraKey =
-                  '${widget.paper.summary.id.value}:match:$letter';
-              final bool isHighlighted =
-                  widget.controller.highlights.contains(paraKey);
-              final String? note = widget.controller.paragraphNotes[paraKey];
               final List<QuestionNum> mappedQs =
                   paraToQuestions[letter] ?? const <QuestionNum>[];
               final bool isEliminated = activeQ != null &&
@@ -470,117 +465,73 @@ class _ReadingWorkspaceState extends State<ReadingWorkspace> {
               return Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: isHighlighted ? tokens.statusFlagBg : tokens.bgSurface,
+                  color: tokens.bgSurface,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: isAssignedToActive
                         ? tokens.accent
-                        : (isHighlighted
-                            ? tokens.statusFlag
-                            : tokens.borderHairline),
+                        : tokens.borderHairline,
                     width: isAssignedToActive ? 1.5 : 1,
                   ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        _ParagraphAssignChip(
-                          letter: letter,
-                          isAssigned: isAssignedToActive,
-                          isEliminated: isEliminated,
-                          tokens: tokens,
-                          onTap: activeQ == null
-                              ? null
-                              : () => widget.controller.dispatch(
-                                    PickOption(num: activeQ, option: letter),
-                                  ),
-                          onLongPress: activeQ == null
-                              ? null
-                              : () => widget.controller.dispatch(
-                                    ToggleEliminate(
-                                      num: activeQ,
-                                      option: letter,
+                child: Text.rich(
+                  TextSpan(
+                    style: AkCet4Theme.passageStyle(
+                      tokens,
+                      scale: widget.controller.fontScale,
+                    ).copyWith(
+                      decoration: isEliminated
+                          ? TextDecoration.lineThrough
+                          : null,
+                      color: isEliminated ? tokens.textMuted : null,
+                    ),
+                    children: <InlineSpan>[
+                      WidgetSpan(
+                        alignment: PlaceholderAlignment.middle,
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: _ParagraphAssignChip(
+                            letter: letter,
+                            isAssigned: isAssignedToActive,
+                            isEliminated: isEliminated,
+                            tokens: tokens,
+                            onTap: activeQ == null
+                                ? null
+                                : () => widget.controller.dispatch(
+                                      PickOption(num: activeQ, option: letter),
                                     ),
-                                  ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Wrap(
-                            spacing: 6,
-                            runSpacing: 4,
-                            children: <Widget>[
-                              for (final QuestionNum qNum in mappedQs)
-                                _ReverseQuestionBadge(
-                                  num: qNum,
-                                  isActive: qNum == activeQ,
-                                  tokens: tokens,
-                                  onTap: () {
-                                    widget.controller.dispatch(
-                                      SelectQuestion(qNum),
-                                    );
-                                    _scrollToMatchStatement(qNum);
-                                  },
-                                ),
-                            ],
+                            onLongPress: activeQ == null
+                                ? null
+                                : () => widget.controller.dispatch(
+                                      ToggleEliminate(
+                                        num: activeQ,
+                                        option: letter,
+                                      ),
+                                    ),
                           ),
                         ),
-                        IconButton(
-                          tooltip: isHighlighted
-                              ? s.removeHighlightTooltip
-                              : s.highlightParagraphTooltip,
-                          onPressed: () =>
-                              widget.controller.toggleHighlight(paraKey),
-                          icon: Icon(
-                            isHighlighted
-                                ? Icons.highlight
-                                : Icons.highlight_outlined,
-                            size: 18,
-                            color: isHighlighted
-                                ? tokens.statusFlag
-                                : tokens.textSecondary,
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: s.paragraphOutlineNoteTooltip,
-                          onPressed: () => _openNoteDialog(
-                            context,
-                            tokens,
-                            title: s.matchParagraphNoteTitle(letter),
-                            paraKey: paraKey,
-                            initialText: note ?? '',
-                          ),
-                          icon: Icon(
-                            note != null && note.isNotEmpty
-                                ? Icons.sticky_note_2
-                                : Icons.sticky_note_2_outlined,
-                            size: 18,
-                            color: note != null && note.isNotEmpty
-                                ? tokens.accent
-                                : tokens.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (note != null && note.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 6),
-                      _InlineNoteChip(note: note, tokens: tokens),
-                    ],
-                    const SizedBox(height: 8),
-                    Text(
-                      para.text,
-                      style: AkCet4Theme.passageStyle(
-                        tokens,
-                        scale: widget.controller.fontScale,
-                      ).copyWith(
-                        decoration: isEliminated
-                            ? TextDecoration.lineThrough
-                            : null,
-                        color: isEliminated ? tokens.textMuted : null,
                       ),
-                    ),
-                  ],
+                      for (final QuestionNum qNum in mappedQs)
+                        WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: _ReverseQuestionBadge(
+                              num: qNum,
+                              isActive: qNum == activeQ,
+                              tokens: tokens,
+                              onTap: () {
+                                widget.controller.dispatch(
+                                  SelectQuestion(qNum),
+                                );
+                                _scrollToMatchStatement(qNum);
+                              },
+                            ),
+                          ),
+                        ),
+                      TextSpan(text: para.text),
+                    ],
+                  ),
                 ),
               );
             },
@@ -1413,7 +1364,7 @@ class _ParagraphAssignChip extends StatelessWidget {
           onTap: onTap,
           onLongPress: onLongPress,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             child: Text(
               letter,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
