@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:cet4_core/cet4_core.dart';
 import 'package:file_selector/file_selector.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +10,7 @@ import '../../l10n/app_strings.dart';
 import '../../theme/ak_cet4_theme.dart';
 import 'exam_bottom_bar.dart';
 import 'exam_top_bar.dart';
+import 'option_badge.dart';
 import 'reading_workspace.dart';
 
 class ExamScreen extends StatefulWidget {
@@ -447,19 +447,83 @@ class _ExamScreenState extends State<ExamScreen> {
                                 ),
                               ),
                             )
-                          else
-                            for (final McqQuestion q in sec.questions)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 12),
-                                child: _buildListeningQuestionCard(
-                                  context,
-                                  tokens,
-                                  state,
-                                  running,
-                                  paper,
-                                  q,
-                                ),
-                              ),
+                          else if (sec.questions.isNotEmpty)
+                            LayoutBuilder(
+                              builder: (
+                                BuildContext context,
+                                BoxConstraints constraints,
+                              ) {
+                                final bool twoColumns =
+                                    constraints.maxWidth >= 900;
+                                if (!twoColumns) {
+                                  return Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: <Widget>[
+                                      for (final McqQuestion q in sec.questions)
+                                        Padding(
+                                          padding:
+                                              const EdgeInsets.only(bottom: 12),
+                                          child: _buildListeningQuestionCard(
+                                            context,
+                                            tokens,
+                                            state,
+                                            running,
+                                            paper,
+                                            q,
+                                          ),
+                                        ),
+                                    ],
+                                  );
+                                }
+                                return Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: <Widget>[
+                                    for (int i = 0;
+                                        i < sec.questions.length;
+                                        i += 2)
+                                      Padding(
+                                        padding:
+                                            const EdgeInsets.only(bottom: 12),
+                                        child: IntrinsicHeight(
+                                          child: Row(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.stretch,
+                                            children: <Widget>[
+                                              Expanded(
+                                                child:
+                                                    _buildListeningQuestionCard(
+                                                  context,
+                                                  tokens,
+                                                  state,
+                                                  running,
+                                                  paper,
+                                                  sec.questions[i],
+                                                ),
+                                              ),
+                                              const SizedBox(width: 12),
+                                              Expanded(
+                                                child: i + 1 <
+                                                        sec.questions.length
+                                                    ? _buildListeningQuestionCard(
+                                                        context,
+                                                        tokens,
+                                                        state,
+                                                        running,
+                                                        paper,
+                                                        sec.questions[i + 1],
+                                                      )
+                                                    : const SizedBox.shrink(),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                );
+                              },
+                            ),
                         ],
                       ),
                     );
@@ -548,7 +612,7 @@ class _ExamScreenState extends State<ExamScreen> {
               i < q.options.length && i < _mcqLetters.length;
               i++) ...<Widget>[
             if (i > 0) const SizedBox(height: 6),
-            _ListeningOptionRow(
+            McqOptionRow(
               letter: _mcqLetters[i],
               text: q.options[i],
               isSelected: picked == _mcqLetters[i],
@@ -1036,99 +1100,6 @@ class _SpeedChip extends StatelessWidget {
                 color: selected ? tokens.accent : tokens.textPrimary,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
               ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ListeningOptionRow extends StatelessWidget {
-  const _ListeningOptionRow({
-    required this.letter,
-    required this.text,
-    required this.isSelected,
-    required this.isEliminated,
-    required this.fontScale,
-    required this.tokens,
-    required this.onTap,
-    required this.onEliminate,
-  });
-
-  final String letter;
-  final String text;
-  final bool isSelected;
-  final bool isEliminated;
-  final double fontScale;
-  final AkCet4Tokens tokens;
-  final VoidCallback onTap;
-  final VoidCallback onEliminate;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color bg = isSelected
-        ? tokens.accentTint
-        : (isEliminated ? tokens.bgPage : tokens.bgSubtle);
-    final Color border = isSelected ? tokens.accent : tokens.borderHairline;
-    final Color fg = isSelected
-        ? tokens.accent
-        : (isEliminated ? tokens.textMuted : tokens.textPrimary);
-
-    return Listener(
-      onPointerDown: (PointerDownEvent event) {
-        if (event.buttons == kSecondaryMouseButton) {
-          onEliminate();
-        }
-      },
-      child: Material(
-        color: bg,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-          side: BorderSide(color: border, width: isSelected ? 1.5 : 1),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(8),
-          onTap: onTap,
-          onLongPress: onEliminate,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  '$letter)',
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: fg,
-                        fontWeight: FontWeight.w700,
-                      ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    text,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: fg,
-                          fontSize: 14 * fontScale,
-                          decoration:
-                              isEliminated ? TextDecoration.lineThrough : null,
-                        ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                InkWell(
-                  onTap: onEliminate,
-                  borderRadius: BorderRadius.circular(4),
-                  child: Padding(
-                    padding: const EdgeInsets.all(2),
-                    child: Icon(
-                      Icons.close,
-                      size: 16,
-                      color: isEliminated ? tokens.statusError : tokens.textMuted,
-                    ),
-                  ),
-                ),
-              ],
             ),
           ),
         ),
