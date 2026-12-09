@@ -9,11 +9,11 @@ Formally verify the `ExamReducer` state machine (`packages/cet4_core/lib/src/eng
 
 ## Why TLA+ / TLC
 
-Unit tests verify scripted transitions, while TLC exhaustively checks all reachable command sequences and timeout interleavings (52,452 distinct states across 304,568 generated states at depth 14 under bounded config; verbatim receipt in `receipts/tlc.out`) for pause-veil lock integrity, idempotent section submission, mistake-event deduplication, practice subtype isolation, out-of-order section wrapping, and elapsed-time consistency. Developers can run TLC locally with Java 11+ and `tla2tools.jar`.
+Unit tests verify scripted transitions, while TLC exhaustively checks all reachable command sequences and timeout interleavings (280,788 distinct states across 1,925,128 generated states at depth 16 under bounded config; verbatim receipt in `receipts/tlc.out`) for pause-veil lock integrity, idempotent section submission, mistake-event deduplication, practice subtype isolation, out-of-order section wrapping, shared Reading+Translation timer-pool expiration, and elapsed-time consistency. Developers can run TLC locally with Java 11+ and `tla2tools.jar`.
 
 ## Sync-Commit SHA
 
-- **Verified code baseline:** `a3fd09c` (`git rev-parse HEAD` checked against `packages/cet4_core` and `apps/ak_cet4` callers; `ExamReducer`, `ExamController`, `session.dart`, and `readingQuestionSubType` had no behavioral changes since `b2468ba`, while `SharedListening` was removed in `primitives.dart` and `ak_cet4_controller.dart`)
+- **Verified code baseline:** Verified on `feat/timer-topbar` (based on `0fe40ed`; TLA+ model, code-to-model mapping, and Dart engine tests updated and verified together before commit).
 - Advance this SHA only after confirming the TLA+ model, code-to-model mapping, and Dart tests still match the code at the new commit (see `/maintain-formal-verification-skill`).
 
 ## Coverage Map
@@ -27,14 +27,15 @@ Unit tests verify scripted transitions, while TLC exhaustively checks all reacha
 | `ExamReducer._pickOption` (`exam_reducer.dart`) | `PickListening`, `PickReading` | Listening/reading updates respect `allowedSubtypes`, careful second-click deselect removes/clears, and `instantReveal` emits at most 1 mistake. |
 | `ExamReducer._revealPracticeAnswer` (`exam_reducer.dart`) | `RevealPractice` | Only allowed in `PracticeMode` for allowed subtypes (permits `qL` checks when `listening` is scheduled or omitted, gating mistake emission on `hasAudio` and non-empty `answers["qL"]`). |
 | `ExamReducer._jumpToSection` (`exam_reducer.dart`) | `JumpSection` | Cannot jump out of `sectionOrder` or into already-submitted sections in `StrictMockMode`. |
-| `ExamReducer._tickElapsed` (`exam_reducer.dart`) | `Tick` | Advances section and running elapsed together; auto-submits cleanly upon hitting `strictSectionLimits`. |
-| `ExamReducer._submitSection` (`exam_reducer.dart`), `ExamController.restore` (`exam_controller.dart`), & `AkCet4Controller.resumePendingSession` (`ak_cet4_controller.dart`) | `DoSubmit`, `SubmitCurrent`, `SubmitExplicit` | Idempotent per section (`completedCount[s] <= 1`); wraps to next unsubmitted section only when submitting `curSec`, otherwise leaves `curSec` and `runningElapsed` unchanged until all sections are submitted; deduplicates mistakes against `revealed`; gates listening mistakes on `hasAudio`; reconciles `runningElapsed` into `sectionElapsed` and `totalElapsed`. |
+| `ExamReducer.timerPoolFor`, `ExamReducer.timerPoolElapsed`, `ExamReducer.timerPoolLimit` (`exam_reducer.dart`) | `PoolSections`, `PoolElapsed` | Single source of truth unifying `reading` and `translation` into one 70-minute (`4200000 ms`) timer pool while preserving standalone limits (`writing`, `listening`, and single-section practice). |
+| `ExamReducer._tickElapsed` (`exam_reducer.dart`) | `Tick` | Advances section and running elapsed together; enforces `PoolElapsed` against `timerPoolLimit` in `StrictMockMode` and auto-submits all unsubmitted scheduled pool sections cleanly upon pool expiration. |
+| `ExamReducer._submitSection` (`exam_reducer.dart`), `ExamController.restore` (`exam_controller.dart`), & `AkCet4Controller.resumePendingSession` (`ak_cet4_controller.dart`) | `DoSubmitPool`, `DoSubmit`, `SubmitCurrent`, `SubmitExplicit` | Idempotent per section (`completedCount[s] <= 1`); wraps to next unsubmitted section only when submitting `curSec`, otherwise leaves `curSec` and `runningElapsed` unchanged until all sections are submitted; deduplicates mistakes against `revealed`; gates listening mistakes on `hasAudio`; reconciles `runningElapsed` into `sectionElapsed` and `totalElapsed`. |
 | `ExamPaper.readingQuestionSubType` (`paper.dart`) | `SubtypeOf` | Restricts reading questions to present `blankNums` / `statements` / `passages` memberships. |
 
 ### Bounds, Assumptions, and Exclusions
 
-- **Model bounds (`ExamReducer.cfg`):** `Limit = 2` ticks per section; 3 sections (`writing`, `listening`, `reading`); 3 representative questions (`qL`, `qC`, `qK`); 4 initial mode/audio profiles (`StrictWithAudio`, `StrictNoAudio`, `PracticeCarefulNoAudioInstant`, `PracticeMultiSectionWithAudioInstant`).
-- **Exclusions:** `GrammarChecker` regex/Levenshtein rules, `ExamGrader` 710 rounding math, `MarkdownReportBuilder`, `PaperCorpusParser`, `ports/` adapters, `ToggleFlag`, `ToggleEliminate`, `ClearQuestionAnswer`, `ClearAllReadingSubSection`, `UpdateDraftText` prose content, `SelectClozeBlank`, `SelectCarefulPassage`, `ReadingSubType.match`, `SectionKind.translation`, `Cloze` word-uniqueness rejection, and app-layer async orchestration (`AkCet4Controller` session/audio-fetch epochs and unawaited snapshot/attempt persistence, `DriftAppStoragePort`, `BiliAudioFetcher`, `MediaKitAudioEngine`).
+- **Model bounds (`ExamReducer.cfg`):** `Limit = 2` ticks per timer pool (`writing`, `listening`, and shared `reading`+`translation`); 4 sections (`writing`, `listening`, `reading`, `translation`); 3 representative questions (`qL`, `qC`, `qK`); 4 initial mode/audio profiles (`StrictWithAudio`, `StrictNoAudio`, `PracticeCarefulNoAudioInstant`, `PracticeMultiSectionWithAudioInstant`).
+- **Exclusions:** `GrammarChecker` regex/Levenshtein rules, `ExamGrader` 710 rounding math, `MarkdownReportBuilder`, `PaperCorpusParser`, `ports/` adapters, `ToggleFlag`, `ToggleEliminate`, `ClearQuestionAnswer`, `ClearAllReadingSubSection`, `UpdateDraftText` prose content, `SelectClozeBlank`, `SelectCarefulPassage`, `ReadingSubType.match`, `Cloze` word-uniqueness rejection, and app-layer async orchestration (`AkCet4Controller` session/audio-fetch epochs and unawaited snapshot/attempt persistence, `DriftAppStoragePort`, `BiliAudioFetcher`, `MediaKitAudioEngine`).
 
 ## Properties Checked (Plain Sentences)
 

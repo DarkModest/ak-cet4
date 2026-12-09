@@ -452,19 +452,47 @@ void main() {
         const PickOption(num: QuestionNum(46), option: 'C'),
       );
 
-      final ReduceOutput readingTimeout = ExamReducer.reduce(
+      final ReduceOutput readingTick = ExamReducer.reduce(
         pick46Wrong.state,
-        const TickElapsed(Millis(2500000)),
+        const TickElapsed(Millis(2400000)),
       );
       expect(
-        readingTimeout.state.sectionElapsed[SectionKind.reading],
+        readingTick.state.sectionElapsed[SectionKind.reading],
         const Millis(2400000),
       );
-      expect((readingTimeout.state.phase as RunningPhase).section,
+      expect((readingTick.state.phase as RunningPhase).section,
+          SectionKind.reading);
+      expect(
+        readingTick.state.sectionSubmitted[SectionKind.reading] ?? false,
+        isFalse,
+      );
+      expect(
+        ExamReducer.timerPoolElapsed(readingTick.state, SectionKind.reading),
+        const Millis(2400000),
+      );
+      expect(
+        ExamReducer.timerPoolLimit(readingTick.state, SectionKind.reading),
+        const Millis(4200000),
+      );
+
+      final ReduceOutput readingManualSubmit = ExamReducer.reduce(
+        readingTick.state,
+        const SubmitAttempt(),
+      );
+      expect(readingManualSubmit.state.sectionSubmitted[SectionKind.reading],
+          isTrue);
+      expect((readingManualSubmit.state.phase as RunningPhase).section,
           SectionKind.translation);
+      expect(
+        ExamReducer.timerPoolElapsed(
+          readingManualSubmit.state,
+          SectionKind.translation,
+        ),
+        const Millis(2400000),
+      );
 
       final ReduceOutput finalTimeout = ExamReducer.reduce(
-        readingTimeout.state,
+        readingManualSubmit.state,
         const TickElapsed(Millis(1800000)),
       );
       expect(finalTimeout.state.phase, isA<GradedPhase>());
@@ -479,6 +507,178 @@ void main() {
       final AttemptSubmittedEvent submitted =
           finalTimeout.events.whereType<AttemptSubmittedEvent>().single;
       expect(submitted.totalElapsed, const Millis(1800000 + 2400000 + 1800000));
+    });
+
+    test('StrictMockMode spending full 70m pool in Reading auto-submits Reading and Translation',
+        () {
+      final ExamPaper paper = _buildTestPaper(withListening: false);
+      ExamState state = ExamReducer.initialState(paper: paper);
+
+      state = ExamReducer.reduce(
+        state,
+        const TickElapsed(Millis(1800000)),
+      ).state;
+      expect((state.phase as RunningPhase).section, SectionKind.reading);
+
+      final ReduceOutput poolTimeout = ExamReducer.reduce(
+        state,
+        const TickElapsed(Millis(4200000)),
+      );
+      expect(poolTimeout.state.phase, isA<GradedPhase>());
+      expect(
+        poolTimeout.state.sectionSubmitted[SectionKind.reading],
+        isTrue,
+      );
+      expect(
+        poolTimeout.state.sectionSubmitted[SectionKind.translation],
+        isTrue,
+      );
+      expect(
+        poolTimeout.state.sectionElapsed[SectionKind.reading],
+        const Millis(4200000),
+      );
+      expect(
+        poolTimeout.state.sectionElapsed[SectionKind.translation],
+        const Millis(0),
+      );
+      final List<SectionCompletedEvent> completedEvents =
+          poolTimeout.events.whereType<SectionCompletedEvent>().toList();
+      expect(
+        completedEvents.map((SectionCompletedEvent e) => e.section).toList(),
+        const <SectionKind>[SectionKind.reading, SectionKind.translation],
+      );
+      final AttemptSubmittedEvent attempt =
+          poolTimeout.events.whereType<AttemptSubmittedEvent>().single;
+      expect(attempt.totalElapsed, const Millis(1800000 + 4200000));
+    });
+
+    test('StrictMockMode jumping between Reading and Translation shares remaining 70m pool',
+        () {
+      final ExamPaper paper = _buildTestPaper(withListening: false);
+      ExamState state = ExamReducer.initialState(paper: paper);
+
+      state = ExamReducer.reduce(
+        state,
+        const TickElapsed(Millis(1800000)),
+      ).state;
+      expect((state.phase as RunningPhase).section, SectionKind.reading);
+
+      state = ExamReducer.reduce(
+        state,
+        const TickElapsed(Millis(2500000)),
+      ).state;
+      expect((state.phase as RunningPhase).section, SectionKind.reading);
+
+      state = ExamReducer.reduce(
+        state,
+        const JumpToSection(SectionKind.translation),
+      ).state;
+      expect((state.phase as RunningPhase).section, SectionKind.translation);
+
+      state = ExamReducer.reduce(
+        state,
+        const TickElapsed(Millis(1000000)),
+      ).state;
+      expect((state.phase as RunningPhase).section, SectionKind.translation);
+
+      state = ExamReducer.reduce(
+        state,
+        const JumpToSection(SectionKind.reading),
+      ).state;
+      expect((state.phase as RunningPhase).section, SectionKind.reading);
+      expect(
+        ExamReducer.timerPoolElapsed(state, SectionKind.reading),
+        const Millis(3500000),
+      );
+
+      final ReduceOutput poolExpired = ExamReducer.reduce(
+        state,
+        const TickElapsed(Millis(700000)),
+      );
+      expect(poolExpired.state.phase, isA<GradedPhase>());
+      expect(
+        poolExpired.state.sectionSubmitted[SectionKind.reading],
+        isTrue,
+      );
+      expect(
+        poolExpired.state.sectionSubmitted[SectionKind.translation],
+        isTrue,
+      );
+      expect(
+        poolExpired.state.sectionElapsed[SectionKind.reading],
+        const Millis(3200000),
+      );
+      expect(
+        poolExpired.state.sectionElapsed[SectionKind.translation],
+        const Millis(1000000),
+      );
+      final AttemptSubmittedEvent attempt =
+          poolExpired.events.whereType<AttemptSubmittedEvent>().single;
+      expect(
+        attempt.totalElapsed,
+        const Millis(1800000 + 3200000 + 1000000),
+      );
+    });
+
+    test('PracticeMode unifies Reading+Translation pool elapsed without auto-submitting at 70m',
+        () {
+      final ExamPaper paper = _buildTestPaper(withListening: false);
+      ExamState state = ExamReducer.initialState(
+        paper: paper,
+        mode: const PracticeMode(
+          sections: <SectionKind>{
+            SectionKind.reading,
+            SectionKind.translation,
+          },
+        ),
+      );
+      expect(
+        ExamReducer.timerPoolLimit(state, SectionKind.reading),
+        const Millis(4200000),
+      );
+
+      state = ExamReducer.reduce(
+        state,
+        const TickElapsed(Millis(3000000)),
+      ).state;
+      state = ExamReducer.reduce(
+        state,
+        const JumpToSection(SectionKind.translation),
+      ).state;
+      final ReduceOutput overPool = ExamReducer.reduce(
+        state,
+        const TickElapsed(Millis(1500000)),
+      );
+
+      expect(overPool.state.phase, isA<RunningPhase>());
+      expect(
+        (overPool.state.phase as RunningPhase).section,
+        SectionKind.translation,
+      );
+      expect(
+        ExamReducer.timerPoolElapsed(overPool.state, SectionKind.translation),
+        const Millis(4500000),
+      );
+      expect(
+        overPool.state.sectionSubmitted[SectionKind.reading] ?? false,
+        isFalse,
+      );
+      expect(
+        overPool.state.sectionSubmitted[SectionKind.translation] ?? false,
+        isFalse,
+      );
+      expect(overPool.events, isEmpty);
+
+      final ExamState readingOnly = ExamReducer.initialState(
+        paper: paper,
+        mode: const PracticeMode(
+          sections: <SectionKind>{SectionKind.reading},
+        ),
+      );
+      expect(
+        ExamReducer.timerPoolLimit(readingOnly, SectionKind.reading),
+        const Millis(2400000),
+      );
     });
 
     test('PracticeMode instantReveal marks revealed and emits MistakeRecordedEvent',

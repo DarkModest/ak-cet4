@@ -28,8 +28,14 @@ vars == <<
   elapsed, runningElapsed, totalElapsed, answers, revealed, mistakes
 >>
 
-Sections == {"writing", "listening", "reading"}
+Sections == {"writing", "listening", "reading", "translation"}
 Questions == {"qL", "qC", "qK"}
+
+PoolSections(s) ==
+  IF s \in {"reading", "translation"} THEN {"reading", "translation"} ELSE {s}
+
+PoolElapsed(el, s) ==
+  IF s \in {"reading", "translation"} THEN el["reading"] + el["translation"] ELSE el[s]
 
 SubtypeOf(q) ==
   IF q = "qC" THEN "cloze"
@@ -45,79 +51,86 @@ NextUnsubmitted(order, afterSec, newSubmitted) ==
       unsub == {s \in candidates : s \notin newSubmitted}
   IN IF unsub = {} THEN "none"
      ELSE LET firstK == CHOOSE k \in offsets :
-                          order[((idx - 1 + k) % Len(order)) + 1] \notin newSubmitted
+                          /\ order[((idx - 1 + k) % Len(order)) + 1] \notin newSubmitted
+                          /\ \A m \in 1..(k - 1) :
+                               order[((idx - 1 + m) % Len(order)) + 1] \in newSubmitted
           IN order[((idx - 1 + firstK) % Len(order)) + 1]
 
 SumElapsed(el, order) ==
   (IF "writing" \in Range(order) THEN el["writing"] ELSE 0) +
   (IF "listening" \in Range(order) THEN el["listening"] ELSE 0) +
-  (IF "reading" \in Range(order) THEN el["reading"] ELSE 0)
+  (IF "reading" \in Range(order) THEN el["reading"] ELSE 0) +
+  (IF "translation" \in Range(order) THEN el["translation"] ELSE 0)
 
-DoSubmit(targetSec, elMap) ==
-  IF targetSec \notin Range(sectionOrder) \/ targetSec \in submitted THEN
-    UNCHANGED vars
-  ELSE
-    LET reconciledEl == IF runningElapsed > elMap[curSec]
-                        THEN [elMap EXCEPT ![curSec] = runningElapsed]
-                        ELSE elMap
-        newSubmitted == submitted \cup {targetSec}
-        newCompleted == [completedCount EXCEPT ![targetSec] = @ + 1]
-        allSubmitted == Range(sectionOrder) \subseteq newSubmitted
-    IN IF ~allSubmitted THEN
-         IF targetSec = curSec THEN
-           LET nextS == NextUnsubmitted(sectionOrder, targetSec, newSubmitted)
-           IN /\ submitted' = newSubmitted
+DoSubmitPool(poolSet, elMap) ==
+  LET targets == {s \in poolSet \cap Range(sectionOrder) : s \notin submitted}
+  IN IF targets = {} THEN
+       UNCHANGED vars
+     ELSE
+       LET reconciledEl == IF runningElapsed > elMap[curSec]
+                           THEN [elMap EXCEPT ![curSec] = runningElapsed]
+                           ELSE elMap
+           newSubmitted == submitted \cup targets
+           newCompleted == [s \in Sections |->
+                             IF s \in targets THEN completedCount[s] + 1 ELSE completedCount[s]]
+           allSubmitted == Range(sectionOrder) \subseteq newSubmitted
+       IN IF ~allSubmitted THEN
+            IF curSec \in targets THEN
+              LET nextS == NextUnsubmitted(sectionOrder, curSec, newSubmitted)
+              IN /\ submitted' = newSubmitted
+                 /\ completedCount' = newCompleted
+                 /\ curSec' = nextS
+                 /\ runningElapsed' = reconciledEl[nextS]
+                 /\ elapsed' = reconciledEl
+                 /\ UNCHANGED <<mode, hasAudio, instantReveal, sectionOrder, allowedSubtypes,
+                              phase, resumeSec, resumeElapsed, totalElapsed, answers, revealed, mistakes>>
+            ELSE
+              /\ submitted' = newSubmitted
               /\ completedCount' = newCompleted
-              /\ curSec' = nextS
-              /\ runningElapsed' = reconciledEl[nextS]
               /\ elapsed' = reconciledEl
               /\ UNCHANGED <<mode, hasAudio, instantReveal, sectionOrder, allowedSubtypes,
-                           phase, resumeSec, resumeElapsed, totalElapsed, answers, revealed, mistakes>>
-         ELSE
-           /\ submitted' = newSubmitted
-           /\ completedCount' = newCompleted
-           /\ elapsed' = reconciledEl
-           /\ UNCHANGED <<mode, hasAudio, instantReveal, sectionOrder, allowedSubtypes,
-                        phase, curSec, resumeSec, resumeElapsed, runningElapsed,
-                        totalElapsed, answers, revealed, mistakes>>
-       ELSE
-         LET lWrong == (hasAudio /\ "listening" \in Range(sectionOrder) /\ "qL" \notin revealed /\ answers["qL"] # "right")
-             cWrong == ("reading" \in Range(sectionOrder) /\ "cloze" \in allowedSubtypes /\ "qC" \notin revealed /\ answers["qC"] # "right")
-             kWrong == ("reading" \in Range(sectionOrder) /\ "careful" \in allowedSubtypes /\ "qK" \notin revealed /\ answers["qK"] # "right")
-         IN
-         /\ submitted' = newSubmitted
-         /\ completedCount' = newCompleted
-         /\ elapsed' = reconciledEl
-         /\ phase' = "graded"
-         /\ totalElapsed' = SumElapsed(reconciledEl, sectionOrder)
-         /\ mistakes' = [
-              qL |-> mistakes["qL"] + (IF lWrong THEN 1 ELSE 0),
-              qC |-> mistakes["qC"] + (IF cWrong THEN 1 ELSE 0),
-              qK |-> mistakes["qK"] + (IF kWrong THEN 1 ELSE 0)
-            ]
-         /\ UNCHANGED <<mode, hasAudio, instantReveal, sectionOrder, allowedSubtypes,
-                      curSec, resumeSec, resumeElapsed, runningElapsed, answers, revealed>>
+                           phase, curSec, resumeSec, resumeElapsed, runningElapsed,
+                           totalElapsed, answers, revealed, mistakes>>
+          ELSE
+            LET lWrong == (hasAudio /\ "listening" \in Range(sectionOrder) /\ "qL" \notin revealed /\ answers["qL"] # "right")
+                cWrong == ("reading" \in Range(sectionOrder) /\ "cloze" \in allowedSubtypes /\ "qC" \notin revealed /\ answers["qC"] # "right")
+                kWrong == ("reading" \in Range(sectionOrder) /\ "careful" \in allowedSubtypes /\ "qK" \notin revealed /\ answers["qK"] # "right")
+            IN
+            /\ submitted' = newSubmitted
+            /\ completedCount' = newCompleted
+            /\ elapsed' = reconciledEl
+            /\ phase' = "graded"
+            /\ totalElapsed' = SumElapsed(reconciledEl, sectionOrder)
+            /\ mistakes' = [
+                 qL |-> mistakes["qL"] + (IF lWrong THEN 1 ELSE 0),
+                 qC |-> mistakes["qC"] + (IF cWrong THEN 1 ELSE 0),
+                 qK |-> mistakes["qK"] + (IF kWrong THEN 1 ELSE 0)
+               ]
+            /\ UNCHANGED <<mode, hasAudio, instantReveal, sectionOrder, allowedSubtypes,
+                         curSec, resumeSec, resumeElapsed, runningElapsed, answers, revealed>>
+
+DoSubmit(targetSec, elMap) == DoSubmitPool({targetSec}, elMap)
 
 Init ==
   /\ \/ /\ mode = "strict"
         /\ hasAudio = TRUE
         /\ instantReveal = FALSE
-        /\ sectionOrder = <<"writing", "listening", "reading">>
+        /\ sectionOrder = <<"writing", "listening", "reading", "translation">>
         /\ allowedSubtypes = {"cloze", "careful"}
      \/ /\ mode = "strict"
         /\ hasAudio = FALSE
         /\ instantReveal = FALSE
-        /\ sectionOrder = <<"writing", "listening", "reading">>
+        /\ sectionOrder = <<"writing", "listening", "reading", "translation">>
         /\ allowedSubtypes = {"cloze", "careful"}
      \/ /\ mode = "practice"
         /\ hasAudio = FALSE
         /\ instantReveal = TRUE
-        /\ sectionOrder = <<"reading">>
+        /\ sectionOrder = <<"reading", "translation">>
         /\ allowedSubtypes = {"careful"}
      \/ /\ mode = "practice"
         /\ hasAudio = TRUE
         /\ instantReveal = TRUE
-        /\ sectionOrder = <<"listening", "reading">>
+        /\ sectionOrder = <<"listening", "reading", "translation">>
         /\ allowedSubtypes = {"cloze", "careful"}
   /\ phase = "running"
   /\ curSec = sectionOrder[1]
@@ -218,11 +231,11 @@ JumpSection(s) ==
 
 Tick ==
   /\ phase = "running"
-  /\ elapsed[curSec] < Limit
+  /\ PoolElapsed(elapsed, curSec) < Limit
   /\ LET nextT == elapsed[curSec] + 1
          nextEl == [elapsed EXCEPT ![curSec] = nextT]
-     IN IF mode = "strict" /\ nextT = Limit THEN
-          DoSubmit(curSec, nextEl)
+     IN IF mode = "strict" /\ PoolElapsed(nextEl, curSec) = Limit THEN
+          DoSubmitPool(PoolSections(curSec), nextEl)
         ELSE
           /\ elapsed' = nextEl
           /\ runningElapsed' = nextT

@@ -12,6 +12,8 @@ final class ReduceOutput {
 }
 
 abstract final class ExamReducer {
+  static const Millis unifiedReadingTranslationLimit = Millis(4200000);
+
   static const Map<SectionKind, Millis> strictSectionLimits =
       <SectionKind, Millis>{
     SectionKind.writing: Millis(1800000),
@@ -19,6 +21,48 @@ abstract final class ExamReducer {
     SectionKind.reading: Millis(2400000),
     SectionKind.translation: Millis(1800000),
   };
+
+  static List<SectionKind> timerPoolFor(SectionKind section) {
+    if (section == SectionKind.reading ||
+        section == SectionKind.translation) {
+      return const <SectionKind>[
+        SectionKind.reading,
+        SectionKind.translation,
+      ];
+    }
+    return <SectionKind>[section];
+  }
+
+  static Millis timerPoolElapsed(ExamState state, SectionKind section) {
+    final RunningPhase? running = switch (state.phase) {
+      final RunningPhase r => r,
+      PausedVeilPhase(:final RunningPhase resumeTo) => resumeTo,
+      _ => null,
+    };
+    int total = 0;
+    for (final SectionKind s in timerPoolFor(section)) {
+      final int recorded = state.sectionElapsed[s]?.value ?? 0;
+      final int current =
+          running != null && running.section == s && running.elapsed.value > recorded
+              ? running.elapsed.value
+              : recorded;
+      total += current;
+    }
+    return Millis(total);
+  }
+
+  static Millis? timerPoolLimit(ExamState state, SectionKind section) {
+    if (section == SectionKind.reading ||
+        section == SectionKind.translation) {
+      if (state.mode is StrictMockMode ||
+          (state.sectionOrder.contains(SectionKind.reading) &&
+              state.sectionOrder.contains(SectionKind.translation))) {
+        return unifiedReadingTranslationLimit;
+      }
+      return strictSectionLimits[section];
+    }
+    return strictSectionLimits[section];
+  }
 
   static const List<SectionKind> _canonicalSections = <SectionKind>[
     SectionKind.writing,
@@ -1158,14 +1202,29 @@ abstract final class ExamReducer {
       return ReduceOutput(state: state);
     }
     final SectionKind section = running.section;
-    final Millis prevElapsed = state.sectionElapsed[section] ?? running.elapsed;
+    final int recordedMs = state.sectionElapsed[section]?.value ?? 0;
+    final int prevMs =
+        running.elapsed.value > recordedMs ? running.elapsed.value : recordedMs;
+    final Millis prevElapsed = Millis(prevMs);
     Millis nextElapsed = Millis(prevElapsed.value + delta.value);
-    final Millis? strictLimit =
-        state.mode is StrictMockMode ? strictSectionLimits[section] : null;
-    final bool limitReached =
-        strictLimit != null && nextElapsed.value >= strictLimit.value;
-    if (limitReached) {
-      nextElapsed = strictLimit;
+    final Millis? poolLimit =
+        state.mode is StrictMockMode ? timerPoolLimit(state, section) : null;
+    bool limitReached = false;
+    if (poolLimit != null) {
+      int otherPoolMs = 0;
+      for (final SectionKind s in timerPoolFor(section)) {
+        if (s != section) {
+          otherPoolMs += state.sectionElapsed[s]?.value ?? 0;
+        }
+      }
+      final int remainingPoolMs =
+          poolLimit.value - otherPoolMs - prevElapsed.value;
+      if (delta.value >= remainingPoolMs) {
+        limitReached = true;
+        nextElapsed = Millis(
+          prevElapsed.value + (remainingPoolMs > 0 ? remainingPoolMs : 0),
+        );
+      }
     }
 
     final Map<SectionKind, Millis> updatedElapsedMap =
@@ -1183,7 +1242,7 @@ abstract final class ExamReducer {
     );
 
     if (limitReached) {
-      return _submitSection(
+      ReduceOutput output = _submitSection(
         state: updatedState,
         paper: paper,
         running: updatedRunning,
@@ -1191,6 +1250,34 @@ abstract final class ExamReducer {
         hasAudio: hasAudio,
         userListeningKeys: userListeningKeys,
         userReadingKeys: userReadingKeys,
+      );
+      final List<ExamEvent> allEvents = List<ExamEvent>.of(output.events);
+      for (final SectionKind poolSection in timerPoolFor(section)) {
+        if (poolSection == section) {
+          continue;
+        }
+        final ExamPhase currentPhase = output.state.phase;
+        if (currentPhase is! RunningPhase) {
+          break;
+        }
+        if (!output.state.sectionOrder.contains(poolSection) ||
+            (output.state.sectionSubmitted[poolSection] ?? false)) {
+          continue;
+        }
+        output = _submitSection(
+          state: output.state,
+          paper: paper,
+          running: currentPhase,
+          targetSection: poolSection,
+          hasAudio: hasAudio,
+          userListeningKeys: userListeningKeys,
+          userReadingKeys: userReadingKeys,
+        );
+        allEvents.addAll(output.events);
+      }
+      return ReduceOutput(
+        state: output.state,
+        events: List<ExamEvent>.unmodifiable(allEvents),
       );
     }
     return ReduceOutput(state: updatedState);
