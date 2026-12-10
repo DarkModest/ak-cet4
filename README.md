@@ -8,16 +8,16 @@ AK-CET4 是一个基于 Dart 与 Flutter 的跨平台原生大学英语四级模
 |---|---|
 | ![试卷库与级联选卷](docs/screenshots/library.png) | ![设置与双语切换](docs/screenshots/settings-zh.png) |
 
-| 阅读作答与选词填空（深色模式） | 710 评分与六类语法检测 |
+| 阅读作答与选词填空（深色模式） | 成绩分析与 AI 评分 |
 |---|---|
-| ![阅读作答与选词填空](docs/screenshots/exam-reading-dark.png) | ![710 评分与六类语法检测](docs/screenshots/results.png) |
+| ![阅读作答与选词填空](docs/screenshots/exam-reading-dark.png) | ![成绩分析与 AI 评分](docs/screenshots/results.png) |
 
 ## 项目结构
 
 工程将纯 Dart 领域核心与 Flutter 多端壳层分离，并配套语料校验脚本与本地验证工具。
 
-- `packages/cet4_core` 是纯 Dart 领域核心，不依赖 Flutter 与平台接口。内部包含题库解析器 `PaperCorpusParser`、考试状态机 `ExamReducer`、710 分制评分器 `ExamGrader`、6 类语法检测器 `GrammarChecker` 与 Markdown 报告生成器 `MarkdownReportBuilder`。
-- `apps/ak_cet4` 是 Flutter 原生应用（`pubspec.yaml` 版本 `1.0.0+1`，[app_version.dart](apps/ak_cet4/lib/app/app_version.dart) 导出 `v1.0.0`）。应用集成 `material_ui` 界面组件、中英双语字符串表 `AppStrings`、Drift SQLite（Schema v2）本地持久化、B 站音频流拉取器 `BiliAudioFetcher`、`media_kit` 音频播放器与原生文件导出适配层。
+- `packages/cet4_core` 是纯 Dart 领域核心，不依赖 Flutter 与平台接口。内部包含题库解析器 `PaperCorpusParser`、考试状态机 `ExamReducer`、客观题评分器 `ExamGrader`、AI 评分契约解析器 `AiGradeParser`、分项得分合成器 `SectionScorecard` 与 Markdown 报告生成器 `MarkdownReportBuilder`。
+- `apps/ak_cet4` 是 Flutter 原生应用（`pubspec.yaml` 版本 `1.0.0+1`，[app_version.dart](apps/ak_cet4/lib/app/app_version.dart) 导出 `v1.0.0`）。应用集成 `material_ui` 界面组件、中英双语字符串表 `AppStrings`、Drift SQLite（Schema v4）本地持久化、B 站音频流拉取器 `BiliAudioFetcher`、`media_kit` 音频播放器与原生文件导出适配层。
 - `papers/` 保存 70 份经过严格格式校验的规范 `.txt` 真题文本及索引 `papers/papers_index.json`。同步脚本 `tools/sync_assets.py` 会将其镜像至 `apps/ak_cet4/assets/papers/` 并打入安装包。
 - `tools/paper-pipeline/` 提供离线语料构建、清洗与严格校验脚本，并附带 `unittest` 测试套件。
 - `.agents/skills/` 包含本地验证技能 `verify-ak-cet4`（含六份功能说明文档与隔离 SQLite 驱动脚本 `verify.ps1`）与 TLA+/TLC 状态机形式化验证技能 `verify-exam-engine`。
@@ -30,9 +30,9 @@ AK-CET4 是一个基于 Dart 与 Flutter 的跨平台原生大学英语四级模
 - **级联选卷与模式启动。** `Papers` 标签页默认折叠全部列表，提供 `YEAR`、`MONTH`、`NO.` 三级联下拉选择（最大宽度 580 dp），选中试卷后展示元数据徽标（`legacy`、`No Listening`/`Standard Audio`、`No Keys`/`No Listening Keys`/`Answer Keys`、警告数）、`Start Strict Mock`、`Pre-fetch Audio` 与可勾选科目和阅读子题型的 `Practice Builder`。
 - **全真模考（`StrictMockMode`）。** 按真实考场顺序推进写作（30 分钟）、听力（25 分钟）、阅读（40 分钟）与翻译（30 分钟）四节。单节超时自动提交并切入下一节，已提交章节不可回退修改。
 - **自由练习（`PracticeMode`）。** 支持自选作答科目与阅读子题型（选词填空 `Cloze`、段落匹配 `Match`、仔细阅读 `Careful`），支持开启或隐藏计时器及即时核对答案。
-- **中英双语与设置面板（`SettingsDialog`）。** 试卷库顶栏与考试顶栏均提供设置按钮，支持实时切换 `English` 与 `中文` 界面、深浅色主题、`75%` 至 `200%` 字体缩放、练习计时器与即时答案开关，以及默认听力倍速（`0.8x`、`1.0x`、`1.2x`、`1.5x`）。所有偏好通过 Drift v2 `preferences` 表持久化。
+- **中英双语与设置面板（`SettingsDialog`）。** 试卷库顶栏与考试顶栏均提供设置按钮，支持实时切换 `English` 与 `中文` 界面、深浅色主题、`75%` 至 `200%` 字体缩放、练习计时器与即时答案开关，以及默认听力倍速（`0.8x`、`1.0x`、`1.2x`、`1.5x`）。所有偏好通过 Drift `preferences` 表持久化。
 - **断点续考与错题本。** 应用通过 Drift SQLite 持久化作答快照 `active_sessions`、历史成绩 `attempts`、错题本 `mistakes` 与自定义答案键 `user_keys`。意外退出后重新打开试卷库时，顶部横幅提示一键恢复或丢弃未完成场次；`Mistakes` 标签页仅统计未掌握错题并支持切换已掌握状态。
-- **710 评分、语法检测与报告导出。** 交卷后按 710 分制核算总分与各单项分（无听力时按 `461.5` 满分等比例折算），支持成绩页补全用户答案键并实时重算得分；写作与翻译自动检测 6 类基础语法问题（冠词、主谓一致、固定搭配、常见拼写、中式英语、时态）。支持导出 `.md` 文件或复制含 AI 复盘提示词的 Markdown 报告。
+- **客观题自动评分、AI 评分回填与报告导出。** 听力与阅读交卷后立即按 710 分制核算（无听力时按 `461.5` 满分等比例折算），支持成绩页补全用户答案键并实时重算。写作与翻译不再由程序估分：成绩页复制提示词交给 AI 助手，把回复粘贴回来，App 只读取回复末尾 `cet4-ai-grade` 代码块里的 15 分制分数与点评，据此计算 710 总分；未回填时显示“等待 AI 评分”，不会给出任何自动分数。支持导出 `.md` 文件或复制含 AI 复盘提示词的 Markdown 报告。
 - **听力音频拉取与本地加载。** 每份含听力的试卷在元数据中直接绑定 `biliPage` 与 `biliBvid`。`BiliAudioFetcher` 采用 `tier1_playinfo`（含 WBI 签名）、`tier2_desktop_html`、`tier3_mobile_html` 三级解析并自动回退 `backupUrl`，配合 `.part` 临时文件与 HTTP Range 断点续传缓存至本地，交由 `media_kit` 播放与倍速控制；也支持通过 `file_selector` 加载本地 `.mp3`、`.m4a`、`.aac`、`.wav`、`.ogg`、`.flac` 文件。
 
 ## 响应式断点与主题
