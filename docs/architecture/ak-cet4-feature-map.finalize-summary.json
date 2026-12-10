@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "tree",
+  "quality": "showcase",
+  "specification": {
+    "path": "F:\\git-repo\\ak-cet4.worktrees\\chore\\pstack-archify-verification\\docs\\architecture\\ak-cet4-feature-map.tree.json",
+    "sha256": "1adc790677a0e2c81514e466d3a56840964aa6578804ff69b509729b31c555b5",
+    "bytes": 12934
+  },
+  "artifact": {
+    "path": "F:\\git-repo\\ak-cet4.worktrees\\chore\\pstack-archify-verification\\docs\\architecture\\ak-cet4-feature-map.html",
+    "sha256": "122c40b148fabfea57d3fb20ef5301916d976be0eb46396b3edcc191cde04d3a",
+    "bytes": 1016742
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "F:\\git-repo\\ak-cet4.worktrees\\chore\\pstack-archify-verification\\docs\\architecture\\ak-cet4-feature-map.finalize.json",
+    "summaryReceipt": "F:\\git-repo\\ak-cet4.worktrees\\chore\\pstack-archify-verification\\docs\\architecture\\ak-cet4-feature-map.finalize-summary.json",
+    "browserCheckReceipt": "F:\\git-repo\\ak-cet4.worktrees\\chore\\pstack-archify-verification\\docs\\architecture\\ak-cet4-feature-map.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "9382ef650b7659fd2cc9a5a3b5f628207ba9e7ec",
+    "count": 52
+  },
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.3.4",
+    "availableVersion": "3.3.5",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.5",
+    "severity": "normal",
+    "summary": "Fixes the macOS Chrome disk leak in visual-check, speeds up Architecture routing ~28%, adds Thai locale, and ships Light-DOM Explainer and layout updates.",
+    "checkedAt": "2026-12-10T01:47:07.137Z",
+    "source": "network",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.3.4 → 3.3.5. A newer release is available. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.5. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2875,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}
