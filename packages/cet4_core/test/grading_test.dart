@@ -487,6 +487,65 @@ void main() {
       expect(md, contains('CET-4 全真模拟考试平台 (v1.3.1)'));
     });
 
+    test('keeps five report parts and lists Translation last everywhere', () {
+      final ExamPaper paper = _buildFixturePaper();
+      const String cleanDraft =
+          'Artificial intelligence helps students learn faster and better every day.';
+      final GradingResult result = ExamGrader.grade(
+        paper: paper,
+        writingDraft: cleanDraft,
+        translationDraft: cleanDraft,
+        listeningAnswers: <QuestionNum, String>{
+          for (int i = 1; i <= 15; i++) QuestionNum(i): 'A',
+        },
+        readingAnswers: const <QuestionNum, String>{QuestionNum(26): 'B'},
+        hasAudio: true,
+      );
+      final String md = MarkdownReportBuilder.build(
+        paper: paper,
+        state: ExamState(
+          paper: paper,
+          writingDraft: cleanDraft,
+          translationDraft: cleanDraft,
+        ),
+        result: result,
+        reportDate: DateTime(2026, 11, 28),
+      );
+
+      void expectInOrder(String surface, List<String> markers) {
+        int previous = -1;
+        for (final String marker in markers) {
+          final int at = md.indexOf(marker);
+          expect(
+            at,
+            greaterThan(previous),
+            reason: '$surface: "$marker" is missing or out of order',
+          );
+          previous = at;
+        }
+      }
+
+      expectInOrder('per-type requirements', <String>[
+        '**写作（Writing）：**',
+        '**听力（Listening）（如有）：**',
+        '**阅读（Reading）：**',
+        '**翻译（Translation）：**',
+      ]);
+      expectInOrder('report sections', <String>[
+        '## 写作 (Writing)',
+        '## 听力 (Listening)',
+        '## 阅读 (Reading)',
+        '## 翻译 (Translation)',
+      ]);
+      expectInOrder('report parts', <String>[
+        '### 1. 总览分析',
+        '### 2. 逐题型深度分析',
+        '### 3. 语法错误分类讲解',
+        '### 4. 备考建议',
+        '### 5. 提分预测',
+      ]);
+    });
+
     test('renders no-audio and no-key branches accurately', () {
       final ExamPaper base = _buildFixturePaper();
       final ExamPaper keylessPaper = ExamPaper(
