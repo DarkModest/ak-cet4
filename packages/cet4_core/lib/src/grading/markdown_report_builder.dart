@@ -153,6 +153,10 @@ final class _ReadingTally {
 }
 
 abstract final class MarkdownReportBuilder {
+  /// Bumped whenever the instruction text or the report layout changes, so a
+  /// saved prompt names the instruction that produced it. Shown in the footer.
+  static const String promptVersion = '1';
+
   static String build({
     required ExamPaper paper,
     required ExamState state,
@@ -435,8 +439,8 @@ abstract final class MarkdownReportBuilder {
     out
       ..write('---\n\n')
       ..write(scope.isFullMock
-          ? '> 以上数据由 CET-4 全真模拟考试平台 (v1.3.1) 自动生成。请你根据 SYSTEM INSTRUCTION 中的要求，为学生输出一份完整的成绩分析报告。\n'
-          : '> 以上数据由 CET-4 全真模拟考试平台 (v1.3.1) 自动生成。请你根据 SYSTEM INSTRUCTION 中的要求，为这次专项练习（${scope.label}）输出一份只覆盖所选题型的分析报告。\n');
+          ? '> 以上数据由 CET-4 全真模拟考试平台 (v1.3.1 · prompt v$promptVersion) 自动生成。请你根据 SYSTEM INSTRUCTION 中的要求，为学生输出一份完整的成绩分析报告。\n'
+          : '> 以上数据由 CET-4 全真模拟考试平台 (v1.3.1 · prompt v$promptVersion) 自动生成。请你根据 SYSTEM INSTRUCTION 中的要求，为这次专项练习（${scope.label}）输出一份只覆盖所选题型的分析报告。\n');
 
     return out.toString();
   }

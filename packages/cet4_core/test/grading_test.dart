@@ -561,7 +561,12 @@ void main() {
             'Q26. Students should ___ their goals with effort and 27 every challenge.'),
       );
       expect(md, contains('````\n$writingDraft\n````'));
-      expect(md, contains('CET-4 全真模拟考试平台 (v1.3.1)'));
+      expect(
+        md,
+        contains(
+          'CET-4 全真模拟考试平台 (v1.3.1 · prompt v${MarkdownReportBuilder.promptVersion})',
+        ),
+      );
     });
 
     test('keeps five report parts and lists Translation last everywhere', () {
@@ -824,6 +829,12 @@ void main() {
       expect(md, contains('**写作（Writing）：**'));
       expect(md, contains('- 是否提供标准答案: 是（本次练习只有写作的语法检测参考分）'));
       expect(md, contains('- 各 Section 实际用时: 写作 2 分 5 秒'));
+      expect(
+        md,
+        contains(
+          'CET-4 全真模拟考试平台 (v1.3.1 · prompt v${MarkdownReportBuilder.promptVersion})',
+        ),
+      );
       expect(md, isNot(contains('- 总分:')));
       for (final String absent in <String>[
         '## 听力 (Listening)',
