@@ -1,8 +1,10 @@
 import '../model/grading.dart';
 import '../model/paper.dart';
 import '../model/primitives.dart';
+import '../model/report_scope.dart';
 import '../model/session.dart';
 import 'grammar_checker.dart';
+import 'section_scorecard.dart';
 
 enum _QuestionKind { listening, cloze, match, careful }
 
@@ -18,115 +20,9 @@ final class _QuestionInfo {
   final _QuestionKind type;
 }
 
-/// The sections and reading subtypes one report covers.
-///
-/// Strict mock covers the whole paper. Practice mode covers only what the
-/// student picked, so an AI prompt never asks for a section that was not
-/// attempted. A practice that picks everything grades exactly like a strict
-/// mock, mirroring `ExamReducer`'s own fallback for an empty section set.
-final class _ReportScope {
-  const _ReportScope({
-    required this.sections,
-    required this.readingSubTypes,
-  });
-
-  factory _ReportScope.of(SessionMode mode) {
-    final Set<SectionKind> sections = switch (mode) {
-      StrictMockMode() => _allSections,
-      PracticeMode(:final Set<SectionKind> sections) =>
-        sections.isEmpty ? _allSections : sections,
-    };
-    final Set<ReadingSubType> readingSubTypes = switch (mode) {
-      StrictMockMode() => _allReadingSubTypes,
-      PracticeMode(:final Set<ReadingSubType> readingSubTypes) =>
-        readingSubTypes.isEmpty ? _allReadingSubTypes : readingSubTypes,
-    };
-    return _ReportScope(sections: sections, readingSubTypes: readingSubTypes);
-  }
-
-  static const Set<SectionKind> _allSections = <SectionKind>{
-    SectionKind.writing,
-    SectionKind.listening,
-    SectionKind.reading,
-    SectionKind.translation,
-  };
-
-  static const Set<ReadingSubType> _allReadingSubTypes = <ReadingSubType>{
-    ReadingSubType.cloze,
-    ReadingSubType.match,
-    ReadingSubType.careful,
-  };
-
-  final Set<SectionKind> sections;
-  final Set<ReadingSubType> readingSubTypes;
-
-  bool get isFullMock =>
-      sections.length == _allSections.length &&
-      readingSubTypes.length == _allReadingSubTypes.length;
-
-  bool includes(SectionKind section) => sections.contains(section);
-
-  bool includesReading(ReadingSubType subType) =>
-      readingSubTypes.contains(subType);
-
-  bool get hasWriting => includes(SectionKind.writing);
-
-  bool get hasListening => includes(SectionKind.listening);
-
-  bool get hasReading => includes(SectionKind.reading);
-
-  bool get hasTranslation => includes(SectionKind.translation);
-
-  List<SectionKind> get orderedSections => <SectionKind>[
-        for (final SectionKind section in SectionKind.values)
-          if (includes(section)) section,
-      ];
-
-  /// Auto-graded section names in canonical order, for example `听力/阅读`.
-  List<String> get autoGradedNames => <String>[
-        if (hasListening) '听力',
-        if (hasReading) '阅读',
-      ];
-
-  /// Sections that only earn a grammar-check reference score.
-  List<String> get referenceScoreNames => <String>[
-        if (hasWriting) '写作',
-        if (hasTranslation) '翻译',
-      ];
-
-  /// Practice scope for prose, for example `写作、阅读（选词填空）`.
-  String get label => <String>[
-        for (final SectionKind section in orderedSections)
-          section == SectionKind.reading
-              ? '阅读（${_readingSubTypeLabels.join('、')}）'
-              : _sectionLabel(section),
-      ].join('、');
-
-  List<String> get _readingSubTypeLabels => <String>[
-        for (final ReadingSubType subType in ReadingSubType.values)
-          if (includesReading(subType)) _readingSubTypeLabel(subType),
-      ];
-}
-
-String _sectionLabel(SectionKind section) => switch (section) {
-      SectionKind.writing => '写作',
-      SectionKind.listening => '听力',
-      SectionKind.reading => '阅读',
-      SectionKind.translation => '翻译',
-    };
-
-String _readingSubTypeLabel(ReadingSubType subType) => switch (subType) {
-      ReadingSubType.cloze => '选词填空',
-      ReadingSubType.match => '段落匹配',
-      ReadingSubType.careful => '仔细阅读',
-    };
-
 /// Reading answers that carry a standard answer and are in scope.
 final class _ReadingTally {
-  const _ReadingTally({
-    required this.correct,
-    required this.graded,
-  });
+  const _ReadingTally({required this.correct, required this.graded});
 
   factory _ReadingTally.of(List<QuestionGradeDetail> details) {
     int correct = 0;
@@ -163,9 +59,19 @@ abstract final class MarkdownReportBuilder {
     required GradingResult result,
     DateTime? reportDate,
   }) {
-    final _ReportScope scope = _ReportScope.of(state.mode);
+    final ReportScope scope = ReportScope.of(state.mode);
+    final SectionScorecard scorecard = SectionScorecard.of(
+      paper: paper,
+      state: state,
+      result: result,
+      scope: scope,
+    );
     final List<QuestionGradeDetail> scopedReading =
-        _inScopeReadingDetails(paper, scope, result);
+        SectionScorecard.inScopeReading(
+          paper: paper,
+          result: result,
+          scope: scope,
+        );
     final _ReadingTally readingTally = _ReadingTally.of(scopedReading);
     final bool isLegacy = paper.isLegacy;
     final String clozeNumPat = isLegacy ? '(3[6-9]|4[0-5])' : '(2[6-9]|3[0-5])';
@@ -183,8 +89,10 @@ abstract final class MarkdownReportBuilder {
 
     final ClozeSection? cloze = paper.cloze;
     if (cloze != null) {
-      final Map<QuestionNum, String> clozeCtx =
-          _buildClozeContext(cloze.passage, clozeNumPat);
+      final Map<QuestionNum, String> clozeCtx = _buildClozeContext(
+        cloze.passage,
+        clozeNumPat,
+      );
       for (final QuestionNum num in cloze.blankNums) {
         qMap[num] = _QuestionInfo(
           stem: clozeCtx[num] ?? '第 ${num.value} 空',
@@ -242,11 +150,12 @@ abstract final class MarkdownReportBuilder {
       final String status = d.isCorrect == true
           ? '✓'
           : d.isCorrect == false
-              ? '✗'
-              : '?';
+          ? '✗'
+          : '?';
       final String userStr = d.userAnswer.isNotEmpty ? d.userAnswer : '(空)';
-      final String correctStr =
-          d.correctAnswer.isNotEmpty ? d.correctAnswer : '无';
+      final String correctStr = d.correctAnswer.isNotEmpty
+          ? d.correctAnswer
+          : '无';
       lines.add('    学生: $userStr | 正确: $correctStr | $status');
       return lines.join('\n');
     }
@@ -290,32 +199,43 @@ abstract final class MarkdownReportBuilder {
     if (result.hasReadingKey && scopedReading.isNotEmpty) {
       readDetailBuf.write('\n### 答题详情\n');
       final List<QuestionGradeDetail> clozeQs = scopedReading
-          .where((QuestionGradeDetail d) =>
-              paper.readingQuestionSubType(d.num) == ReadingSubType.cloze)
+          .where(
+            (QuestionGradeDetail d) =>
+                paper.readingQuestionSubType(d.num) == ReadingSubType.cloze,
+          )
           .toList();
       final List<QuestionGradeDetail> matchQs = scopedReading
-          .where((QuestionGradeDetail d) =>
-              paper.readingQuestionSubType(d.num) == ReadingSubType.match)
+          .where(
+            (QuestionGradeDetail d) =>
+                paper.readingQuestionSubType(d.num) == ReadingSubType.match,
+          )
           .toList();
       final List<QuestionGradeDetail> carefulQs = scopedReading
-          .where((QuestionGradeDetail d) =>
-              paper.readingQuestionSubType(d.num) == ReadingSubType.careful)
+          .where(
+            (QuestionGradeDetail d) =>
+                paper.readingQuestionSubType(d.num) == ReadingSubType.careful,
+          )
           .toList();
       final List<QuestionGradeDetail> otherQs = scopedReading
-          .where((QuestionGradeDetail d) =>
-              paper.readingQuestionSubType(d.num) == null)
+          .where(
+            (QuestionGradeDetail d) =>
+                paper.readingQuestionSubType(d.num) == null,
+          )
           .toList();
       if (clozeQs.isNotEmpty) {
-        readDetailBuf
-            .write('\n**选词填空答题卡:**\n${clozeQs.map(fmtQ).join('\n')}\n');
+        readDetailBuf.write(
+          '\n**选词填空答题卡:**\n${clozeQs.map(fmtQ).join('\n')}\n',
+        );
       }
       if (matchQs.isNotEmpty) {
-        readDetailBuf
-            .write('\n**段落匹配答题卡:**\n${matchQs.map(fmtQ).join('\n')}\n');
+        readDetailBuf.write(
+          '\n**段落匹配答题卡:**\n${matchQs.map(fmtQ).join('\n')}\n',
+        );
       }
       if (carefulQs.isNotEmpty) {
-        readDetailBuf
-            .write('\n**仔细阅读答题卡:**\n${carefulQs.map(fmtQ).join('\n')}\n');
+        readDetailBuf.write(
+          '\n**仔细阅读答题卡:**\n${carefulQs.map(fmtQ).join('\n')}\n',
+        );
       }
       if (otherQs.isNotEmpty) {
         readDetailBuf.write('\n**其他:**\n${otherQs.map(fmtQ).join('\n')}\n');
@@ -325,17 +245,17 @@ abstract final class MarkdownReportBuilder {
       );
       final Map<ReadingSubType, List<QuestionGradeDetail>> bySubType =
           <ReadingSubType, List<QuestionGradeDetail>>{
-        ReadingSubType.cloze: clozeQs,
-        ReadingSubType.match: matchQs,
-        ReadingSubType.careful: carefulQs,
-      };
+            ReadingSubType.cloze: clozeQs,
+            ReadingSubType.match: matchQs,
+            ReadingSubType.careful: carefulQs,
+          };
       for (final ReadingSubType subType in ReadingSubType.values) {
         final _ReadingTally tally = _ReadingTally.of(bySubType[subType]!);
         if (tally.graded == 0) {
           continue;
         }
         readDetailBuf.write(
-          '- ${_readingSubTypeLabel(subType)}: ${tally.correct} / ${tally.graded} (${tally.percentText})\n',
+          '- ${ReportScope.readingSubTypeLabel(subType)}: ${tally.correct} / ${tally.graded} (${tally.percentText})\n',
         );
       }
     } else if (scopedReading.isNotEmpty) {
@@ -384,22 +304,37 @@ abstract final class MarkdownReportBuilder {
       ..write(_systemInstruction(scope))
       ..write('# 学生考试数据\n\n')
       ..write('## 基本概况\n')
-      ..write(_overviewLines(
-        scope: scope,
-        result: result,
-        state: state,
-        dateStr: dateStr,
-        paperName: paperName,
-      ))
-      ..write(result.hasKey
-          ? _scoreOverview(scope: scope, result: result, tally: readingTally)
-          : _scoreExplanation(scope: scope, result: result));
+      ..write(
+        _overviewLines(
+          scope: scope,
+          result: result,
+          state: state,
+          dateStr: dateStr,
+          paperName: paperName,
+        ),
+      )
+      ..write(
+        result.hasKey
+            ? _scoreOverview(
+                scope: scope,
+                result: result,
+                scorecard: scorecard,
+                tally: readingTally,
+              )
+            : _scoreExplanation(
+                scope: scope,
+                result: result,
+                scorecard: scorecard,
+              ),
+      );
 
     if (scope.hasWriting) {
-      final String promptText =
-          paper.writingPrompt.isNotEmpty ? paper.writingPrompt : '(未识别到写作题目)';
-      final String writingBody =
-          state.writingDraft.isNotEmpty ? state.writingDraft : '(未作答)';
+      final String promptText = paper.writingPrompt.isNotEmpty
+          ? paper.writingPrompt
+          : '(未识别到写作题目)';
+      final String writingBody = state.writingDraft.isNotEmpty
+          ? state.writingDraft
+          : '(未作答)';
       out
         ..write('## 写作 (Writing)\n\n')
         ..write('### 题目原文\n$promptText\n\n')
@@ -423,47 +358,35 @@ abstract final class MarkdownReportBuilder {
     }
 
     if (scope.hasTranslation) {
-      final String translationPrompt =
-          paper.translationZh.isNotEmpty ? paper.translationZh : '(未识别到翻译原文)';
-      final String translationBody =
-          state.translationDraft.isNotEmpty ? state.translationDraft : '(未作答)';
+      final String translationPrompt = paper.translationZh.isNotEmpty
+          ? paper.translationZh
+          : '(未识别到翻译原文)';
+      final String translationBody = state.translationDraft.isNotEmpty
+          ? state.translationDraft
+          : '(未作答)';
       out
         ..write('## 翻译 (Translation)\n\n')
         ..write('### 中文原文\n$translationPrompt\n\n')
         ..write('### 学生译文全文\n$tFence\n$translationBody\n$tFence\n\n')
         ..write(
-            '字数: ${GrammarChecker.countWords(state.translationDraft)} 词\n\n')
+          '字数: ${GrammarChecker.countWords(state.translationDraft)} 词\n\n',
+        )
         ..write(_grammarDetectionBlock(result.tErrors));
     }
 
     out
       ..write('---\n\n')
-      ..write(scope.isFullMock
-          ? '> 以上数据由 CET-4 全真模拟考试平台 (v1.3.1 · prompt v$promptVersion) 自动生成。请你根据 SYSTEM INSTRUCTION 中的要求，为学生输出一份完整的成绩分析报告。\n'
-          : '> 以上数据由 CET-4 全真模拟考试平台 (v1.3.1 · prompt v$promptVersion) 自动生成。请你根据 SYSTEM INSTRUCTION 中的要求，为这次专项练习（${scope.label}）输出一份只覆盖所选题型的分析报告。\n');
+      ..write(
+        scope.isStrictMock
+            ? '> 以上数据由 CET-4 全真模拟考试平台 (v1.3.1 · prompt v$promptVersion) 自动生成。请你根据 SYSTEM INSTRUCTION 中的要求，为学生输出一份完整的成绩分析报告。\n'
+            : '> 以上数据由 CET-4 全真模拟考试平台 (v1.3.1 · prompt v$promptVersion) 自动生成。请你根据 SYSTEM INSTRUCTION 中的要求，为这次专项练习（${scope.label}）输出一份只覆盖所选题型的分析报告。\n',
+      );
 
     return out.toString();
   }
 
-  static List<QuestionGradeDetail> _inScopeReadingDetails(
-    ExamPaper paper,
-    _ReportScope scope,
-    GradingResult result,
-  ) {
-    if (scope.isFullMock) {
-      return result.rDetails;
-    }
-    return <QuestionGradeDetail>[
-      for (final QuestionGradeDetail detail in result.rDetails)
-        if (paper.readingQuestionSubType(detail.num)
-            case final ReadingSubType subType
-            when scope.includesReading(subType))
-          detail,
-    ];
-  }
-
   static String _overviewLines({
-    required _ReportScope scope,
+    required ReportScope scope,
     required GradingResult result,
     required ExamState state,
     required String dateStr,
@@ -472,7 +395,7 @@ abstract final class MarkdownReportBuilder {
     final List<String> lines = <String>[
       '- 考试日期: $dateStr',
       '- 试卷来源: $paperName',
-      if (!scope.isFullMock) '- 练习范围: ${scope.label}',
+      if (!scope.isStrictMock) '- 练习范围: ${scope.label}',
       '- 是否提供标准答案: ${_keyAvailability(scope, result)}',
       if (scope.hasListening) '- 是否包含听力: ${result.hasAudio ? '是' : '否（跳过）'}',
       '- 各 Section 实际用时: ${_elapsedSummary(scope, state, result)}',
@@ -480,7 +403,7 @@ abstract final class MarkdownReportBuilder {
     return '${lines.join('\n')}\n';
   }
 
-  static String _keyAvailability(_ReportScope scope, GradingResult result) {
+  static String _keyAvailability(ReportScope scope, GradingResult result) {
     final String autoGraded = scope.autoGradedNames.join('/');
     final String referenceScore = scope.referenceScoreNames.join('和');
     if (result.hasKey) {
@@ -494,12 +417,13 @@ abstract final class MarkdownReportBuilder {
   }
 
   static String _elapsedSummary(
-    _ReportScope scope,
+    ReportScope scope,
     ExamState state,
     GradingResult result,
   ) {
     final bool anyRecorded = scope.orderedSections.any(
-        (SectionKind section) => state.sectionElapsed.containsKey(section));
+      (SectionKind section) => state.sectionElapsed.containsKey(section),
+    );
     if (!anyRecorded) {
       return '未记录各 Section 用时';
     }
@@ -518,53 +442,72 @@ abstract final class MarkdownReportBuilder {
 
   static String _durationText(int sec) => '${sec ~/ 60} 分 ${sec % 60} 秒';
 
+  /// The score block.
+  ///
+  /// A strict mock keeps the 710 total and its tier. A practice run reports the
+  /// sections it covered, each with its own points, and never a total: the run
+  /// did not sit the exam, so a 425 line or a pass/fail verdict would be a claim
+  /// it never earned. A section the student left blank reads as 未作答 rather
+  /// than a grammar-check estimate.
   static String _scoreOverview({
-    required _ReportScope scope,
+    required ReportScope scope,
     required GradingResult result,
+    required SectionScorecard scorecard,
     required _ReadingTally tally,
   }) {
-    final StringBuffer buf = StringBuffer('\n## 得分总览\n');
-    if (scope.isFullMock) {
+    final StringBuffer buf = StringBuffer(
+      scope.showsTotal710 ? '\n## 得分总览\n' : '\n## 分项得分\n',
+    );
+    if (scope.showsTotal710) {
       final String tier = result.total710 >= 500
           ? '良好'
           : result.total710 >= 425
-              ? '通过'
-              : '未通过';
-      final String noAudioNote =
-          result.hasAudio ? '' : '（无听力实得 ${result.rawSubtotal} / 461.5）';
-      buf.write(
-        '- 总分: ${result.total710} / 710 ($tier，及格线 425)$noAudioNote\n',
-      );
+          ? '通过'
+          : '未通过';
+      final String noAudioNote = result.hasAudio
+          ? ''
+          : '（无听力实得 ${result.rawSubtotal} / 461.5）';
+      buf.write('- 总分: ${result.total710} / 710 ($tier，及格线 425)$noAudioNote\n');
     } else {
-      buf.write('- 本次为专项练习，不显示 710 总分；以下只列出已练习 Section 的得分\n');
-    }
-    if (scope.hasWriting) {
       buf.write(
-        '- 写作: ${result.w710} / 106.5 (15 分制: ${result.writing15} / 15)\n',
+        '- 本次为专项练习（${scope.label}），不计 710 总分，也不判定是否通过；以下只列出已练习 Section 的得分\n',
       );
     }
-    if (scope.hasListening) {
-      buf.write(
-        '- 听力: ${result.hasAudio ? '${result.l710} / 248.5 (正确 ${result.lCorrect} / ${result.lTotal})' : '跳过'}\n',
-      );
-    }
-    if (scope.hasReading) {
-      buf.write(
-        '- 阅读: ${tally.score710} / 248.5 (正确 ${tally.correct} / ${tally.graded})\n',
-      );
-    }
-    if (scope.hasTranslation) {
-      buf.write(
-        '- 翻译: ${result.t710} / 106.5 (15 分制: ${result.translation15} / 15)\n',
-      );
+    for (final SectionScore score in scorecard.scores) {
+      buf.write('- ${_sectionScoreLine(score)}\n');
     }
     buf.write('\n');
     return buf.toString();
   }
 
+  /// One section line: its own points, or why it earned none.
+  static String _sectionScoreLine(SectionScore score) {
+    final String name = ReportScope.sectionLabel(score.section);
+    switch (score.state) {
+      case SectionScoreState.skipped:
+        return '$name: 跳过';
+      case SectionScoreState.blank:
+        return '$name: 未作答';
+      case SectionScoreState.noKey:
+        return '$name: 无标准答案，不计分';
+      case SectionScoreState.scored:
+        final String points = '${score.points710} / ${score.max710Text}';
+        final int? score15 = score.score15;
+        if (score15 != null) {
+          return '$name: $points (15 分制: $score15 / 15)';
+        }
+        return '$name: $points (正确 ${score.correct} / ${score.graded})';
+    }
+  }
+
+  /// The no-key score note.
+  ///
+  /// It names the reference scores a strict mock still earns, and stays scoped
+  /// to the practised sections in a practice run.
   static String _scoreExplanation({
-    required _ReportScope scope,
+    required ReportScope scope,
     required GradingResult result,
+    required SectionScorecard scorecard,
   }) {
     final List<String> autoGraded = scope.autoGradedNames;
     final List<String> referenceScores = scope.referenceScoreNames;
@@ -577,17 +520,20 @@ abstract final class MarkdownReportBuilder {
       return buf.toString();
     }
     buf.write('。以下仅展示${referenceScores.join('和')}的语法检测参考分数。\n');
-    if (scope.hasWriting) {
-      buf.write('- 写作参考分 (15 分制): ${result.writing15} / 15\n');
-    }
-    if (scope.hasTranslation) {
-      buf.write('- 翻译参考分 (15 分制): ${result.translation15} / 15\n');
+    for (final SectionScore score in scorecard.scores) {
+      final int? score15 = score.score15;
+      if (score15 == null) {
+        continue;
+      }
+      buf.write(
+        '- ${ReportScope.sectionLabel(score.section)}参考分 (15 分制): $score15 / 15\n',
+      );
     }
     buf.write('\n');
     return buf.toString();
   }
 
-  static String _systemInstruction(_ReportScope scope) {
+  static String _systemInstruction(ReportScope scope) {
     final bool hasGrammarPart = scope.hasWriting || scope.hasTranslation;
     int partIndex = 0;
     String heading(String title) => '### ${++partIndex}. $title\n';
@@ -595,9 +541,11 @@ abstract final class MarkdownReportBuilder {
     final StringBuffer buf = StringBuffer(_instructionPreamble)
       ..write('${hasGrammarPart ? '五' : '四'}个部分：\n\n')
       ..write(heading('总览分析'))
-      ..write(scope.isFullMock
-          ? _overviewRequirements
-          : _practiceOverviewRequirements(scope))
+      ..write(
+        scope.isStrictMock
+            ? _overviewRequirements
+            : _practiceOverviewRequirements(scope),
+      )
       ..write(heading('逐题型深度分析'))
       ..write('\n');
     if (scope.hasWriting) {
@@ -605,23 +553,27 @@ abstract final class MarkdownReportBuilder {
     }
     if (scope.hasListening) {
       buf
-        ..write(scope.isFullMock
-            ? '**听力（Listening）（如有）：**\n'
-            : '**听力（Listening）：**\n')
+        ..write(
+          scope.isStrictMock
+              ? '**听力（Listening）（如有）：**\n'
+              : '**听力（Listening）：**\n',
+        )
         ..write(_listeningRequirements);
     }
     if (scope.hasReading) {
       buf
         ..write('**阅读（Reading）：**\n')
-        ..write(scope.includesReading(ReadingSubType.cloze)
-            ? _clozeRequirement
-            : '')
-        ..write(scope.includesReading(ReadingSubType.match)
-            ? _matchRequirement
-            : '')
-        ..write(scope.includesReading(ReadingSubType.careful)
-            ? _carefulRequirement
-            : '')
+        ..write(
+          scope.includesReading(ReadingSubType.cloze) ? _clozeRequirement : '',
+        )
+        ..write(
+          scope.includesReading(ReadingSubType.match) ? _matchRequirement : '',
+        )
+        ..write(
+          scope.includesReading(ReadingSubType.careful)
+              ? _carefulRequirement
+              : '',
+        )
         ..write('\n');
     }
     if (scope.hasTranslation) {
@@ -635,10 +587,12 @@ abstract final class MarkdownReportBuilder {
     buf
       ..write(heading('备考建议'))
       ..write(_adviceRequirements(scope))
-      ..write(heading('提分预测'))
-      ..write(scope.isFullMock
-          ? _forecastRequirements
-          : _practiceForecastRequirements)
+      ..write(heading(scope.isStrictMock ? '提分预测' : '专项提分预测'))
+      ..write(
+        scope.isStrictMock
+            ? _forecastRequirements
+            : _practiceForecastRequirements,
+      )
       ..write('## 输出格式要求\n')
       ..write(_formatRequirements)
       ..write(hasGrammarPart ? _grammarFormatRequirement : '')
@@ -646,21 +600,23 @@ abstract final class MarkdownReportBuilder {
       ..write('## 禁止事项\n')
       ..write(_prohibitionRequirements)
       ..write('\n');
-    if (!scope.isFullMock) {
+    if (!scope.isStrictMock) {
       buf.write('- 本次练习只包含${scope.label}，不要分析、评分或推测未练习的题型\n');
     }
     buf.write('\n---\n\n');
     return buf.toString();
   }
 
-  static String _practiceOverviewRequirements(_ReportScope scope) => '''
+  static String _practiceOverviewRequirements(ReportScope scope) =>
+      '''
 - 本次为专项练习，只涉及${scope.label}；不要按 710 总分或 425 及格线评价学生水平，用已练习部分的得分率判断本次练习表现
 - 指出已练习题型中得分率最高和最低的项，分析专项强项和短板
 - 关注各 Section 的实际用时，判断在所练题型上是否存在时间分配不合理的问题
 
 ''';
 
-  static String _grammarRequirements(_ReportScope scope) => '''
+  static String _grammarRequirements(ReportScope scope) =>
+      '''
 - 下面的语法检测表格由程序按固定规则匹配生成，只是候选项：逐条复核，明显不成立的直接删掉，不要当成既成事实写进报告
 - 表格里的"未作答"（empty）只说明该篇没有可检测的内容，不是语法错误，不要计入错误分类、不要作为例句
 - 将${scope.referenceScoreNames.join('和')}中的语法错误归类统计（冠词 / 主谓一致 / 时态 / 搭配 / 拼写 / Chinglish）
@@ -669,7 +625,7 @@ abstract final class MarkdownReportBuilder {
 
 ''';
 
-  static String _adviceRequirements(_ReportScope scope) {
+  static String _adviceRequirements(ReportScope scope) {
     final List<String> examples = <String>[
       if (scope.hasReading && scope.includesReading(ReadingSubType.cloze))
         _adviceClozeExample,
@@ -737,17 +693,20 @@ abstract final class MarkdownReportBuilder {
     if (errors.isEmpty) {
       buf.write('### 语法检测结果\n');
       buf.write(
-          rawErrors.isEmpty ? '未检测到明显语法错误。\n\n' : '未作答：提交内容为空或过短，未进行语法检测。\n\n');
+        rawErrors.isEmpty ? '未检测到明显语法错误。\n\n' : '未作答：提交内容为空或过短，未进行语法检测。\n\n',
+      );
       return buf.toString();
     }
     buf
       ..write('### 语法检测结果 (共 ${errors.length} 处)\n')
-      ..write(<String>[
-        '| 序号 | 类型 | 说明 |',
-        '|------|------|------|',
-        for (int i = 0; i < errors.length; i++)
-          '| ${i + 1} | ${_escapeMdCell(errors[i].type.key)} | ${_escapeMdCell(errors[i].message)} |',
-      ].join('\n'));
+      ..write(
+        <String>[
+          '| 序号 | 类型 | 说明 |',
+          '|------|------|------|',
+          for (int i = 0; i < errors.length; i++)
+            '| ${i + 1} | ${_escapeMdCell(errors[i].type.key)} | ${_escapeMdCell(errors[i].message)} |',
+        ].join('\n'),
+      );
     if (withDistribution) {
       final Map<String, int> counts = <String, int>{};
       for (final GrammarError error in errors) {
@@ -839,7 +798,8 @@ abstract final class MarkdownReportBuilder {
 
   static const String _practiceForecastRequirements = '''
 - 如果学生严格按照你的建议复习 1 周（每天 2-3 小时），预测本次练习涉及的题型能提多少分
-- 给出 1 周后这些题型的预期得分区间；本次是专项练习，不预测 710 总分，也不预测通过概率
+- 只给出 1 周后这些题型各自的预期得分区间，用得分率而不是 710 分数表达
+- 本次是专项练习：不要预测 710 总分，不要给出通过概率，也不要判定是否通过
 
 ''';
 

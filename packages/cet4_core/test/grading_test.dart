@@ -835,21 +835,138 @@ void main() {
       );
     });
 
-    test('PracticeMode covering everything matches the strict mock prompt', () {
+    test('PracticeMode covering everything still never shows a 710 total', () {
       final ExamPaper paper = _buildFixturePaper();
+      final String md = _fixturePrompt(
+        paper,
+        const PracticeMode(sections: <SectionKind>{
+          SectionKind.writing,
+          SectionKind.listening,
+          SectionKind.reading,
+          SectionKind.translation,
+        }),
+      );
 
-      expect(
-        _fixturePrompt(
-          paper,
-          const PracticeMode(sections: <SectionKind>{
+      // Picking every section makes it a full-coverage practice run, not a
+      // mock: it reports each section and earns no 710 total or pass verdict.
+      expect(md, isNot(contains('## 得分总览')));
+      expect(md, contains('## 分项得分'));
+      for (final String absent in <String>[
+        '- 总分:',
+        '/ 710',
+        '及格线 425',
+        '未通过',
+        '通过四级的概率',
+      ]) {
+        expect(md, isNot(contains(absent)), reason: absent);
+      }
+      for (final String present in <String>[
+        '## 写作 (Writing)',
+        '## 听力 (Listening)',
+        '## 阅读 (Reading)',
+        '## 翻译 (Translation)',
+      ]) {
+        expect(md, contains(present), reason: present);
+      }
+    });
+
+    test('a partial strict mock keeps the total and marks the blanks', () {
+      final ExamPaper paper = _buildFixturePaper();
+      // A strict mock that submitted without answering anything: the total is
+      // still a mock total, so it stays, and the blanks read as their real
+      // state rather than disappearing.
+      final GradingResult result = ExamGrader.grade(
+        paper: paper,
+        writingDraft: '',
+        translationDraft: '',
+        listeningAnswers: const <QuestionNum, String>{},
+        readingAnswers: const <QuestionNum, String>{},
+        hasAudio: true,
+      );
+      final String md = MarkdownReportBuilder.build(
+        paper: paper,
+        state: ExamState(paper: paper),
+        result: result,
+        reportDate: DateTime(2026, 11, 28),
+      );
+
+      expect(md, contains('## 得分总览'));
+      expect(md, contains('- 总分: ${result.total710} / 710 ('));
+      // The strict mock's own grammar estimate counts toward that total, so its
+      // section line must keep the same number.
+      expect(md, contains('- 写作: ${result.w710} / 106.5'));
+      expect(md, contains('- 翻译: ${result.t710} / 106.5'));
+      expect(md, contains('- 阅读: 0 / 248.5 (正确 0 / 30)'));
+      // The score block never turns a blank draft into 未作答 for a mock, since
+      // its own total counts the grammar estimate for that same draft.
+      final String scoreBlock =
+          md.substring(md.indexOf('## 得分总览'), md.indexOf('## 写作 (Writing)'));
+      expect(scoreBlock, isNot(contains('未作答')));
+    });
+
+    test('a strict mock keeps the 710 total and its pass/fail tier', () {
+      final ExamPaper paper = _buildFixturePaper();
+      final GradingResult result = _gradeFixturePaper(paper);
+      final String md = _fixturePrompt(paper, const StrictMockMode());
+
+      expect(md, contains('## 得分总览'));
+      expect(md, contains('- 总分: ${result.total710} / 710 ('));
+      expect(md, contains('及格线 425'));
+      expect(md, isNot(contains('## 分项得分')));
+    });
+
+    test('practice prompt reports only the sections it practised', () {
+      final ExamPaper paper = _buildFixturePaper();
+      final GradingResult result = _gradeFixturePaper(paper);
+      final String md = _fixturePrompt(
+        paper,
+        const PracticeMode(sections: <SectionKind>{
+          SectionKind.listening,
+          SectionKind.reading,
+        }),
+      );
+
+      expect(md, contains('## 分项得分'));
+      expect(md, contains('- 听力: ${result.l710} / 248.5'));
+      expect(md, contains('- 阅读: '));
+      expect(md, isNot(contains('- 写作: ')));
+      expect(md, isNot(contains('- 翻译: ')));
+      // The instruction still names the 710 scale only to forbid it.
+      expect(md, isNot(contains('- 总分:')));
+      expect(md, isNot(contains('## 得分总览')));
+    });
+
+    test('an unattempted practice draft reads 未作答 instead of a score', () {
+      final ExamPaper paper = _buildFixturePaper();
+      final GradingResult result = ExamGrader.grade(
+        paper: paper,
+        writingDraft: '',
+        translationDraft: '',
+        listeningAnswers: _fixtureListeningAnswers,
+        readingAnswers: _fixtureReadingAnswers,
+        hasAudio: true,
+      );
+      final String md = MarkdownReportBuilder.build(
+        paper: paper,
+        state: ExamState(
+          paper: paper,
+          mode: const PracticeMode(sections: <SectionKind>{
             SectionKind.writing,
-            SectionKind.listening,
-            SectionKind.reading,
             SectionKind.translation,
           }),
+          listeningAnswers: _fixtureListeningAnswers,
+          readingAnswers: _fixtureReadingAnswers,
         ),
-        _fixturePrompt(paper, const StrictMockMode()),
+        result: result,
+        reportDate: DateTime(2026, 11, 28),
       );
+
+      expect(md, contains('- 写作: 未作答'));
+      expect(md, contains('- 翻译: 未作答'));
+      // The grammar checker still estimates a content score for a blank draft,
+      // and that estimate must not reach the prompt as a section score.
+      expect(md, isNot(contains('- 写作: ${result.w710}')));
+      expect(md, isNot(contains('- 翻译: ${result.t710}')));
     });
 
     test('writing-only practice drops the other sections and requirements', () {
