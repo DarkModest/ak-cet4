@@ -196,6 +196,24 @@ String _fixturePrompt(
       reportDate: DateTime(2026, 11, 28),
     );
 
+/// One `- <label>: correct / graded (percent)` reading stat line, derived from
+/// the graded details so the fixture can change without score literals here.
+String _readingStatLine(
+  ExamPaper paper,
+  GradingResult result,
+  ReadingSubType subType,
+  String label,
+) {
+  final List<QuestionGradeDetail> details = result.rDetails
+      .where((QuestionGradeDetail d) =>
+          d.isCorrect != null && paper.readingQuestionSubType(d.num) == subType)
+      .toList();
+  final int correct =
+      details.where((QuestionGradeDetail d) => d.isCorrect!).length;
+  final int percent = (correct / details.length * 100).round();
+  return '- $label: $correct / ${details.length} ($percent%)';
+}
+
 void main() {
   final Map<String, dynamic> baseline = _loadBaselineResults();
   final Map<String, dynamic> fixture =
@@ -535,6 +553,7 @@ void main() {
       expect(md, contains('| 序号 | 类型 | 说明 |'));
       expect(md, contains('| 1 | article | "to university"'));
       expect(md, contains('**错误类型分布:**'));
+      expect(md, contains('### 语法检测结果 (共 ${result.wErrors.length} 处)'));
       expect(md, contains('- chinglish: 2 处'));
       expect(
         md,
@@ -542,7 +561,12 @@ void main() {
             'Q26. Students should ___ their goals with effort and 27 every challenge.'),
       );
       expect(md, contains('````\n$writingDraft\n````'));
-      expect(md, contains('CET-4 全真模拟考试平台 (v1.3.1)'));
+      expect(
+        md,
+        contains(
+          'CET-4 全真模拟考试平台 (v1.3.1 · prompt v${MarkdownReportBuilder.promptVersion})',
+        ),
+      );
     });
 
     test('keeps five report parts and lists Translation last everywhere', () {
@@ -602,6 +626,52 @@ void main() {
         '### 4. 备考建议',
         '### 5. 提分预测',
       ]);
+    });
+
+    test('strict mock prompt marks the grammar table as machine heuristics',
+        () {
+      final String md =
+          _fixturePrompt(_buildFixturePaper(), const StrictMockMode());
+
+      const String candidatesBullet =
+          '- 下面的语法检测表格由程序按固定规则匹配生成，只是候选项：逐条复核，明显不成立的直接删掉，不要当成既成事实写进报告';
+      const String emptyBullet =
+          '- 表格里的"未作答"（empty）只说明该篇没有可检测的内容，不是语法错误，不要计入错误分类、不要作为例句';
+      const String classifyBullet = '- 将写作和翻译中的语法错误归类统计';
+
+      expect(md, contains(candidatesBullet));
+      expect(md, contains(emptyBullet));
+      expect(
+          md.indexOf(candidatesBullet), lessThan(md.indexOf(classifyBullet)));
+      expect(md.indexOf(emptyBullet), lessThan(md.indexOf(classifyBullet)));
+    });
+
+    test('an empty draft says no check ran and hides the empty row', () {
+      final ExamPaper paper = _buildFixturePaper();
+      final GradingResult result = ExamGrader.grade(
+        paper: paper,
+        writingDraft: '',
+        translationDraft: '',
+        listeningAnswers: const <QuestionNum, String>{},
+        readingAnswers: const <QuestionNum, String>{},
+        hasAudio: false,
+      );
+      expect(result.wErrors.single.type, GrammarErrorType.empty);
+      expect(result.tErrors.single.type, GrammarErrorType.empty);
+
+      final String md = MarkdownReportBuilder.build(
+        paper: paper,
+        state: ExamState(paper: paper),
+        result: result,
+        reportDate: DateTime(2026, 11, 28),
+      );
+
+      expect(md, contains('未作答：提交内容为空或过短，未进行语法检测。'));
+      expect(md, isNot(contains('未作答 — 提交内容为空')));
+      expect(md, isNot(contains('| empty |')));
+      expect(md, isNot(contains('- empty:')));
+      expect(md, isNot(contains('### 语法检测结果 (共')));
+      expect(md, contains('### 语法检测结果\n未作答：'));
     });
 
     test('renders no-audio and no-key branches accurately', () {
@@ -731,6 +801,40 @@ void main() {
       }
     });
 
+    test('reports missing section timing instead of listing zeros', () {
+      final ExamPaper paper = _buildFixturePaper();
+      final GradingResult result = _gradeFixturePaper(paper);
+
+      String promptFor(SessionMode mode, Map<SectionKind, Millis> elapsed) =>
+          MarkdownReportBuilder.build(
+            paper: paper,
+            state: ExamState(
+              paper: paper,
+              mode: mode,
+              writingDraft: _fixtureWritingDraft,
+              translationDraft: _fixtureTranslationDraft,
+              sectionElapsed: elapsed,
+            ),
+            result: result,
+            reportDate: DateTime(2026, 11, 28),
+          );
+
+      final String unrecorded =
+          promptFor(const StrictMockMode(), const <SectionKind, Millis>{});
+      expect(unrecorded, contains('- 各 Section 实际用时: 未记录各 Section 用时'));
+      expect(unrecorded, isNot(contains('0 分 0 秒')));
+
+      // An entry for a section outside the practice scope is still no record.
+      final String outOfScope = promptFor(
+        const PracticeMode(sections: <SectionKind>{SectionKind.reading}),
+        const <SectionKind, Millis>{SectionKind.writing: Millis(125000)},
+      );
+      expect(
+        outOfScope,
+        contains('- 各 Section 实际用时: 未记录各 Section 用时'),
+      );
+    });
+
     test('PracticeMode covering everything matches the strict mock prompt', () {
       final ExamPaper paper = _buildFixturePaper();
 
@@ -759,6 +863,12 @@ void main() {
       expect(md, contains('**写作（Writing）：**'));
       expect(md, contains('- 是否提供标准答案: 是（本次练习只有写作的语法检测参考分）'));
       expect(md, contains('- 各 Section 实际用时: 写作 2 分 5 秒'));
+      expect(
+        md,
+        contains(
+          'CET-4 全真模拟考试平台 (v1.3.1 · prompt v${MarkdownReportBuilder.promptVersion})',
+        ),
+      );
       expect(md, isNot(contains('- 总分:')));
       for (final String absent in <String>[
         '## 听力 (Listening)',
@@ -805,6 +915,68 @@ void main() {
         '## 翻译 (Translation)',
         '- 总分:',
       ]) {
+        expect(md, isNot(contains(absent)), reason: absent);
+      }
+    });
+
+    test('reading stats add one line per graded reading subtype', () {
+      final ExamPaper paper = _buildFixturePaper();
+      final Map<QuestionNum, String> answers = <QuestionNum, String>{
+        const QuestionNum(26): 'B',
+        for (int i = 27; i <= 29; i++) QuestionNum(i): 'A',
+        for (int i = 30; i <= 35; i++) QuestionNum(i): 'B',
+        for (int i = 36; i <= 37; i++) QuestionNum(i): 'A',
+        for (int i = 38; i <= 45; i++) QuestionNum(i): 'B',
+        for (int i = 46; i <= 50; i++) QuestionNum(i): 'A',
+        for (int i = 51; i <= 55; i++) QuestionNum(i): 'B',
+      };
+      final GradingResult result =
+          _gradeFixturePaper(paper, readingAnswers: answers);
+      final String md = _fixturePrompt(
+        paper,
+        const StrictMockMode(),
+        readingAnswers: answers,
+      );
+
+      final String block = <String>[
+        '\n### 阅读统计',
+        '- 正确: ${result.rCorrect} / ${result.rTotal}',
+        '- 正确率: ${(result.rCorrect / result.rTotal * 100).round()}%',
+        _readingStatLine(paper, result, ReadingSubType.cloze, '选词填空'),
+        _readingStatLine(paper, result, ReadingSubType.match, '段落匹配'),
+        _readingStatLine(paper, result, ReadingSubType.careful, '仔细阅读'),
+      ].join('\n');
+
+      expect(md, contains(block));
+    });
+
+    test('reading stats drop a subtype with nothing graded', () {
+      final ExamPaper paper = _buildFixturePaper();
+      final Map<QuestionNum, String> answers = <QuestionNum, String>{
+        const QuestionNum(36): 'A',
+        const QuestionNum(38): 'B',
+      };
+      final GradingResult result =
+          _gradeFixturePaper(paper, readingAnswers: answers);
+      final String md = _fixturePrompt(
+        paper,
+        const PracticeMode(
+          sections: <SectionKind>{SectionKind.reading},
+          readingSubTypes: <ReadingSubType>{ReadingSubType.match},
+        ),
+        readingAnswers: answers,
+      );
+
+      expect(
+        md,
+        contains(_readingStatLine(
+          paper,
+          result,
+          ReadingSubType.match,
+          '段落匹配',
+        )),
+      );
+      for (final String absent in <String>['- 选词填空: ', '- 仔细阅读: ']) {
         expect(md, isNot(contains(absent)), reason: absent);
       }
     });

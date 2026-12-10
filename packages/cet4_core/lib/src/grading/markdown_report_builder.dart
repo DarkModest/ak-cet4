@@ -153,6 +153,10 @@ final class _ReadingTally {
 }
 
 abstract final class MarkdownReportBuilder {
+  /// Bumped whenever the instruction text or the report layout changes, so a
+  /// saved prompt names the instruction that produced it. Shown in the footer.
+  static const String promptVersion = '1';
+
   static String build({
     required ExamPaper paper,
     required ExamState state,
@@ -319,6 +323,21 @@ abstract final class MarkdownReportBuilder {
       readDetailBuf.write(
         '\n### 阅读统计\n- 正确: ${readingTally.correct} / ${readingTally.graded}\n- 正确率: ${readingTally.percentText}\n',
       );
+      final Map<ReadingSubType, List<QuestionGradeDetail>> bySubType =
+          <ReadingSubType, List<QuestionGradeDetail>>{
+        ReadingSubType.cloze: clozeQs,
+        ReadingSubType.match: matchQs,
+        ReadingSubType.careful: carefulQs,
+      };
+      for (final ReadingSubType subType in ReadingSubType.values) {
+        final _ReadingTally tally = _ReadingTally.of(bySubType[subType]!);
+        if (tally.graded == 0) {
+          continue;
+        }
+        readDetailBuf.write(
+          '- ${_readingSubTypeLabel(subType)}: ${tally.correct} / ${tally.graded} (${tally.percentText})\n',
+        );
+      }
     } else if (scopedReading.isNotEmpty) {
       readDetailBuf.write(
         '\n### 答题详情（无标准答案，仅记录你的作答）\n${scopedReading.map(fmtQ).join('\n')}\n',
@@ -351,9 +370,6 @@ abstract final class MarkdownReportBuilder {
       );
     }
     final String listenMD = listenBuf.toString();
-
-    final String wErrDetail = _buildWritingErrorDetail(result.wErrors);
-    final String tErrDetail = _buildErrorTable(result.tErrors);
 
     final String wFence = _mdFence(state.writingDraft);
     final String tFence = _mdFence(state.translationDraft);
@@ -391,7 +407,7 @@ abstract final class MarkdownReportBuilder {
         ..write(
           '字数: ${GrammarChecker.countWords(state.writingDraft)} 词（要求 120-180 词）\n\n',
         )
-        ..write('### 语法检测结果 (共 ${result.wErrors.length} 处)\n$wErrDetail\n\n');
+        ..write(_grammarDetectionBlock(result.wErrors, withDistribution: true));
     }
 
     if (scope.hasListening) {
@@ -417,14 +433,14 @@ abstract final class MarkdownReportBuilder {
         ..write('### 学生译文全文\n$tFence\n$translationBody\n$tFence\n\n')
         ..write(
             '字数: ${GrammarChecker.countWords(state.translationDraft)} 词\n\n')
-        ..write('### 语法检测结果 (共 ${result.tErrors.length} 处)\n$tErrDetail\n\n');
+        ..write(_grammarDetectionBlock(result.tErrors));
     }
 
     out
       ..write('---\n\n')
       ..write(scope.isFullMock
-          ? '> 以上数据由 CET-4 全真模拟考试平台 (v1.3.1) 自动生成。请你根据 SYSTEM INSTRUCTION 中的要求，为学生输出一份完整的成绩分析报告。\n'
-          : '> 以上数据由 CET-4 全真模拟考试平台 (v1.3.1) 自动生成。请你根据 SYSTEM INSTRUCTION 中的要求，为这次专项练习（${scope.label}）输出一份只覆盖所选题型的分析报告。\n');
+          ? '> 以上数据由 CET-4 全真模拟考试平台 (v1.3.1 · prompt v$promptVersion) 自动生成。请你根据 SYSTEM INSTRUCTION 中的要求，为学生输出一份完整的成绩分析报告。\n'
+          : '> 以上数据由 CET-4 全真模拟考试平台 (v1.3.1 · prompt v$promptVersion) 自动生成。请你根据 SYSTEM INSTRUCTION 中的要求，为这次专项练习（${scope.label}）输出一份只覆盖所选题型的分析报告。\n');
 
     return out.toString();
   }
@@ -482,6 +498,11 @@ abstract final class MarkdownReportBuilder {
     ExamState state,
     GradingResult result,
   ) {
+    final bool anyRecorded = scope.orderedSections.any(
+        (SectionKind section) => state.sectionElapsed.containsKey(section));
+    if (!anyRecorded) {
+      return '未记录各 Section 用时';
+    }
     final List<String> parts = <String>[
       if (scope.hasWriting)
         '写作 ${_durationText(_elapsedSec(state, SectionKind.writing))}',
@@ -640,6 +661,8 @@ abstract final class MarkdownReportBuilder {
 ''';
 
   static String _grammarRequirements(_ReportScope scope) => '''
+- 下面的语法检测表格由程序按固定规则匹配生成，只是候选项：逐条复核，明显不成立的直接删掉，不要当成既成事实写进报告
+- 表格里的"未作答"（empty）只说明该篇没有可检测的内容，不是语法错误，不要计入错误分类、不要作为例句
 - 将${scope.referenceScoreNames.join('和')}中的语法错误归类统计（冠词 / 主谓一致 / 时态 / 搭配 / 拼写 / Chinglish）
 - 每种错误类型至少举 1 个具体例句，格式：**学生原文** → **正确写法**，并简要说明原因
 - 某类错误出现 3 次以上，标注为"高频错误"
@@ -697,33 +720,46 @@ abstract final class MarkdownReportBuilder {
     return ctx;
   }
 
-  static String _buildWritingErrorDetail(List<GrammarError> errors) {
-    if (errors.isEmpty) {
-      return '未检测到明显语法错误。';
-    }
-    final StringBuffer buf = StringBuffer(_buildErrorTable(errors));
-    final Map<String, int> counts = <String, int>{};
-    for (final GrammarError e in errors) {
-      counts[e.type.key] = (counts[e.type.key] ?? 0) + 1;
-    }
-    buf.write('\n\n**错误类型分布:**\n');
-    for (final MapEntry<String, int> entry in counts.entries) {
-      buf.write('- ${entry.key}: ${entry.value} 处\n');
-    }
-    return buf.toString();
-  }
-
-  static String _buildErrorTable(List<GrammarError> errors) {
-    if (errors.isEmpty) {
-      return '未检测到明显语法错误。';
-    }
-    final List<String> rows = <String>[
-      '| 序号 | 类型 | 说明 |',
-      '|------|------|------|',
-      for (int i = 0; i < errors.length; i++)
-        '| ${i + 1} | ${_escapeMdCell(errors[i].type.key)} | ${_escapeMdCell(errors[i].message)} |',
+  /// One `### 语法检测结果` block for a draft.
+  ///
+  /// The header counts the rows the checker actually matched. An `empty` row
+  /// only says the draft had nothing to check, so it is never counted,
+  /// tabulated, or quoted as a grammar error.
+  static String _grammarDetectionBlock(
+    List<GrammarError> rawErrors, {
+    bool withDistribution = false,
+  }) {
+    final List<GrammarError> errors = <GrammarError>[
+      for (final GrammarError error in rawErrors)
+        if (error.type != GrammarErrorType.empty) error,
     ];
-    return rows.join('\n');
+    final StringBuffer buf = StringBuffer();
+    if (errors.isEmpty) {
+      buf.write('### 语法检测结果\n');
+      buf.write(
+          rawErrors.isEmpty ? '未检测到明显语法错误。\n\n' : '未作答：提交内容为空或过短，未进行语法检测。\n\n');
+      return buf.toString();
+    }
+    buf
+      ..write('### 语法检测结果 (共 ${errors.length} 处)\n')
+      ..write(<String>[
+        '| 序号 | 类型 | 说明 |',
+        '|------|------|------|',
+        for (int i = 0; i < errors.length; i++)
+          '| ${i + 1} | ${_escapeMdCell(errors[i].type.key)} | ${_escapeMdCell(errors[i].message)} |',
+      ].join('\n'));
+    if (withDistribution) {
+      final Map<String, int> counts = <String, int>{};
+      for (final GrammarError error in errors) {
+        counts[error.type.key] = (counts[error.type.key] ?? 0) + 1;
+      }
+      buf.write('\n\n**错误类型分布:**\n');
+      for (final MapEntry<String, int> entry in counts.entries) {
+        buf.write('- ${entry.key}: ${entry.value} 处\n');
+      }
+    }
+    buf.write('\n\n');
+    return buf.toString();
   }
 
   static int _elapsedSec(ExamState state, SectionKind kind) =>

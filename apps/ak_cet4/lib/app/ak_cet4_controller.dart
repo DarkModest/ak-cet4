@@ -677,22 +677,22 @@ final class AkCet4Controller extends ChangeNotifier {
   }
 
   Future<ExportOutcome> exportCurrentReport() async {
-    final _ReportPayload? payload = _buildCurrentReport();
-    if (payload == null) {
+    final GradingReport? report = currentReport();
+    if (report == null) {
       return ExportFailed(message: strings.noActiveExamToExport);
     }
     return exporter.exportMarkdown(
-      suggestedFileName: payload.fileName,
-      content: payload.markdown,
+      suggestedFileName: report.fileName,
+      content: report.markdown,
     );
   }
 
   Future<void> copyCurrentReport() async {
-    final _ReportPayload? payload = _buildCurrentReport();
-    if (payload == null) {
+    final GradingReport? report = currentReport();
+    if (report == null) {
       return;
     }
-    await exporter.copyToClipboard(payload.markdown);
+    await exporter.copyToClipboard(report.markdown);
   }
 
   Future<void> _activateExamController({
@@ -744,18 +744,32 @@ final class AkCet4Controller extends ChangeNotifier {
   }
 
   void _syncExamKeyMaps(ExamPaper paper, Map<QuestionNum, String> source) {
-    _examListeningKeys.clear();
-    _examReadingKeys.clear();
+    final _UserKeySplit keys = _splitUserKeys(paper, source);
+    _examListeningKeys
+      ..clear()
+      ..addAll(keys.listening);
+    _examReadingKeys
+      ..clear()
+      ..addAll(keys.reading);
+  }
+
+  static _UserKeySplit _splitUserKeys(
+    ExamPaper paper,
+    Map<QuestionNum, String> userKeys,
+  ) {
     final Set<QuestionNum> listeningNums = <QuestionNum>{
       for (final McqQuestion q in paper.listeningQuestions) q.num,
     };
-    for (final MapEntry<QuestionNum, String> entry in source.entries) {
+    final Map<QuestionNum, String> listening = <QuestionNum, String>{};
+    final Map<QuestionNum, String> reading = <QuestionNum, String>{};
+    for (final MapEntry<QuestionNum, String> entry in userKeys.entries) {
       if (listeningNums.contains(entry.key)) {
-        _examListeningKeys[entry.key] = entry.value;
+        listening[entry.key] = entry.value;
       } else if (paper.readingQuestionSubType(entry.key) != null) {
-        _examReadingKeys[entry.key] = entry.value;
+        reading[entry.key] = entry.value;
       }
     }
+    return _UserKeySplit(listening: listening, reading: reading);
   }
 
   void _onTicker(Timer timer) {
@@ -857,6 +871,7 @@ final class AkCet4Controller extends ChangeNotifier {
       mode: event.mode,
       result: event.result,
       totalElapsed: event.totalElapsed,
+      sectionElapsed: state.sectionElapsed,
       writingDraft: state.writingDraft,
       translationDraft: state.translationDraft,
       listeningAnswers: state.listeningAnswers,
@@ -949,33 +964,96 @@ final class AkCet4Controller extends ChangeNotifier {
     }
   }
 
-  _ReportPayload? _buildCurrentReport() {
-    final ExamState? state = _examController?.state;
+  /// The AI grading prompt for the attempt currently on screen.
+  ///
+  /// Rebuilt from the live state and the current answer keys on every call, so
+  /// the score the prompt carries is the score the screen renders.
+  GradingReport? currentReport() {
+    final ExamController? controller = _examController;
+    final ExamState? state = controller?.state;
     final ExamPaper? paper = state?.paper;
-    if (state == null || paper == null) {
+    if (controller == null || state == null || paper == null) {
       return null;
     }
-    final GradingResult result = switch (state.phase) {
-      GradedPhase(:final result) => result,
-      _ => ExamGrader.grade(
-        paper: paper,
-        writingDraft: state.writingDraft,
-        translationDraft: state.translationDraft,
-        listeningAnswers: state.listeningAnswers,
-        readingAnswers: state.readingAnswers,
-        hasAudio: _examController?.hasAudio ?? paper.hasListening,
-        userListeningKeys: _examListeningKeys,
-        userReadingKeys: _examReadingKeys,
-      ),
-    };
-    final String markdown = MarkdownReportBuilder.build(
+    return buildReport(
       paper: paper,
       state: state,
+      hasAudio: controller.hasAudio,
+      userKeys: _activeUserKeys,
+    );
+  }
+
+  /// The AI grading prompt for a stored attempt, graded against the current
+  /// answer keys of its paper.
+  Future<GradingReport> reportForAttempt(AttemptRecord record) async {
+    final ExamPaper paper = await assetSource.resolveFullPaper(record.paperId);
+    final Map<QuestionNum, String> userKeys = await storage.loadUserKeys(
+      record.paperId,
+    );
+    return buildReport(
+      paper: paper,
+      state: ExamState(
+        paper: paper,
+        mode: record.mode,
+        phase: GradedPhase(result: record.result),
+        sectionElapsed: record.sectionElapsed,
+        writingDraft: record.writingDraft,
+        translationDraft: record.translationDraft,
+        listeningAnswers: record.listeningAnswers,
+        readingAnswers: record.readingAnswers,
+      ),
+      hasAudio: record.result.hasAudio,
+      userKeys: userKeys,
+      reportDate: record.submittedAt,
+    );
+  }
+
+  /// Grades an attempt against the current answer keys and assembles its prompt.
+  ///
+  /// [state] carries the answers, drafts, mode, and elapsed time; [paper] is the
+  /// paper they belong to. Every prompt surface reads the returned object, so no
+  /// screen shows a grade the prompt does not carry.
+  GradingReport buildReport({
+    required ExamPaper paper,
+    required ExamState state,
+    required bool hasAudio,
+    required Map<QuestionNum, String> userKeys,
+    DateTime? reportDate,
+  }) {
+    final GradingResult result = _grade(
+      paper: paper,
+      state: state,
+      hasAudio: hasAudio,
+      userKeys: userKeys,
+    );
+    return GradingReport(
+      fileName: '${paper.summary.id.value}_report.md',
+      markdown: MarkdownReportBuilder.build(
+        paper: paper,
+        state: state,
+        result: result,
+        reportDate: reportDate,
+      ),
       result: result,
     );
-    return _ReportPayload(
-      fileName: '${paper.summary.id.value}_report.md',
-      markdown: markdown,
+  }
+
+  GradingResult _grade({
+    required ExamPaper paper,
+    required ExamState state,
+    required bool hasAudio,
+    required Map<QuestionNum, String> userKeys,
+  }) {
+    final _UserKeySplit keys = _splitUserKeys(paper, userKeys);
+    return ExamGrader.grade(
+      paper: paper,
+      writingDraft: state.writingDraft,
+      translationDraft: state.translationDraft,
+      listeningAnswers: state.listeningAnswers,
+      readingAnswers: state.readingAnswers,
+      hasAudio: hasAudio,
+      userListeningKeys: keys.listening,
+      userReadingKeys: keys.reading,
     );
   }
 
@@ -1027,9 +1105,21 @@ final class AkCet4Controller extends ChangeNotifier {
   }
 }
 
-final class _ReportPayload {
-  const _ReportPayload({required this.fileName, required this.markdown});
+final class GradingReport {
+  const GradingReport({
+    required this.fileName,
+    required this.markdown,
+    required this.result,
+  });
 
   final String fileName;
   final String markdown;
+  final GradingResult result;
+}
+
+final class _UserKeySplit {
+  const _UserKeySplit({required this.listening, required this.reading});
+
+  final Map<QuestionNum, String> listening;
+  final Map<QuestionNum, String> reading;
 }

@@ -345,34 +345,8 @@ PaperSummary _findSummary(AkCet4Controller controller, String id) {
   );
 }
 
-GradingResult _liveResult(AkCet4Controller controller) {
-  final ExamState state = controller.examState!;
-  final ExamPaper paper = state.paper!;
-  final GradingResult phaseResult = (state.phase as GradedPhase).result;
-  final Set<QuestionNum> listeningNums = <QuestionNum>{
-    for (final McqQuestion question in paper.listeningQuestions) question.num,
-  };
-  final Map<QuestionNum, String> listenerKeys = <QuestionNum, String>{};
-  final Map<QuestionNum, String> readerKeys = <QuestionNum, String>{};
-  for (final MapEntry<QuestionNum, String> entry
-      in controller.activeUserKeys.entries) {
-    if (listeningNums.contains(entry.key)) {
-      listenerKeys[entry.key] = entry.value;
-    } else if (paper.readingQuestionSubType(entry.key) != null) {
-      readerKeys[entry.key] = entry.value;
-    }
-  }
-  return ExamGrader.grade(
-    paper: paper,
-    writingDraft: state.writingDraft,
-    translationDraft: state.translationDraft,
-    listeningAnswers: state.listeningAnswers,
-    readingAnswers: state.readingAnswers,
-    hasAudio: phaseResult.hasAudio,
-    userListeningKeys: listenerKeys,
-    userReadingKeys: readerKeys,
-  );
-}
+GradingResult _liveResult(AkCet4Controller controller) =>
+    controller.currentReport()!.result;
 
 Future<void> _selectPaperFromDropdowns(
   WidgetTester tester, {
@@ -1039,6 +1013,225 @@ void main() {
         ('BV1kdz3YkEET', 27),
         (StandardListening.defaultBiliBvid, 12),
       ]);
+    });
+  });
+
+  group('AI prompt copy flow', () {
+    testWidgets('library history copy reports the attempt elapsed time',
+        (WidgetTester tester) async {
+      final _FlowHarness harness = await _initializeHarness(tester);
+      final AkCet4Controller controller = harness.controller;
+      final PaperSummary summary = _findSummary(
+        controller,
+        'modern_2024_06_1',
+      );
+
+      await controller.startExam(
+        summary,
+        const PracticeMode(
+          sections: <SectionKind>{SectionKind.writing, SectionKind.reading},
+          readingSubTypes: <ReadingSubType>{ReadingSubType.cloze},
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      controller.dispatch(const TickElapsed(Millis(90000)));
+      await tester.pump();
+      controller.dispatch(
+        const PickOption(num: QuestionNum(26), option: 'A'),
+      );
+      controller.dispatch(const SubmitAttempt());
+      controller.dispatch(const SubmitAttempt());
+      await tester.pumpAndSettle();
+
+      final AttemptRecord record = controller.attempts.single;
+      expect(
+        record.sectionElapsed[SectionKind.writing],
+        const Millis(90000),
+      );
+
+      await tester.tap(find.text('Back to Library'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('History (1)'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Copy MD'));
+      await tester.pumpAndSettle();
+
+      final String? copied = harness.exporter.lastCopiedText;
+      expect(copied, isNotNull);
+      expect(copied, contains('- 各 Section 实际用时: 写作 1 分 30 秒'));
+      expect(copied, isNot(contains('写作 0 分 0 秒')));
+      expect(copied, contains('## 写作 (Writing)'));
+    });
+
+    testWidgets(
+        'an answer key edited on the results screen reaches copy and export',
+        (WidgetTester tester) async {
+      final _FlowHarness harness = await _initializeHarness(tester);
+      final AkCet4Controller controller = harness.controller;
+      final PaperSummary summary = _findSummary(
+        controller,
+        'modern_2024_06_1',
+      );
+
+      await controller.startExam(summary, const StrictMockMode());
+      await tester.pumpAndSettle();
+
+      controller.dispatch(const SubmitAttempt());
+      await tester.pump();
+      controller.dispatch(const PickOption(num: QuestionNum(1), option: 'A'));
+      controller.dispatch(const SubmitAttempt());
+      await tester.pump();
+      controller.dispatch(
+        const PickOption(num: QuestionNum(26), option: 'B'),
+      );
+      controller.dispatch(
+        const PickOption(num: QuestionNum(27), option: 'C'),
+      );
+      controller.dispatch(
+        const PickOption(num: QuestionNum(36), option: 'B'),
+      );
+      controller.dispatch(
+        const PickOption(num: QuestionNum(46), option: 'A'),
+      );
+      controller.dispatch(const SubmitAttempt());
+      await tester.pump();
+      controller.dispatch(const SubmitAttempt());
+      await tester.pumpAndSettle();
+
+      final int beforeEdit = controller.currentReport()!.result.total710;
+      await tester.tap(find.text('Copy AI Prompt'));
+      await tester.pumpAndSettle();
+      expect(
+        harness.exporter.lastCopiedText,
+        contains('- 总分: $beforeEdit / 710'),
+      );
+
+      final Finder keyField = find.byType(TextField).first;
+      await tester.ensureVisible(keyField);
+      await tester.pumpAndSettle();
+      await tester.enterText(keyField, 'C');
+      await tester.pumpAndSettle();
+
+      final int afterEdit = controller.currentReport()!.result.total710;
+      expect(afterEdit, isNot(beforeEdit));
+
+      await tester.tap(find.text('Copy AI Prompt'));
+      await tester.pumpAndSettle();
+      expect(
+        harness.exporter.lastCopiedText,
+        contains('- 总分: $afterEdit / 710'),
+      );
+      expect(
+        harness.exporter.lastCopiedText,
+        isNot(contains('- 总分: $beforeEdit / 710')),
+      );
+
+      await tester.tap(find.text('Export .md'));
+      await tester.pumpAndSettle();
+      expect(
+        harness.exporter.lastMarkdownContent,
+        contains('- 总分: $afterEdit / 710'),
+      );
+    });
+
+    testWidgets('strict mock copy and export carry the same full prompt',
+        (WidgetTester tester) async {
+      final _FlowHarness harness = await _initializeHarness(tester);
+      final AkCet4Controller controller = harness.controller;
+      final PaperSummary summary = _findSummary(
+        controller,
+        'no_listen_2022_12_1',
+      );
+
+      await controller.startExam(summary, const StrictMockMode());
+      await tester.pumpAndSettle();
+
+      controller.dispatch(const SubmitAttempt());
+      await tester.pump();
+      controller.dispatch(
+        const PickOption(num: QuestionNum(26), option: 'A'),
+      );
+      controller.dispatch(
+        const PickOption(num: QuestionNum(27), option: 'B'),
+      );
+      controller.dispatch(
+        const PickOption(num: QuestionNum(36), option: 'A'),
+      );
+      controller.dispatch(
+        const PickOption(num: QuestionNum(46), option: 'A'),
+      );
+      controller.dispatch(const SubmitAttempt());
+      await tester.pump();
+      controller.dispatch(const SubmitAttempt());
+      await tester.pumpAndSettle();
+
+      final int liveTotal = controller.currentReport()!.result.total710;
+
+      await tester.tap(find.text('Copy AI Prompt'));
+      await tester.pumpAndSettle();
+      final String? copied = harness.exporter.lastCopiedText;
+      expect(copied, isNotNull);
+      expect(copied, startsWith('# SYSTEM INSTRUCTION'));
+      expect(copied, contains('- 总分: $liveTotal / 710'));
+      expect(copied, contains('## 写作 (Writing)'));
+      expect(copied, contains('## 翻译 (Translation)'));
+      expect(copied, contains('- 各 Section 实际用时: '));
+      expect(copied, contains('- 选词填空: '));
+      expect(copied, contains('- 段落匹配: '));
+      expect(
+        copied,
+        contains('prompt v${MarkdownReportBuilder.promptVersion}'),
+      );
+
+      await tester.tap(find.text('Export .md'));
+      await tester.pumpAndSettle();
+      expect(harness.exporter.lastMarkdownFileName, 'no_listen_2022_12_1_report.md');
+      expect(harness.exporter.lastMarkdownContent, copied);
+    });
+
+    testWidgets('practice copy scopes the prompt to the practiced subtype',
+        (WidgetTester tester) async {
+      final _FlowHarness harness = await _initializeHarness(tester);
+      final AkCet4Controller controller = harness.controller;
+      final PaperSummary summary = _findSummary(
+        controller,
+        'modern_2024_06_1',
+      );
+
+      await controller.startExam(
+        summary,
+        const PracticeMode(
+          sections: <SectionKind>{SectionKind.reading},
+          readingSubTypes: <ReadingSubType>{ReadingSubType.cloze},
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      controller.dispatch(
+        const PickOption(num: QuestionNum(26), option: 'B'),
+      );
+      controller.dispatch(
+        const PickOption(num: QuestionNum(27), option: 'C'),
+      );
+      controller.dispatch(const SubmitAttempt());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Copy AI Prompt'));
+      await tester.pumpAndSettle();
+      final String? copied = harness.exporter.lastCopiedText;
+      expect(copied, isNotNull);
+      expect(copied, contains('- 练习范围: 阅读（选词填空）'));
+      expect(copied, contains('**选词填空答题卡:**'));
+      expect(copied, contains('- 选词填空: '));
+      expect(copied, isNot(contains('- 总分:')));
+      expect(copied, isNot(contains('## 写作 (Writing)')));
+      expect(copied, isNot(contains('### 段落匹配')));
+      expect(copied, isNot(contains('### 仔细阅读')));
     });
   });
 }
