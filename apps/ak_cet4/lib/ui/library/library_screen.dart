@@ -1017,25 +1017,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
     AkCet4Controller controller,
     AttemptRecord record,
   ) async {
-    final ExamPaper paper = await controller.assetSource.resolveFullPaper(
-      record.paperId,
-    );
-    final ExamState state = ExamState(
-      paper: paper,
-      mode: record.mode,
-      phase: GradedPhase(result: record.result),
-      sectionElapsed: record.sectionElapsed,
-      writingDraft: record.writingDraft,
-      translationDraft: record.translationDraft,
-      listeningAnswers: record.listeningAnswers,
-      readingAnswers: record.readingAnswers,
-    );
-    return MarkdownReportBuilder.build(
-      paper: paper,
-      state: state,
-      result: record.result,
-      reportDate: record.submittedAt,
-    );
+    final GradingReport report = await controller.reportForAttempt(record);
+    return report.markdown;
   }
 
   Future<void> _copyAttemptMarkdown(

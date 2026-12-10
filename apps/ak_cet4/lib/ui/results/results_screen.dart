@@ -100,12 +100,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
           );
         }
 
-        final GradingResult result = _computeLiveResult(
-          controller: controller,
-          paper: paper,
-          state: state,
-          phaseResult: phase.result,
-        );
+        final GradingResult result = controller.currentReport()!.result;
 
         final List<_EditableKeyTarget> missingKeyTargets =
             _collectMissingKeyTargets(paper, result.hasAudio, s);
@@ -173,39 +168,6 @@ class _ResultsScreenState extends State<ResultsScreen> {
           ),
         );
       },
-    );
-  }
-
-  GradingResult _computeLiveResult({
-    required AkCet4Controller controller,
-    required ExamPaper paper,
-    required ExamState state,
-    required GradingResult phaseResult,
-  }) {
-    final Set<QuestionNum> listeningNums = <QuestionNum>{
-      for (final McqQuestion q in paper.listeningQuestions) q.num,
-    };
-    final Map<QuestionNum, String> userListeningKeys = <QuestionNum, String>{};
-    final Map<QuestionNum, String> userReadingKeys = <QuestionNum, String>{};
-
-    for (final MapEntry<QuestionNum, String> entry
-        in controller.activeUserKeys.entries) {
-      if (listeningNums.contains(entry.key)) {
-        userListeningKeys[entry.key] = entry.value;
-      } else if (paper.readingQuestionSubType(entry.key) != null) {
-        userReadingKeys[entry.key] = entry.value;
-      }
-    }
-
-    return ExamGrader.grade(
-      paper: paper,
-      writingDraft: state.writingDraft,
-      translationDraft: state.translationDraft,
-      listeningAnswers: state.listeningAnswers,
-      readingAnswers: state.readingAnswers,
-      hasAudio: phaseResult.hasAudio,
-      userListeningKeys: userListeningKeys,
-      userReadingKeys: userReadingKeys,
     );
   }
 
