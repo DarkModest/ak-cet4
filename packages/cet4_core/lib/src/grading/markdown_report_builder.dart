@@ -42,8 +42,6 @@ final class _ReadingTally {
   final int correct;
   final int graded;
 
-  int get score710 => graded > 0 ? ((correct / graded) * 248.5).round() : 0;
-
   String get percentText =>
       graded > 0 ? '${(correct / graded * 100).round()}%' : '-';
 }
@@ -466,8 +464,10 @@ abstract final class MarkdownReportBuilder {
           : '未通过';
       final String noAudioNote = result.hasAudio
           ? ''
-          : '（无听力实得 ${result.rawSubtotal} / 461.5）';
-      buf.write('- 总分: ${result.total710} / 710 ($tier，及格线 425)$noAudioNote\n');
+          : '（无听力实得 ${result.rawSubtotalText} / 461.5）';
+      buf.write(
+        '- 总分: ${result.total710Text} / 710 ($tier，及格线 425)$noAudioNote\n',
+      );
     } else {
       buf.write(
         '- 本次为专项练习（${scope.label}），不计 710 总分，也不判定是否通过；以下只列出已练习 Section 的得分\n',
@@ -491,7 +491,7 @@ abstract final class MarkdownReportBuilder {
       case SectionScoreState.noKey:
         return '$name: 无标准答案，不计分';
       case SectionScoreState.scored:
-        final String points = '${score.points710} / ${score.max710Text}';
+        final String points = score.points710Ratio!;
         final int? score15 = score.score15;
         if (score15 != null) {
           return '$name: $points (15 分制: $score15 / 15)';

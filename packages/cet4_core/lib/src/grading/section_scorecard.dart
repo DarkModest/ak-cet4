@@ -54,6 +54,20 @@ final class SectionScore {
 
   /// The section's own maximum as displayed, for example `106.5`.
   String get max710Text => max710.toStringAsFixed(1);
+
+  /// The section's points against its own maximum, as displayed, for example
+  /// `106.5 / 106.5`.
+  ///
+  /// A perfect section's points round a half point above [max710], so the
+  /// pair takes the maximum instead. Only a scored section has one; every other
+  /// state reads its own label.
+  String? get points710Ratio {
+    final int? points = points710;
+    if (points == null) {
+      return null;
+    }
+    return '${displayScore(points, max710)} / $max710Text';
+  }
 }
 
 /// The in-scope sections' own results for one attempt.

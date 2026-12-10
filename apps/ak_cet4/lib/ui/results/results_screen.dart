@@ -355,7 +355,10 @@ class _ResultsScreenState extends State<ResultsScreen> {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                s.noAudioScaleNote(result.rawSubtotal, result.total710),
+                s.noAudioScaleNote(
+                  result.rawSubtotalText,
+                  result.total710Text,
+                ),
                 style: AkCet4Theme.tabularStyle(
                   TextStyle(
                     fontSize: 12,
@@ -459,7 +462,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: <Widget>[
             Text(
-              '${result.total710}',
+              result.total710Text,
               style: AkCet4Theme.tabularStyle(
                 TextStyle(
                   fontSize: 36,
@@ -540,7 +543,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
         value = '—';
         detail = s.noObjectiveKeysWarning;
       case SectionScoreState.scored:
-        value = '${score.points710} / ${score.max710Text}';
+        value = score.points710Ratio!;
         final int? score15 = score.score15;
         detail = score15 != null
             ? s.est15Detail(score15)

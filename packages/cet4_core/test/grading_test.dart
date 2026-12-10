@@ -153,6 +153,37 @@ const String _fixtureWritingDraft =
 const String _fixtureTranslationDraft =
     'Teachers are highly respected in Chinese culture because they pass on knowledge '
     'to young students today.';
+
+/// A writing draft that earns the 15-point ceiling on [_buildFixturePaper]'s
+/// prompt: every prompt word appears and the draft clears the length floor, so
+/// the content estimate and the language estimate both score full marks.
+const String _perfectWritingDraft =
+    'Suppose the university newspaper is inviting submissions '
+    'from the students for its coming edition about future applications of '
+    'artificial intelligence. The university newspaper invites a clear essay '
+    'from the students, and the coming edition about applications of '
+    'artificial intelligence is a good place to start. Future applications of '
+    'artificial intelligence can help every student on a campus learn faster. '
+    'A student who reads the university newspaper can learn about future '
+    'applications of artificial intelligence and about the coming edition. '
+    'The students write a clear plan about future applications, and the '
+    'university newspaper invites every student to share a plan. Submissions '
+    'from the students stay short, and the coming edition about artificial '
+    'intelligence invites a clear plan from every student.';
+
+/// A translation draft that earns the 15-point ceiling on the fixture
+/// passage: long enough for the content estimate and free of every grammar
+/// heuristic's error.
+const String _perfectTranslationDraft =
+    'Teachers are respected by the whole society. '
+    'An old saying says that a teacher for one day is a father for life. '
+    'In the old days students held a big ceremony to meet their teacher for '
+    'the first time, so people knew how high the place of a teacher was. '
+    'Today the society respects teachers and values education. '
+    'A teacher passes knowledge to young people and shows them how to live. '
+    'A teacher also trains talent and helps the whole society move forward. '
+    'Students and families trust teachers because teaching is a great job.';
+
 const Map<QuestionNum, String> _fixtureListeningAnswers = <QuestionNum, String>{
   QuestionNum(1): 'A',
 };
@@ -194,6 +225,25 @@ String _fixturePrompt(
       ),
       result: _gradeFixturePaper(paper, readingAnswers: readingAnswers),
       reportDate: DateTime(2026, 11, 28),
+    );
+
+/// A perfect paper: every listening and reading answer matches its key, and
+/// both grammar-check drafts hit the 15-point ceiling.
+GradingResult _gradePerfectPaper(ExamPaper paper) => ExamGrader.grade(
+      paper: paper,
+      writingDraft: _perfectWritingDraft,
+      translationDraft: _perfectTranslationDraft,
+      listeningAnswers: <QuestionNum, String>{
+        for (final MapEntry<QuestionNum, String> entry
+            in paper.listeningKeys.entries)
+          entry.key: entry.value,
+      },
+      readingAnswers: <QuestionNum, String>{
+        for (final MapEntry<QuestionNum, String> entry
+            in paper.readingKeys.entries)
+          entry.key: entry.value,
+      },
+      hasAudio: true,
     );
 
 /// One `- <label>: correct / graded (percent)` reading stat line, derived from
@@ -902,6 +952,72 @@ void main() {
       final String scoreBlock =
           md.substring(md.indexOf('## 得分总览'), md.indexOf('## 写作 (Writing)'));
       expect(scoreBlock, isNot(contains('未作答')));
+    });
+
+    test('a score is displayed against its maximum, never above it', () {
+      // 15/15 on the 15-point estimate is 106.5 on the 710 scale, and the
+      // grader's integer points round that half point up to 107.
+      const SectionScore perfectTranslation = SectionScore(
+        section: SectionKind.translation,
+        state: SectionScoreState.scored,
+        max710: 106.5,
+        points710: 107,
+        score15: 15,
+      );
+      const SectionScore perfectReading = SectionScore(
+        section: SectionKind.reading,
+        state: SectionScoreState.scored,
+        max710: 248.5,
+        points710: 249,
+        correct: 30,
+        graded: 30,
+      );
+      const SectionScore normalTranslation = SectionScore(
+        section: SectionKind.translation,
+        state: SectionScoreState.scored,
+        max710: 106.5,
+        points710: 89,
+        score15: 12,
+      );
+
+      expect(perfectTranslation.points710Ratio, '106.5 / 106.5');
+      expect(perfectReading.points710Ratio, '248.5 / 248.5');
+      expect(normalTranslation.points710Ratio, '89 / 106.5');
+      expect(normalTranslation.max710Text, '106.5');
+    });
+
+    test('a perfect paper writes every section and the total at its maximum',
+        () {
+      final ExamPaper paper = _buildFixturePaper();
+      final GradingResult perfect = _gradePerfectPaper(paper);
+
+      // The trigger: the rounded sections sum past the scale's 710.
+      expect(perfect.writing15, 15);
+      expect(perfect.translation15, 15);
+      expect(perfect.total710, greaterThan(710));
+
+      final String md = MarkdownReportBuilder.build(
+        paper: paper,
+        state: ExamState(paper: paper, mode: const StrictMockMode()),
+        result: perfect,
+        reportDate: DateTime(2026, 11, 28),
+      );
+
+      expect(md, contains('- 写作: 106.5 / 106.5 (15 分制: 15 / 15)'));
+      expect(md, contains('- 翻译: 106.5 / 106.5 (15 分制: 15 / 15)'));
+      expect(md, contains('- 听力: 248.5 / 248.5 (正确 25 / 25)'));
+      expect(md, contains('- 阅读: 248.5 / 248.5 (正确 30 / 30)'));
+      expect(md, contains('- 总分: 710 / 710 ('));
+    });
+
+    test('a normal paper keeps its own section line and total', () {
+      final ExamPaper paper = _buildFixturePaper();
+      final GradingResult result = _gradeFixturePaper(paper);
+      final String md = _fixturePrompt(paper, const StrictMockMode());
+
+      expect(result.w710, lessThan(106.5));
+      expect(md, contains('- 写作: ${result.w710} / 106.5'));
+      expect(md, contains('- 总分: ${result.total710} / 710 ('));
     });
 
     test('a strict mock keeps the 710 total and its pass/fail tier', () {

@@ -370,6 +370,24 @@ Future<void> _selectPaperFromDropdowns(
   await tester.pumpAndSettle();
 }
 
+const String _perfectWritingDraft =
+    'Keeping a balanced campus life matters for every student. Write this '
+    'short essay about keeping a balanced campus life with study, exercise and '
+    'rest in the same week. Mention study first, because a balanced campus '
+    'life starts with a clear plan for every class. Mention exercise as well, '
+    'because keeping a strong body helps a student focus on study and rest. '
+    'Mention rest at last, because keeping a calm mind about study and '
+    'exercise needs enough sleep every night. A short essay about keeping a '
+    'balanced campus life should mention study, exercise and rest three times. '
+    'Keeping a balanced campus life is about keeping a healthy week for every '
+    'student on campus, and about keeping a clear plan for study and exercise '
+    'and rest every single day.';
+
+const String _perfectTranslationDraft =
+    'A balanced campus life needs a reasonable plan for every week. Students '
+    'should keep study, exercise and rest balanced every day. A short plan '
+    'helps a student protect both energy and focus.';
+
 void main() {
   group('Library cascading dropdown selector', () {
     testWidgets(
@@ -1446,6 +1464,126 @@ void main() {
       expect(copied, contains('## 分项得分'));
       expect(copied, isNot(contains('- 总分:')));
       expect(copied, isNot(contains('## 得分总览')));
+    });
+  });
+
+  group('Score display', () {
+    testWidgets(
+        'a perfect mock shows 106.5 / 106.5 and keeps its total at 710',
+        (WidgetTester tester) async {
+      final _FlowHarness harness = await _initializeHarness(tester);
+      final AkCet4Controller controller = harness.controller;
+      final PaperSummary summary = _findSummary(
+        controller,
+        'modern_2024_06_1',
+      );
+
+      await controller.startExam(summary, const StrictMockMode());
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byType(TextField).first,
+        _perfectWritingDraft,
+      );
+      await tester.pump();
+      controller.dispatch(const SubmitAttempt());
+      await tester.pump();
+
+      controller.dispatch(const PickOption(num: QuestionNum(1), option: 'A'));
+      controller.dispatch(const PickOption(num: QuestionNum(2), option: 'B'));
+      controller.dispatch(const SubmitAttempt());
+      await tester.pump();
+
+      controller.dispatch(const PickOption(num: QuestionNum(26), option: 'A'));
+      controller.dispatch(const PickOption(num: QuestionNum(36), option: 'B'));
+      controller.dispatch(const PickOption(num: QuestionNum(46), option: 'A'));
+      controller.dispatch(const SubmitAttempt());
+      await tester.pump();
+
+      await tester.enterText(
+        find.byType(TextField).first,
+        _perfectTranslationDraft,
+      );
+      await tester.pump();
+      controller.dispatch(const SubmitAttempt());
+      await tester.pumpAndSettle();
+
+      // The grade itself still rounds each fractional maximum up; the score
+      // tiles are what has to stay inside them.
+      final GradingResult result = _liveResult(controller);
+      expect(result.writing15, 15);
+      expect(result.translation15, 15);
+      expect(result.total710, greaterThan(710));
+
+      expect(find.text('106.5 / 106.5'), findsNWidgets(2));
+      expect(find.text('248.5 / 248.5'), findsNWidgets(2));
+      expect(find.text('107 / 106.5'), findsNothing);
+      expect(find.text('710'), findsOneWidget);
+      expect(find.text('${result.total710}'), findsNothing);
+
+      await tester.tap(find.text('Copy AI Prompt'));
+      await tester.pumpAndSettle();
+      final String? copied = harness.exporter.lastCopiedText;
+      expect(copied, contains('- 写作: 106.5 / 106.5'));
+      expect(copied, contains('- 翻译: 106.5 / 106.5'));
+      expect(copied, contains('- 总分: 710 / 710'));
+
+      await tester.tap(find.text('Back to Library'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('History'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('710 / 710'), findsOneWidget);
+      expect(find.text('${result.total710} / 710'), findsNothing);
+    });
+
+    testWidgets(
+        'a perfect practice row reads 106.5 / 106.5 around its slash',
+        (WidgetTester tester) async {
+      final _FlowHarness harness = await _initializeHarness(tester);
+      final AkCet4Controller controller = harness.controller;
+      final PaperSummary summary = _findSummary(
+        controller,
+        'modern_2024_06_1',
+      );
+
+      await controller.startExam(
+        summary,
+        const PracticeMode(
+          sections: <SectionKind>{
+            SectionKind.writing,
+            SectionKind.translation,
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byType(TextField).first,
+        _perfectWritingDraft,
+      );
+      await tester.pump();
+      controller.dispatch(const SubmitAttempt());
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byType(TextField).first,
+        _perfectTranslationDraft,
+      );
+      await tester.pump();
+      controller.dispatch(const SubmitAttempt());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Back to Library'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('History'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('/ 710'), findsNothing);
+      expect(
+        find.text('Writing 106.5 / 106.5 · Translation 106.5 / 106.5'),
+        findsOneWidget,
+      );
     });
   });
 }

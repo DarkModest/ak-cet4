@@ -982,7 +982,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 children: <Widget>[
                   if (showsTotal)
                     Text(
-                      '$score / 710',
+                      '${result.total710Text} / 710',
                       style: AkCet4Theme.tabularStyle(
                         TextStyle(
                           fontSize: 18,
@@ -1006,7 +1006,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     ),
                   if (showsTotal && !result.hasAudio)
                     Text(
-                      s.noAudioRawSubtotal(result.rawSubtotal),
+                      s.noAudioRawSubtotal(result.rawSubtotalText),
                       style: AkCet4Theme.tabularStyle(
                         TextStyle(fontSize: 11, color: tokens.textMuted),
                       ),
@@ -1057,7 +1057,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       for (final SectionScore score in scorecard.scores)
         switch (score.state) {
           SectionScoreState.scored =>
-            '${s.sectionName(score.section)} ${score.points710}/${score.max710Text}',
+            '${s.sectionName(score.section)} ${score.points710Ratio!}',
           SectionScoreState.blank =>
             '${s.sectionName(score.section)} ${s.notAttemptedLabel}',
           SectionScoreState.skipped =>

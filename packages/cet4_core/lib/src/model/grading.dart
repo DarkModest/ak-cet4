@@ -41,6 +41,29 @@ final class QuestionGradeDetail {
   final bool? isCorrect;
 }
 
+/// The 710 scale's own maximum.
+const double max710Scale = 710;
+
+/// What a run without listening can earn: writing, reading, and translation.
+const double noListeningMax710 = 461.5;
+
+/// A score as displayed against the maximum it is shown against.
+///
+/// The scale's maxima are fractional (106.5, 248.5, 461.5), and each section's
+/// points are whole numbers rounded from a fraction, so a perfect section lands
+/// a half point above its own maximum: 15/15 is 106.5, and 106.5 rounds to 107.
+/// A displayed score never passes its maximum. It reads the maximum instead, at
+/// the maximum's own precision, so a perfect translation reads 106.5 / 106.5
+/// rather than 107 / 106.5.
+String displayScore(int points, double max) {
+  if (points <= max) {
+    return '$points';
+  }
+  return max == max.roundToDouble()
+      ? '${max.round()}'
+      : max.toStringAsFixed(1);
+}
+
 final class GradingResult {
   const GradingResult({
     required this.total710,
@@ -85,4 +108,13 @@ final class GradingResult {
   final bool hasListeningKey;
   final bool hasReadingKey;
   final bool hasAudio;
+
+  /// [total710] as displayed, never above the scale's own 710.
+  ///
+  /// The four perfect sections round their fractional maxima up and sum to 712.
+  /// The displayed total is the maximum the exam actually offers.
+  String get total710Text => displayScore(total710, max710Scale);
+
+  /// [rawSubtotal] as displayed, never above [noListeningMax710].
+  String get rawSubtotalText => displayScore(rawSubtotal, noListeningMax710);
 }

@@ -792,7 +792,7 @@ final class AppStrings {
   String correctAnswerLabel(String answer) =>
       isZh ? '正确答案：$answer' : 'Correct: $answer';
 
-  String noAudioRawSubtotal(int rawSubtotal) =>
+  String noAudioRawSubtotal(String rawSubtotal) =>
       isZh ? '无听力（原始分 $rawSubtotal）' : 'No audio (raw $rawSubtotal)';
 
   String failedToBuildReport(Object error) =>
@@ -879,7 +879,7 @@ final class AppStrings {
   String exportFailed(String message) =>
       isZh ? '导出失败：$message' : 'Export failed: $message';
 
-  String noAudioScaleNote(int rawSubtotal, int total710) => isZh
+  String noAudioScaleNote(String rawSubtotal, String total710) => isZh
       ? '换算说明：本次未启用听力——写作、阅读、翻译三项原始分 $rawSubtotal / 461.5 已按比例折算为 $total710 / 710。'
       : 'Scale note: Listening was skipped/inactive — raw subtotal $rawSubtotal / 461.5 (Writing + Reading + Translation) is pro-rated to $total710 / 710.';
 

@@ -139,8 +139,9 @@ abstract final class ExamGrader {
     final int r710 = rTotal > 0 ? ((rCorrect / rTotal) * 248.5).round() : 0;
     final int t710 = (translation15 / 15 * 106.5).round();
     final int rawSubtotal = w710 + (hasAudio ? l710 : 0) + r710 + t710;
-    final int total710 =
-        hasAudio ? rawSubtotal : (rawSubtotal / 461.5 * 710).round();
+    final int total710 = hasAudio
+        ? rawSubtotal
+        : (rawSubtotal / noListeningMax710 * max710Scale).round();
 
     return GradingResult(
       total710: total710,
