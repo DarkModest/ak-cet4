@@ -4,9 +4,9 @@ Per-role model overrides for pstack skills. Each pstack SKILL.md names its defau
 
 This project's sheet. In this repository it replaces the user's pstack-models.md; ignore that sheet's lines.
 
-pi models: opus=magpie/auto/deepseek-v4.1-flash, fable=magpie/auto/deepseek-v4.1-flash, sonnet=magpie/auto/deepseek-v4.1-flash, haiku=magpie/auto/deepseek-v4.1-flash
+pi models: opus=magpie/codearts/kimi-k3.1-pro, fable=magpie/codearts/kimi-k3.1-pro, sonnet=magpie/auto/deepseek-v4.1-flash, haiku=magpie/auto/deepseek-v4.1-flash
 
-feature, refactoring: opus
+feature, refactoring: sonnet
 bug-fix: opus
 perf-issue: opus
 hillclimb: opus
@@ -14,7 +14,7 @@ judgment and prose: opus
 strongest judgment: fable
 arena runners: opus, fable, sonnet, haiku
 arena cross-judge pool: opus, fable, sonnet, haiku
-swarm workers: opus
+swarm workers: sonnet
 interrogate reviewers: opus, fable, sonnet, haiku
 thermos reviewers: opus
 no-comments reviewer: opus
