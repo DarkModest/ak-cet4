@@ -196,6 +196,24 @@ String _fixturePrompt(
       reportDate: DateTime(2026, 11, 28),
     );
 
+/// One `- <label>: correct / graded (percent)` reading stat line, derived from
+/// the graded details so the fixture can change without score literals here.
+String _readingStatLine(
+  ExamPaper paper,
+  GradingResult result,
+  ReadingSubType subType,
+  String label,
+) {
+  final List<QuestionGradeDetail> details = result.rDetails
+      .where((QuestionGradeDetail d) =>
+          d.isCorrect != null && paper.readingQuestionSubType(d.num) == subType)
+      .toList();
+  final int correct =
+      details.where((QuestionGradeDetail d) => d.isCorrect!).length;
+  final int percent = (correct / details.length * 100).round();
+  return '- $label: $correct / ${details.length} ($percent%)';
+}
+
 void main() {
   final Map<String, dynamic> baseline = _loadBaselineResults();
   final Map<String, dynamic> fixture =
@@ -805,6 +823,68 @@ void main() {
         '## 翻译 (Translation)',
         '- 总分:',
       ]) {
+        expect(md, isNot(contains(absent)), reason: absent);
+      }
+    });
+
+    test('reading stats add one line per graded reading subtype', () {
+      final ExamPaper paper = _buildFixturePaper();
+      final Map<QuestionNum, String> answers = <QuestionNum, String>{
+        const QuestionNum(26): 'B',
+        for (int i = 27; i <= 29; i++) QuestionNum(i): 'A',
+        for (int i = 30; i <= 35; i++) QuestionNum(i): 'B',
+        for (int i = 36; i <= 37; i++) QuestionNum(i): 'A',
+        for (int i = 38; i <= 45; i++) QuestionNum(i): 'B',
+        for (int i = 46; i <= 50; i++) QuestionNum(i): 'A',
+        for (int i = 51; i <= 55; i++) QuestionNum(i): 'B',
+      };
+      final GradingResult result =
+          _gradeFixturePaper(paper, readingAnswers: answers);
+      final String md = _fixturePrompt(
+        paper,
+        const StrictMockMode(),
+        readingAnswers: answers,
+      );
+
+      final String block = <String>[
+        '\n### 阅读统计',
+        '- 正确: ${result.rCorrect} / ${result.rTotal}',
+        '- 正确率: ${(result.rCorrect / result.rTotal * 100).round()}%',
+        _readingStatLine(paper, result, ReadingSubType.cloze, '选词填空'),
+        _readingStatLine(paper, result, ReadingSubType.match, '段落匹配'),
+        _readingStatLine(paper, result, ReadingSubType.careful, '仔细阅读'),
+      ].join('\n');
+
+      expect(md, contains(block));
+    });
+
+    test('reading stats drop a subtype with nothing graded', () {
+      final ExamPaper paper = _buildFixturePaper();
+      final Map<QuestionNum, String> answers = <QuestionNum, String>{
+        const QuestionNum(36): 'A',
+        const QuestionNum(38): 'B',
+      };
+      final GradingResult result =
+          _gradeFixturePaper(paper, readingAnswers: answers);
+      final String md = _fixturePrompt(
+        paper,
+        const PracticeMode(
+          sections: <SectionKind>{SectionKind.reading},
+          readingSubTypes: <ReadingSubType>{ReadingSubType.match},
+        ),
+        readingAnswers: answers,
+      );
+
+      expect(
+        md,
+        contains(_readingStatLine(
+          paper,
+          result,
+          ReadingSubType.match,
+          '段落匹配',
+        )),
+      );
+      for (final String absent in <String>['- 选词填空: ', '- 仔细阅读: ']) {
         expect(md, isNot(contains(absent)), reason: absent);
       }
     });

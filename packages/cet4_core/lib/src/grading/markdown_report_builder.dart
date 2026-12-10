@@ -319,6 +319,21 @@ abstract final class MarkdownReportBuilder {
       readDetailBuf.write(
         '\n### 阅读统计\n- 正确: ${readingTally.correct} / ${readingTally.graded}\n- 正确率: ${readingTally.percentText}\n',
       );
+      final Map<ReadingSubType, List<QuestionGradeDetail>> bySubType =
+          <ReadingSubType, List<QuestionGradeDetail>>{
+        ReadingSubType.cloze: clozeQs,
+        ReadingSubType.match: matchQs,
+        ReadingSubType.careful: carefulQs,
+      };
+      for (final ReadingSubType subType in ReadingSubType.values) {
+        final _ReadingTally tally = _ReadingTally.of(bySubType[subType]!);
+        if (tally.graded == 0) {
+          continue;
+        }
+        readDetailBuf.write(
+          '- ${_readingSubTypeLabel(subType)}: ${tally.correct} / ${tally.graded} (${tally.percentText})\n',
+        );
+      }
     } else if (scopedReading.isNotEmpty) {
       readDetailBuf.write(
         '\n### 答题详情（无标准答案，仅记录你的作答）\n${scopedReading.map(fmtQ).join('\n')}\n',
