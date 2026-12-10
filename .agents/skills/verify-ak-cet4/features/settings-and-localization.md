@@ -5,7 +5,7 @@
 ## Sub-features
 
 - `language-switch` toggles between `English` (`AppLanguage.en`) and `中文` (`AppLanguage.zh`), updating `MaterialApp.locale` and `AppStrings`.
-- `appearance-settings` toggles `Dark Mode`, scales UI typography between `75%` and `200%` (`A-`, `<N>%`, `A+`, `Reset 100%`), and reflects changes immediately in top-bar controls.
+- `appearance-settings` toggles `Dark Mode` and scales exam question, passage, editor, and option-badge typography between `75%` and `200%` (`A-`, `<N>%`, `A+`, `Reset 100%`); Library and Results keep fixed text sizes, the Library top bar shows the live percentage, and both top bars expose `A-`/`A+`.
 - `practice-defaults` configures `Show Timer in Practice` and `Instant Answer Reveal`, seeding `Practice Builder` and hiding the `ExamTopBar` timer in `PracticeMode` when disabled.
 - `default-playback-speed` selects `0.8x`, `1.0x`, `1.2x`, or `1.5x` and applies it on audio load and immediately when a track is loaded.
 
@@ -21,7 +21,7 @@ Preconditions:
 - Run from `apps/ak_cet4` with resolved Flutter dependencies and mirror environment variables.
 
 - **Bilingual switch, persistence, and preference effects.** Run `flutter test --timeout 45s test/settings_localization_test.dart --plain-name 'SettingsDialog opens from Library and ExamTopBar'`. It opens Settings from both Library and Exam, switches EN/ZH live, and verifies preferences survive controller re-initialization.
-- **Language, appearance, and version checks.** Run `flutter test --timeout 45s test/settings_localization_test.dart` to verify `AppLanguage.fromCode`, `AppVersion` / `pubspec.yaml` parity (`v1.0.0` in Library and `Version v1.0.0` / `版本 v1.0.0` in Settings), dark mode, font scale bounds, `showTimerInPractice`, `instantRevealInPractice`, `defaultPlaybackSpeed`, and `390x844` / `1440x900` layout overflow safety.
+- **Language, appearance, and version checks.** Run `flutter test --timeout 45s test/settings_localization_test.dart` to verify `AppLanguage.fromCode`, `AppVersion` / `pubspec.yaml` parity (`v1.0.0` in Library and `Version v1.0.0` / `版本 v1.0.0` in Settings), dark mode, a single `A+` font-scale step to `110%`, `showTimerInPractice`, `instantRevealInPractice`, `defaultPlaybackSpeed`, and `390x844` / `1440x900` layout overflow safety.
 
 ## Gotchas
 

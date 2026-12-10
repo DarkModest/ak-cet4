@@ -25,10 +25,11 @@ Preconditions:
 - HTTP fallback tests also run under Flutter tests; their Dio adapter fakes the HTTP boundary. They do not contact Bilibili.
 - Note: `_ListeningAudioBar` playback/seek/speed buttons and the `Load Local Audio File` UI dialog do not yet have dedicated widget tests; playback seek/speed at the `MediaKitAudioEngine` boundary is verified via `tool/verify_bili_playback.dart`.
 
-- **Listening questions and playback-safe keyboard behavior.** Run `flutter test --timeout 45s test/shortcuts_focus_test.dart --plain-name 'listening shortcuts pick, eliminate, clear, step, and pause'`. It drives actual `WidgetTester` key events and asserts the question, selected answer, flag, and pause state.
+- **Listening questions and playback-safe keyboard behavior.** Run `flutter test --timeout 45s test/shortcuts_focus_test.dart --plain-name 'listening shortcuts pick, eliminate, clear, step, and pause'`. It drives actual `WidgetTester` key events and asserts the question, selected answer, flag, and exam pause veil; audio play/pause itself has no widget test.
 - **Tier-1 HTTP stream and cookie forwarding.** Run `flutter test --timeout 45s test/bili_audio_fetcher_test.dart --plain-name 'tier 1 picks lowest-bandwidth dash audio and forwards SESSDATA'`; the fake adapter asserts chosen stream and cookie behavior.
 - **Fallback tiers.** Run the same test file with `--plain-name 'falls back to desktop HTML playinfo when tier 1 yields no audio'` and `--plain-name 'falls back to mobile HTML when tier 1 and tier 2 fail'`. Each test asserts its configured fake response path.
-- **Partial-file recovery.** Run with `--plain-name 'resumes a seeded .part file with HTTP 206 Range and promotes it'`; the adapter test checks Range resume and final-file promotion.
+- **Partial-file recovery.** Run with `--plain-name 'resumes a seeded .part file with HTTP 206 Range and promotes it'`; the adapter test checks Range resume and final-file promotion. Also run `--plain-name 'HTTP 416 clears a stale .part and retries from byte zero'`.
+- **Backup stream failover.** Run with `--plain-name 'falls back to backupUrl on same tier when primary baseUrl fails'` and `--plain-name 'falls back to durl backup_url when durl primary url fails'`; each asserts the next candidate in the failover order.
 
 ## Gotchas
 
