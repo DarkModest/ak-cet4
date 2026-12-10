@@ -553,6 +553,7 @@ void main() {
       expect(md, contains('| 序号 | 类型 | 说明 |'));
       expect(md, contains('| 1 | article | "to university"'));
       expect(md, contains('**错误类型分布:**'));
+      expect(md, contains('### 语法检测结果 (共 ${result.wErrors.length} 处)'));
       expect(md, contains('- chinglish: 2 处'));
       expect(
         md,
@@ -620,6 +621,52 @@ void main() {
         '### 4. 备考建议',
         '### 5. 提分预测',
       ]);
+    });
+
+    test('strict mock prompt marks the grammar table as machine heuristics',
+        () {
+      final String md =
+          _fixturePrompt(_buildFixturePaper(), const StrictMockMode());
+
+      const String candidatesBullet =
+          '- 下面的语法检测表格由程序按固定规则匹配生成，只是候选项：逐条复核，明显不成立的直接删掉，不要当成既成事实写进报告';
+      const String emptyBullet =
+          '- 表格里的"未作答"（empty）只说明该篇没有可检测的内容，不是语法错误，不要计入错误分类、不要作为例句';
+      const String classifyBullet = '- 将写作和翻译中的语法错误归类统计';
+
+      expect(md, contains(candidatesBullet));
+      expect(md, contains(emptyBullet));
+      expect(
+          md.indexOf(candidatesBullet), lessThan(md.indexOf(classifyBullet)));
+      expect(md.indexOf(emptyBullet), lessThan(md.indexOf(classifyBullet)));
+    });
+
+    test('an empty draft says no check ran and hides the empty row', () {
+      final ExamPaper paper = _buildFixturePaper();
+      final GradingResult result = ExamGrader.grade(
+        paper: paper,
+        writingDraft: '',
+        translationDraft: '',
+        listeningAnswers: const <QuestionNum, String>{},
+        readingAnswers: const <QuestionNum, String>{},
+        hasAudio: false,
+      );
+      expect(result.wErrors.single.type, GrammarErrorType.empty);
+      expect(result.tErrors.single.type, GrammarErrorType.empty);
+
+      final String md = MarkdownReportBuilder.build(
+        paper: paper,
+        state: ExamState(paper: paper),
+        result: result,
+        reportDate: DateTime(2026, 11, 28),
+      );
+
+      expect(md, contains('未作答：提交内容为空或过短，未进行语法检测。'));
+      expect(md, isNot(contains('未作答 — 提交内容为空')));
+      expect(md, isNot(contains('| empty |')));
+      expect(md, isNot(contains('- empty:')));
+      expect(md, isNot(contains('### 语法检测结果 (共')));
+      expect(md, contains('### 语法检测结果\n未作答：'));
     });
 
     test('renders no-audio and no-key branches accurately', () {
