@@ -226,7 +226,8 @@ void main() {
       expect(shortErrs.first.message, '内容过短 (仅5词)，无法有效评分');
     });
 
-    test('detectErrors matches baseline_results.json wErrors across all 6 types',
+    test(
+        'detectErrors matches baseline_results.json wErrors across all 6 types',
         () {
       const String sampleEssay =
           'Yesterday he go to university and pay attention on this problem. '
@@ -251,7 +252,8 @@ void main() {
       );
     });
 
-    test('detectErrors respects allowlists, lookbehind, inflections, and tense verbs',
+    test(
+        'detectErrors respects allowlists, lookbehind, inflections, and tense verbs',
         () {
       const String cleanEssay =
           'In conclusion, it is important to mention that he can go to education '
@@ -330,7 +332,8 @@ void main() {
       expect(noAudio.hasAudio, isFalse);
     });
 
-    test('normalizes cloze words and letters and applies user key overrides', () {
+    test('normalizes cloze words and letters and applies user key overrides',
+        () {
       final ExamPaper paper = _buildFixturePaper();
 
       final GradingResult result = ExamGrader.grade(
@@ -358,18 +361,19 @@ void main() {
       expect(l1.isCorrect, isTrue);
       expect(l1.correctAnswer, 'D');
 
-      final QuestionGradeDetail q26 = result.rDetails
-          .firstWhere((QuestionGradeDetail d) => d.num == const QuestionNum(26));
+      final QuestionGradeDetail q26 = result.rDetails.firstWhere(
+          (QuestionGradeDetail d) => d.num == const QuestionNum(26));
       expect(q26.userAnswer, 'B');
       expect(q26.isCorrect, isTrue);
 
-      final QuestionGradeDetail q27 = result.rDetails
-          .firstWhere((QuestionGradeDetail d) => d.num == const QuestionNum(27));
+      final QuestionGradeDetail q27 = result.rDetails.firstWhere(
+          (QuestionGradeDetail d) => d.num == const QuestionNum(27));
       expect(q27.userAnswer, 'C');
       expect(q27.isCorrect, isTrue);
     });
 
-    test('handles papers with no keys by recording answers without grading', () {
+    test('handles papers with no keys by recording answers without grading',
+        () {
       final ExamPaper base = _buildFixturePaper();
       final ExamPaper keylessPaper = ExamPaper(
         summary: base.summary,
@@ -403,7 +407,8 @@ void main() {
       expect(result.rDetails.single.userAnswer, 'B');
     });
 
-    test('trims and uppercases listening and reading answers in keyed and keyless modes',
+    test(
+        'trims and uppercases listening and reading answers in keyed and keyless modes',
         () {
       final ExamPaper base = _buildFixturePaper();
       final GradingResult keyed = ExamGrader.grade(
@@ -423,13 +428,15 @@ void main() {
       expect(keyed.lDetails.first.isCorrect, isTrue);
       expect(
         keyed.rDetails
-            .firstWhere((QuestionGradeDetail d) => d.num == const QuestionNum(26))
+            .firstWhere(
+                (QuestionGradeDetail d) => d.num == const QuestionNum(26))
             .isCorrect,
         isTrue,
       );
       expect(
         keyed.rDetails
-            .firstWhere((QuestionGradeDetail d) => d.num == const QuestionNum(27))
+            .firstWhere(
+                (QuestionGradeDetail d) => d.num == const QuestionNum(27))
             .isCorrect,
         isTrue,
       );
@@ -466,7 +473,8 @@ void main() {
   });
 
   group('MarkdownReportBuilder', () {
-    test('builds complete report with system instruction, cloze context, and grammar tables',
+    test(
+        'builds complete report with system instruction, cloze context, and grammar tables',
         () {
       final ExamPaper paper = _buildFixturePaper();
       const String writingDraft =
@@ -530,10 +538,70 @@ void main() {
       expect(md, contains('- chinglish: 2 处'));
       expect(
         md,
-        contains('Q26. Students should ___ their goals with effort and 27 every challenge.'),
+        contains(
+            'Q26. Students should ___ their goals with effort and 27 every challenge.'),
       );
       expect(md, contains('````\n$writingDraft\n````'));
       expect(md, contains('CET-4 全真模拟考试平台 (v1.3.1)'));
+    });
+
+    test('keeps five report parts and lists Translation last everywhere', () {
+      final ExamPaper paper = _buildFixturePaper();
+      const String cleanDraft =
+          'Artificial intelligence helps students learn faster and better every day.';
+      final GradingResult result = ExamGrader.grade(
+        paper: paper,
+        writingDraft: cleanDraft,
+        translationDraft: cleanDraft,
+        listeningAnswers: <QuestionNum, String>{
+          for (int i = 1; i <= 15; i++) QuestionNum(i): 'A',
+        },
+        readingAnswers: const <QuestionNum, String>{QuestionNum(26): 'B'},
+        hasAudio: true,
+      );
+      final String md = MarkdownReportBuilder.build(
+        paper: paper,
+        state: ExamState(
+          paper: paper,
+          writingDraft: cleanDraft,
+          translationDraft: cleanDraft,
+        ),
+        result: result,
+        reportDate: DateTime(2026, 11, 28),
+      );
+
+      void expectInOrder(String surface, List<String> markers) {
+        int previous = -1;
+        for (final String marker in markers) {
+          final int at = md.indexOf(marker);
+          expect(
+            at,
+            greaterThan(previous),
+            reason: '$surface: "$marker" is missing or out of order',
+          );
+          previous = at;
+        }
+      }
+
+      expectInOrder('per-type requirements', <String>[
+        '**写作（Writing）：**',
+        '**听力（Listening）（如有）：**',
+        '**阅读（Reading）：**',
+        '**翻译（Translation）：**',
+      ]);
+      expectInOrder('report sections', <String>[
+        '## 写作 (Writing)',
+        '## 听力 (Listening)',
+        '## 阅读 (Reading)',
+        '## 翻译 (Translation)',
+      ]);
+      expectInOrder('report parts', <String>[
+        '### 1. 总览分析',
+        '### 2. 逐题型深度分析',
+        '### 3. 语法错误分类讲解',
+        '### 4. 备考建议',
+        '### 5. 提分预测',
+      ]);
     });
 
     test('renders no-audio and no-key branches accurately', () {
@@ -577,7 +645,8 @@ void main() {
       expect(md, contains('未检测到明显语法错误。'));
     });
 
-    test('renders delimited cloze blanks as ___ and prioritizes delimited context over bare numbers',
+    test(
+        'renders delimited cloze blanks as ___ and prioritizes delimited context over bare numbers',
         () {
       final ExamPaper base = _buildFixturePaper();
       final ExamPaper paper = ExamPaper(
@@ -637,7 +706,8 @@ void main() {
 
     test('StrictMockMode keeps every section and requirement in the prompt',
         () {
-      final String md = _fixturePrompt(_buildFixturePaper(), const StrictMockMode());
+      final String md =
+          _fixturePrompt(_buildFixturePaper(), const StrictMockMode());
 
       expect(md, contains('报告需包含以下五个部分：'));
       expect(md, isNot(contains('练习范围')));

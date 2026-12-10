@@ -298,14 +298,16 @@ abstract final class MarkdownReportBuilder {
               paper.readingQuestionSubType(d.num) == ReadingSubType.careful)
           .toList();
       final List<QuestionGradeDetail> otherQs = scopedReading
-          .where(
-              (QuestionGradeDetail d) => paper.readingQuestionSubType(d.num) == null)
+          .where((QuestionGradeDetail d) =>
+              paper.readingQuestionSubType(d.num) == null)
           .toList();
       if (clozeQs.isNotEmpty) {
-        readDetailBuf.write('\n**选词填空答题卡:**\n${clozeQs.map(fmtQ).join('\n')}\n');
+        readDetailBuf
+            .write('\n**选词填空答题卡:**\n${clozeQs.map(fmtQ).join('\n')}\n');
       }
       if (matchQs.isNotEmpty) {
-        readDetailBuf.write('\n**段落匹配答题卡:**\n${matchQs.map(fmtQ).join('\n')}\n');
+        readDetailBuf
+            .write('\n**段落匹配答题卡:**\n${matchQs.map(fmtQ).join('\n')}\n');
       }
       if (carefulQs.isNotEmpty) {
         readDetailBuf
@@ -378,9 +380,8 @@ abstract final class MarkdownReportBuilder {
           : _scoreExplanation(scope: scope, result: result));
 
     if (scope.hasWriting) {
-      final String promptText = paper.writingPrompt.isNotEmpty
-          ? paper.writingPrompt
-          : '(未识别到写作题目)';
+      final String promptText =
+          paper.writingPrompt.isNotEmpty ? paper.writingPrompt : '(未识别到写作题目)';
       final String writingBody =
           state.writingDraft.isNotEmpty ? state.writingDraft : '(未作答)';
       out
@@ -397,9 +398,7 @@ abstract final class MarkdownReportBuilder {
       out
         ..write('## 听力 (Listening)\n')
         ..write(
-          result.hasAudio
-              ? '$listenRawMD\n$listenMD\n'
-              : '听力部分已跳过（未上传音频文件）。\n',
+          result.hasAudio ? '$listenRawMD\n$listenMD\n' : '听力部分已跳过（未上传音频文件）。\n',
         );
     }
 
@@ -408,16 +407,16 @@ abstract final class MarkdownReportBuilder {
     }
 
     if (scope.hasTranslation) {
-      final String translationPrompt = paper.translationZh.isNotEmpty
-          ? paper.translationZh
-          : '(未识别到翻译原文)';
+      final String translationPrompt =
+          paper.translationZh.isNotEmpty ? paper.translationZh : '(未识别到翻译原文)';
       final String translationBody =
           state.translationDraft.isNotEmpty ? state.translationDraft : '(未作答)';
       out
         ..write('## 翻译 (Translation)\n\n')
         ..write('### 中文原文\n$translationPrompt\n\n')
         ..write('### 学生译文全文\n$tFence\n$translationBody\n$tFence\n\n')
-        ..write('字数: ${GrammarChecker.countWords(state.translationDraft)} 词\n\n')
+        ..write(
+            '字数: ${GrammarChecker.countWords(state.translationDraft)} 词\n\n')
         ..write('### 语法检测结果 (共 ${result.tErrors.length} 处)\n$tErrDetail\n\n');
     }
 
@@ -440,8 +439,9 @@ abstract final class MarkdownReportBuilder {
     }
     return <QuestionGradeDetail>[
       for (final QuestionGradeDetail detail in result.rDetails)
-        if (paper.readingQuestionSubType(detail.num) case final ReadingSubType
-            subType when scope.includesReading(subType))
+        if (paper.readingQuestionSubType(detail.num)
+            case final ReadingSubType subType
+            when scope.includesReading(subType))
           detail,
     ];
   }
@@ -458,8 +458,7 @@ abstract final class MarkdownReportBuilder {
       '- 试卷来源: $paperName',
       if (!scope.isFullMock) '- 练习范围: ${scope.label}',
       '- 是否提供标准答案: ${_keyAvailability(scope, result)}',
-      if (scope.hasListening)
-        '- 是否包含听力: ${result.hasAudio ? '是' : '否（跳过）'}',
+      if (scope.hasListening) '- 是否包含听力: ${result.hasAudio ? '是' : '否（跳过）'}',
       '- 各 Section 实际用时: ${_elapsedSummary(scope, state, result)}',
     ];
     return '${lines.join('\n')}\n';
@@ -548,8 +547,7 @@ abstract final class MarkdownReportBuilder {
   }) {
     final List<String> autoGraded = scope.autoGradedNames;
     final List<String> referenceScores = scope.referenceScoreNames;
-    final StringBuffer buf = StringBuffer('\n## 得分说明\n')
-      ..write('未提供标准答案');
+    final StringBuffer buf = StringBuffer('\n## 得分说明\n')..write('未提供标准答案');
     if (autoGraded.isNotEmpty) {
       buf.write('，${autoGraded.join('/')}无法自动判分');
     }
@@ -584,8 +582,12 @@ abstract final class MarkdownReportBuilder {
     if (scope.hasWriting) {
       buf.write(_writingRequirements);
     }
-    if (scope.hasTranslation) {
-      buf.write(_translationRequirements);
+    if (scope.hasListening) {
+      buf
+        ..write(scope.isFullMock
+            ? '**听力（Listening）（如有）：**\n'
+            : '**听力（Listening）：**\n')
+        ..write(_listeningRequirements);
     }
     if (scope.hasReading) {
       buf
@@ -601,12 +603,8 @@ abstract final class MarkdownReportBuilder {
             : '')
         ..write('\n');
     }
-    if (scope.hasListening) {
-      buf
-        ..write(scope.isFullMock
-            ? '**听力（Listening）（如有）：**\n'
-            : '**听力（Listening）：**\n')
-        ..write(_listeningRequirements);
+    if (scope.hasTranslation) {
+      buf.write(_translationRequirements);
     }
     if (hasGrammarPart) {
       buf
@@ -766,10 +764,9 @@ abstract final class MarkdownReportBuilder {
 
 ''';
 
-  static const String _translationRequirements = '''**翻译（Translation）：**
-- 对照中文原文，检查是否漏译、错译关键信息点
-- 指出最明显的 3-5 处英文表达问题
-- 评估是否恰当处理了中文特有的表达方式（如四字格、无主语句等）
+  static const String _listeningRequirements = '''
+- 分析错误是否集中在某个 Section（新闻/长对话/短文）
+- 判断主要障碍是语音辨识、词汇量、还是信息加工速度
 
 ''';
 
@@ -782,9 +779,10 @@ abstract final class MarkdownReportBuilder {
   static const String _carefulRequirement =
       '- 仔细阅读：逐题分析错因——是没看懂原文关键句？看懂了但选项理解有偏差？还是纯词汇障碍？对每道错题，具体指出是哪个词、哪个句子没理解对\n';
 
-  static const String _listeningRequirements = '''
-- 分析错误是否集中在某个 Section（新闻/长对话/短文）
-- 判断主要障碍是语音辨识、词汇量、还是信息加工速度
+  static const String _translationRequirements = '''**翻译（Translation）：**
+- 对照中文原文，检查是否漏译、错译关键信息点
+- 指出最明显的 3-5 处英文表达问题
+- 评估是否恰当处理了中文特有的表达方式（如四字格、无主语句等）
 
 ''';
 
