@@ -147,6 +147,55 @@ ExamPaper _buildFixturePaper() {
   );
 }
 
+const String _fixtureWritingDraft =
+    'Yesterday he go to university and pay attention on this problem. '
+    'Protect enviroment because more and more people live in the modern society.';
+const String _fixtureTranslationDraft =
+    'Teachers are highly respected in Chinese culture because they pass on knowledge '
+    'to young students today.';
+const Map<QuestionNum, String> _fixtureListeningAnswers = <QuestionNum, String>{
+  QuestionNum(1): 'A',
+};
+const Map<QuestionNum, String> _fixtureReadingAnswers = <QuestionNum, String>{};
+
+GradingResult _gradeFixturePaper(
+  ExamPaper paper, {
+  Map<QuestionNum, String> readingAnswers = _fixtureReadingAnswers,
+}) =>
+    ExamGrader.grade(
+      paper: paper,
+      writingDraft: _fixtureWritingDraft,
+      translationDraft: _fixtureTranslationDraft,
+      listeningAnswers: _fixtureListeningAnswers,
+      readingAnswers: readingAnswers,
+      hasAudio: true,
+    );
+
+String _fixturePrompt(
+  ExamPaper paper,
+  SessionMode mode, {
+  Map<QuestionNum, String> readingAnswers = _fixtureReadingAnswers,
+}) =>
+    MarkdownReportBuilder.build(
+      paper: paper,
+      state: ExamState(
+        paper: paper,
+        mode: mode,
+        writingDraft: _fixtureWritingDraft,
+        translationDraft: _fixtureTranslationDraft,
+        listeningAnswers: _fixtureListeningAnswers,
+        readingAnswers: readingAnswers,
+        sectionElapsed: const <SectionKind, Millis>{
+          SectionKind.writing: Millis(125000),
+          SectionKind.listening: Millis(600000),
+          SectionKind.reading: Millis(1805000),
+          SectionKind.translation: Millis(900000),
+        },
+      ),
+      result: _gradeFixturePaper(paper, readingAnswers: readingAnswers),
+      reportDate: DateTime(2026, 11, 28),
+    );
+
 void main() {
   final Map<String, dynamic> baseline = _loadBaselineResults();
   final Map<String, dynamic> fixture =
@@ -584,6 +633,216 @@ void main() {
       expect(md, isNot(contains('[___]')));
       expect(md, contains('Q27. Next ___ follows 28.'));
       expect(md, contains('Q28. Next (27) follows ___.'));
+    });
+
+    test('StrictMockMode keeps every section and requirement in the prompt',
+        () {
+      final String md = _fixturePrompt(_buildFixturePaper(), const StrictMockMode());
+
+      expect(md, contains('报告需包含以下五个部分：'));
+      expect(md, isNot(contains('练习范围')));
+      expect(md, contains('- 总分:'));
+      for (final String expected in <String>[
+        '## 写作 (Writing)',
+        '## 听力 (Listening)',
+        '## 阅读 (Reading)',
+        '## 翻译 (Translation)',
+        '**写作（Writing）：**',
+        '**翻译（Translation）：**',
+        '**阅读（Reading）：**',
+        '**听力（Listening）（如有）：**',
+        '- 选词填空：',
+        '- 段落匹配：',
+        '- 仔细阅读：',
+        '- 是否提供标准答案: 是（听力/阅读可自动判分）',
+        '- 各 Section 实际用时: 写作 2 分 5 秒 / 听力 10 分 0 秒 / 阅读 30 分 5 秒 / 翻译 15 分 0 秒',
+      ]) {
+        expect(md, contains(expected), reason: expected);
+      }
+    });
+
+    test('PracticeMode covering everything matches the strict mock prompt', () {
+      final ExamPaper paper = _buildFixturePaper();
+
+      expect(
+        _fixturePrompt(
+          paper,
+          const PracticeMode(sections: <SectionKind>{
+            SectionKind.writing,
+            SectionKind.listening,
+            SectionKind.reading,
+            SectionKind.translation,
+          }),
+        ),
+        _fixturePrompt(paper, const StrictMockMode()),
+      );
+    });
+
+    test('writing-only practice drops the other sections and requirements', () {
+      final String md = _fixturePrompt(
+        _buildFixturePaper(),
+        const PracticeMode(sections: <SectionKind>{SectionKind.writing}),
+      );
+
+      expect(md, contains('## 写作 (Writing)'));
+      expect(md, contains('- 练习范围: 写作'));
+      expect(md, contains('**写作（Writing）：**'));
+      expect(md, contains('- 是否提供标准答案: 是（本次练习只有写作的语法检测参考分）'));
+      expect(md, contains('- 各 Section 实际用时: 写作 2 分 5 秒'));
+      expect(md, isNot(contains('- 总分:')));
+      for (final String absent in <String>[
+        '## 听力 (Listening)',
+        '## 阅读 (Reading)',
+        '## 翻译 (Translation)',
+        '**听力（Listening）',
+        '**阅读（Reading）',
+        '**翻译（Translation）',
+        '- 选词填空：',
+        '- 段落匹配：',
+        '- 仔细阅读：',
+        '选词填空 (Section A)',
+      ]) {
+        expect(md, isNot(contains(absent)), reason: absent);
+      }
+    });
+
+    test('cloze-only practice keeps only the cloze part of reading', () {
+      final ExamPaper paper = _buildFixturePaper();
+      final int clozeTotal = paper.cloze!.blankNums.length;
+      final String md = _fixturePrompt(
+        paper,
+        const PracticeMode(
+          sections: <SectionKind>{SectionKind.reading},
+          readingSubTypes: <ReadingSubType>{ReadingSubType.cloze},
+        ),
+      );
+
+      expect(md, contains('- 练习范围: 阅读（选词填空）'));
+      expect(md, contains('### 选词填空 (Section A)'));
+      expect(md, contains('**选词填空答题卡:**'));
+      expect(md, contains('- 选词填空：'));
+      expect(md, contains('(正确 0 / $clozeTotal)'));
+      expect(md, contains('- 正确: 0 / $clozeTotal'));
+      for (final String absent in <String>[
+        '### 段落匹配',
+        '### 仔细阅读',
+        '段落匹配答题卡',
+        '仔细阅读答题卡',
+        '- 段落匹配：',
+        '- 仔细阅读：',
+        '## 写作 (Writing)',
+        '## 听力 (Listening)',
+        '## 翻译 (Translation)',
+        '- 总分:',
+      ]) {
+        expect(md, isNot(contains(absent)), reason: absent);
+      }
+    });
+
+    test('match and careful practice keeps exactly those two parts', () {
+      final ExamPaper paper = _buildFixturePaper();
+      final int scopedTotal = paper.match!.statements.length +
+          paper.careful!.passages.fold<int>(
+            0,
+            (int sum, CarefulPassage p) => sum + p.questions.length,
+          );
+      final String md = _fixturePrompt(
+        paper,
+        const PracticeMode(
+          sections: <SectionKind>{SectionKind.reading},
+          readingSubTypes: <ReadingSubType>{
+            ReadingSubType.match,
+            ReadingSubType.careful,
+          },
+        ),
+      );
+
+      expect(md, contains('- 练习范围: 阅读（段落匹配、仔细阅读）'));
+      expect(md, contains('### 段落匹配 (Section B)'));
+      expect(md, contains('### 仔细阅读 (Section C)'));
+      expect(md, contains('**段落匹配答题卡:**'));
+      expect(md, contains('**仔细阅读答题卡:**'));
+      expect(md, contains('- 段落匹配：'));
+      expect(md, contains('- 仔细阅读：'));
+      expect(md, contains('- 正确: 0 / $scopedTotal'));
+      expect(md, contains('报告需包含以下四个部分：'));
+      expect(md, isNot(contains('语法错误分类讲解')));
+      for (final String absent in <String>[
+        '### 选词填空 (Section A)',
+        '选词填空答题卡',
+        '- 选词填空：',
+        '**写作（Writing）：**',
+        '**翻译（Translation）：**',
+        '**听力（Listening）',
+        '## 写作 (Writing)',
+        '## 听力 (Listening)',
+        '## 翻译 (Translation)',
+      ]) {
+        expect(md, isNot(contains(absent)), reason: absent);
+      }
+    });
+
+    test('listening plus translation practice drops writing and reading', () {
+      final ExamPaper paper = _buildFixturePaper();
+      final GradingResult result = _gradeFixturePaper(paper);
+      final String md = _fixturePrompt(
+        paper,
+        const PracticeMode(
+          sections: <SectionKind>{
+            SectionKind.listening,
+            SectionKind.translation,
+          },
+        ),
+      );
+
+      expect(md, contains('- 练习范围: 听力、翻译'));
+      expect(md, contains('## 听力 (Listening)'));
+      expect(md, contains('## 翻译 (Translation)'));
+      expect(md, contains('- 是否包含听力: 是'));
+      expect(md, contains('**听力（Listening）：**'));
+      expect(md, contains('- 听力: ${result.l710} / 248.5'));
+      expect(md, contains('- 翻译: ${result.t710} / 106.5'));
+      expect(md, isNot(contains('**听力（Listening）（如有）：**')));
+      expect(md, isNot(contains('- 写作: ')));
+      expect(md, isNot(contains('- 阅读: ')));
+      expect(md, isNot(contains('## 写作 (Writing)')));
+      expect(md, isNot(contains('## 阅读 (Reading)')));
+    });
+
+    test('practice prompt without an answer key scopes the score note', () {
+      final ExamPaper base = _buildFixturePaper();
+      final ExamPaper keylessPaper = ExamPaper(
+        summary: base.summary,
+        writingPrompt: base.writingPrompt,
+        listeningSections: base.listeningSections,
+        cloze: base.cloze,
+        match: base.match,
+        careful: base.careful,
+        translationZh: base.translationZh,
+        listeningKeys: const <QuestionNum, String>{},
+        readingKeys: const <QuestionNum, String>{},
+        references: base.references,
+      );
+      final String md = _fixturePrompt(
+        keylessPaper,
+        const PracticeMode(
+          sections: <SectionKind>{SectionKind.reading},
+          readingSubTypes: <ReadingSubType>{ReadingSubType.cloze},
+        ),
+        readingAnswers: const <QuestionNum, String>{
+          QuestionNum(26): 'achieve',
+        },
+      );
+
+      expect(md, contains('## 得分说明'));
+      expect(
+        md,
+        contains('未提供标准答案，阅读无法自动判分，本次练习的作答仅作记录，没有参考分。'),
+      );
+      expect(md, contains('### 答题详情（无标准答案，仅记录你的作答）'));
+      expect(md, isNot(contains('## 得分总览')));
+      expect(md, isNot(contains('- 写作参考分')));
+      expect(md, isNot(contains('- 翻译参考分')));
     });
   });
 }
