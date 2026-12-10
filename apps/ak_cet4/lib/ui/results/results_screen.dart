@@ -101,6 +101,13 @@ class _ResultsScreenState extends State<ResultsScreen> {
         }
 
         final GradingResult result = controller.currentReport()!.result;
+        final ReportScope scope = ReportScope.of(state.mode);
+        final SectionScorecard scorecard = SectionScorecard.of(
+          paper: paper,
+          state: state,
+          result: result,
+          scope: scope,
+        );
 
         final List<_EditableKeyTarget> missingKeyTargets =
             _collectMissingKeyTargets(paper, result.hasAudio, s);
@@ -125,6 +132,8 @@ class _ResultsScreenState extends State<ResultsScreen> {
                             tokens,
                             state,
                             result,
+                            scope,
+                            scorecard,
                             s,
                           ),
                           const SizedBox(height: 16),
@@ -272,29 +281,27 @@ class _ResultsScreenState extends State<ResultsScreen> {
     );
   }
 
+  /// The score card.
+  ///
+  /// A strict mock shows the 710 total, its tier, and a pass/fail colour. A
+  /// practice run shows only the sections it covered, each on its own, with no
+  /// total, no tier, and no pass/fail colour: it did not sit the exam, so a
+  /// verdict would be a claim it never earned.
   Widget _buildScoreBreakdownCard(
     AkCet4Tokens tokens,
     ExamState state,
     GradingResult result,
+    ReportScope scope,
+    SectionScorecard scorecard,
     AppStrings s,
   ) {
-    final int totalHits =
-        (result.hasAudio ? result.lCorrect : 0) + result.rCorrect;
-    final int totalObj =
-        (result.hasAudio ? result.lTotal : 0) + result.rTotal;
-    final String accuracyStr =
-        totalObj > 0 ? '${(totalHits / totalObj * 100).round()}%' : '—';
+    final String accuracyStr = scorecard.objectiveGraded > 0
+        ? '${(scorecard.objectiveCorrect / scorecard.objectiveGraded * 100).round()}%'
+        : '—';
     final int totalMs = state.sectionElapsed.values.fold<int>(
       0,
       (int acc, Millis m) => acc + m.value,
     );
-    final Color totalColor =
-        result.total710 >= 425 ? tokens.statusPass : tokens.statusError;
-    final String tierLabel = result.total710 >= 500
-        ? s.tierStrong
-        : result.total710 >= 425
-            ? s.tierPassing
-            : s.tierBelow;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -312,54 +319,9 @@ class _ResultsScreenState extends State<ResultsScreen> {
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    s.scoreBreakdownTitle,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: tokens.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: <Widget>[
-                      Text(
-                        '${result.total710}',
-                        style: AkCet4Theme.tabularStyle(
-                          TextStyle(
-                            fontSize: 36,
-                            fontWeight: FontWeight.w800,
-                            color: totalColor,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        '/ 710',
-                        style: AkCet4Theme.tabularStyle(
-                          TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: tokens.textMuted,
-                          ),
-                        ),
-                      ),
-                      _buildTag(
-                        label: tierLabel,
-                        fg: totalColor,
-                        bg: result.total710 >= 425
-                            ? tokens.statusPassBg
-                            : tokens.statusErrorBg,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+              scope.showsTotal710
+                  ? _buildTotal710Headline(tokens, result, s)
+                  : _buildPracticeHeadline(tokens, scope, s),
               Wrap(
                 spacing: 16,
                 runSpacing: 8,
@@ -367,7 +329,8 @@ class _ResultsScreenState extends State<ResultsScreen> {
                   _buildMetricPill(
                     tokens,
                     label: s.objectiveHitsLabel,
-                    value: '$totalHits / $totalObj',
+                    value:
+                        '${scorecard.objectiveCorrect} / ${scorecard.objectiveGraded}',
                   ),
                   _buildMetricPill(
                     tokens,
@@ -383,7 +346,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
               ),
             ],
           ),
-          if (!result.hasAudio) ...<Widget>[
+          if (scope.showsTotal710 && !result.hasAudio) ...<Widget>[
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(10),
@@ -400,6 +363,21 @@ class _ResultsScreenState extends State<ResultsScreen> {
                     color: tokens.statusFlag,
                   ),
                 ),
+              ),
+            ),
+          ],
+          if (!scope.showsTotal710) ...<Widget>[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: tokens.bgPage,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: tokens.borderHairline),
+              ),
+              child: Text(
+                s.noTotal710Note,
+                style: TextStyle(fontSize: 12, color: tokens.textSecondary),
               ),
             ),
           ],
@@ -435,55 +413,144 @@ class _ResultsScreenState extends State<ResultsScreen> {
                 spacing: spacing,
                 runSpacing: spacing,
                 children: <Widget>[
-                  SizedBox(
-                    width: itemWidth,
-                    child: _buildSubScoreTile(
-                      tokens,
-                      title: s.sectionName(SectionKind.writing),
-                      score: '${result.w710}',
-                      maxScore: '106.5',
-                      detail: s.est15Detail(result.writing15),
+                  for (final SectionScore score in scorecard.scores)
+                    SizedBox(
+                      width: itemWidth,
+                      child: _buildSectionScoreTile(tokens, score, s),
                     ),
-                  ),
-                  SizedBox(
-                    width: itemWidth,
-                    child: _buildSubScoreTile(
-                      tokens,
-                      title: s.sectionName(SectionKind.listening),
-                      score: result.hasAudio ? '${result.l710}' : '—',
-                      maxScore: '248.5',
-                      detail: result.hasAudio
-                          ? s.correctCountDetail(result.lCorrect, result.lTotal)
-                          : s.skippedListeningDetail,
-                    ),
-                  ),
-                  SizedBox(
-                    width: itemWidth,
-                    child: _buildSubScoreTile(
-                      tokens,
-                      title: s.sectionName(SectionKind.reading),
-                      score: '${result.r710}',
-                      maxScore: '248.5',
-                      detail:
-                          s.correctCountDetail(result.rCorrect, result.rTotal),
-                    ),
-                  ),
-                  SizedBox(
-                    width: itemWidth,
-                    child: _buildSubScoreTile(
-                      tokens,
-                      title: s.sectionName(SectionKind.translation),
-                      score: '${result.t710}',
-                      maxScore: '106.5',
-                      detail: s.est15Detail(result.translation15),
-                    ),
-                  ),
                 ],
               );
             },
           ),
         ],
       ),
+    );
+  }
+
+  /// The 710 headline a strict mock earns: total, tier, pass/fail colour.
+  Widget _buildTotal710Headline(
+    AkCet4Tokens tokens,
+    GradingResult result,
+    AppStrings s,
+  ) {
+    final Color totalColor =
+        result.total710 >= 425 ? tokens.statusPass : tokens.statusError;
+    final String tierLabel = result.total710 >= 500
+        ? s.tierStrong
+        : result.total710 >= 425
+            ? s.tierPassing
+            : s.tierBelow;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          s.scoreBreakdownTitle,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: tokens.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: <Widget>[
+            Text(
+              '${result.total710}',
+              style: AkCet4Theme.tabularStyle(
+                TextStyle(
+                  fontSize: 36,
+                  fontWeight: FontWeight.w800,
+                  color: totalColor,
+                ),
+              ),
+            ),
+            Text(
+              '/ 710',
+              style: AkCet4Theme.tabularStyle(
+                TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: tokens.textMuted,
+                ),
+              ),
+            ),
+            _buildTag(
+              label: tierLabel,
+              fg: totalColor,
+              bg: result.total710 >= 425
+                  ? tokens.statusPassBg
+                  : tokens.statusErrorBg,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// The practice headline: the practised scope, and no 710 anywhere.
+  Widget _buildPracticeHeadline(
+    AkCet4Tokens tokens,
+    ReportScope scope,
+    AppStrings s,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          s.practiceScoreTitle,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: tokens.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 4),
+        _buildTag(
+          label: scope.label,
+          fg: tokens.accent,
+          bg: tokens.accentTint,
+        ),
+      ],
+    );
+  }
+
+  /// One practised section's own result, or why it earned none.
+  Widget _buildSectionScoreTile(
+    AkCet4Tokens tokens,
+    SectionScore score,
+    AppStrings s,
+  ) {
+    final String title = s.sectionName(score.section);
+    final String value;
+    final String detail;
+    switch (score.state) {
+      case SectionScoreState.skipped:
+        value = '—';
+        detail = score.section == SectionKind.listening
+            ? s.skippedListeningDetail
+            : s.notAttemptedLabel;
+      case SectionScoreState.blank:
+        value = s.notAttemptedLabel;
+        detail = '0 / ${score.max710Text}';
+      case SectionScoreState.noKey:
+        value = '—';
+        detail = s.noObjectiveKeysWarning;
+      case SectionScoreState.scored:
+        value = '${score.points710} / ${score.max710Text}';
+        final int? score15 = score.score15;
+        detail = score15 != null
+            ? s.est15Detail(score15)
+            : s.correctCountDetail(score.correct, score.graded);
+    }
+    return _buildSubScoreTile(
+      tokens,
+      title: title,
+      score: value,
+      detail: detail,
     );
   }
 
@@ -525,7 +592,6 @@ class _ResultsScreenState extends State<ResultsScreen> {
     AkCet4Tokens tokens, {
     required String title,
     required String score,
-    required String maxScore,
     required String detail,
   }) {
     return Container(
@@ -548,7 +614,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            '$score / $maxScore',
+            score,
             style: AkCet4Theme.tabularStyle(
               TextStyle(
                 fontSize: 17,

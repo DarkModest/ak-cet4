@@ -696,8 +696,24 @@ void main() {
 
       final GradingResult initialResult = _liveResult(controller);
       expect(initialResult.hasAudio, isTrue);
-      expect(find.text('Score Breakdown'), findsOneWidget);
-      expect(find.text('${initialResult.total710}'), findsOneWidget);
+      // A practice run shows its own sections and never a 710 total, a tier,
+      // or a pass/fail verdict.
+      expect(find.text('Section Results'), findsOneWidget);
+      expect(find.text('Score Breakdown'), findsNothing);
+      expect(find.text('${initialResult.total710}'), findsNothing);
+      expect(find.text('/ 710'), findsNothing);
+      expect(find.textContaining('Below 425'), findsNothing);
+      expect(find.textContaining('Passing (425+)'), findsNothing);
+      expect(find.textContaining('Strong (500+)'), findsNothing);
+      expect(
+        find.textContaining('no 710 total and no pass/fail verdict'),
+        findsOneWidget,
+      );
+      // Only the practised sections get a tile: writing, listening, reading.
+      expect(find.text('Writing'), findsOneWidget);
+      expect(find.text('Listening'), findsOneWidget);
+      expect(find.text('Reading'), findsOneWidget);
+      expect(find.text('Translation'), findsNothing);
       expect(
         find.text('Writing 6-Category Grammar Check'),
         findsOneWidget,
@@ -726,8 +742,16 @@ void main() {
       expect(keyedResult.total710, isNot(initialResult.total710));
       await tester.drag(find.byType(ListView).first, const Offset(0, 600));
       await tester.pumpAndSettle();
-      expect(find.text('${keyedResult.total710}'), findsOneWidget);
+      // The edited key moves the reading tile, and still no 710 appears.
+      expect(find.text('${keyedResult.total710}'), findsNothing);
       expect(find.text('${initialResult.total710}'), findsNothing);
+      expect(find.text('/ 710'), findsNothing);
+      // The reading tile carries the scoped cloze score, not the full paper's.
+      expect(
+        find.textContaining('/ 248.5'),
+        findsNWidgets(2),
+        reason: 'listening and reading each carry their own 248.5 tile',
+      );
 
       final Finder referenceButton = find.text('Show [REFERENCE]');
       await tester.ensureVisible(referenceButton);
@@ -782,7 +806,7 @@ void main() {
       expect(find.text('Mastered'), findsOneWidget);
     });
 
-    testWidgets('no-listening grading shows the 461.5 to 710 scale note',
+    testWidgets('a no-listening practice run drops the 461.5 to 710 scale note',
         (WidgetTester tester) async {
       final _FlowHarness harness = await _initializeHarness(tester);
       final AkCet4Controller controller = harness.controller;
@@ -814,20 +838,64 @@ void main() {
       final GradingResult result = _liveResult(controller);
       expect(result.hasAudio, isFalse);
       expect(result.total710, lessThan(710));
+      // The pro-rating note exists only to explain a 710 total, so a practice
+      // run has neither.
+      expect(
+        find.textContaining('Listening was skipped/inactive'),
+        findsNothing,
+      );
+      expect(find.textContaining('/ 461.5'), findsNothing);
+      expect(find.textContaining('pro-rated to'), findsNothing);
+      expect(find.textContaining('/ 710'), findsNothing);
+      expect(find.text('Skipped (461.5 base)'), findsNothing);
+      // Reading was the practised section, so it is the only tile.
+      expect(find.textContaining('/ 248.5'), findsOneWidget);
+      expect(find.text('Listening'), findsNothing);
+      expect(find.text('Writing'), findsNothing);
+      expect(find.text('Translation'), findsNothing);
+    });
+
+    testWidgets('a no-listening strict mock keeps the 461.5 to 710 scale note',
+        (WidgetTester tester) async {
+      final _FlowHarness harness = await _initializeHarness(tester);
+      final AkCet4Controller controller = harness.controller;
+      final PaperSummary summary = _findSummary(
+        controller,
+        'no_listen_2022_12_1',
+      );
+
+      await controller.startExam(summary, const StrictMockMode());
+      await tester.pumpAndSettle();
+
+      controller.dispatch(const SubmitAttempt());
+      await tester.pump();
+      controller.dispatch(
+        const PickOption(num: QuestionNum(26), option: 'A'),
+      );
+      controller.dispatch(const SubmitAttempt());
+      await tester.pump();
+      controller.dispatch(
+        const PickOption(num: QuestionNum(36), option: 'A'),
+      );
+      controller.dispatch(
+        const PickOption(num: QuestionNum(46), option: 'A'),
+      );
+      controller.dispatch(const SubmitAttempt());
+      await tester.pump();
+      controller.dispatch(const SubmitAttempt());
+      await tester.pumpAndSettle();
+
+      final GradingResult result = _liveResult(controller);
+      expect(result.hasAudio, isFalse);
+      expect(find.text('Score Breakdown'), findsOneWidget);
+      expect(find.text('${result.total710}'), findsOneWidget);
+      expect(find.text('/ 710'), findsOneWidget);
       expect(
         find.textContaining('Listening was skipped/inactive'),
         findsOneWidget,
       );
       expect(
-        find.textContaining(
-          '${result.rawSubtotal} / 461.5',
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.textContaining(
-          'pro-rated to ${result.total710} / 710',
-        ),
+        find.textContaining('pro-rated to ${result.total710} / 710'),
         findsOneWidget,
       );
       expect(find.text('Skipped (461.5 base)'), findsOneWidget);
@@ -1232,6 +1300,152 @@ void main() {
       expect(copied, isNot(contains('## 写作 (Writing)')));
       expect(copied, isNot(contains('### 段落匹配')));
       expect(copied, isNot(contains('### 仔细阅读')));
+    });
+  });
+
+  group('Strict mock results screen', () {
+    testWidgets('an untouched strict mock still shows the 710 total and tier',
+        (WidgetTester tester) async {
+      final _FlowHarness harness = await _initializeHarness(tester);
+      final AkCet4Controller controller = harness.controller;
+      final PaperSummary summary = _findSummary(
+        controller,
+        'no_listen_2022_12_1',
+      );
+
+      await controller.startExam(summary, const StrictMockMode());
+      await tester.pumpAndSettle();
+
+      // Submit every section without answering anything.
+      controller.dispatch(const SubmitAttempt());
+      await tester.pump();
+      controller.dispatch(const SubmitAttempt());
+      await tester.pump();
+      controller.dispatch(const SubmitAttempt());
+      await tester.pump();
+      controller.dispatch(const SubmitAttempt());
+      await tester.pumpAndSettle();
+
+      final GradingResult result = _liveResult(controller);
+      expect(controller.examState!.phase, isA<GradedPhase>());
+      expect(find.text('Score Breakdown'), findsOneWidget);
+      expect(find.text('${result.total710}'), findsOneWidget);
+      expect(find.text('/ 710'), findsOneWidget);
+      // The tier badge and its pass/fail colour are still rendered.
+      expect(find.textContaining('425'), findsWidgets);
+      expect(find.text('Section Results'), findsNothing);
+      // Every section gets a tile, including the untouched ones.
+      expect(find.text('Writing'), findsOneWidget);
+      expect(find.text('Reading'), findsOneWidget);
+      expect(find.text('Translation'), findsOneWidget);
+      expect(find.text('Listening'), findsOneWidget);
+    });
+  });
+
+  group('History list and live score agreement', () {
+    testWidgets('a history row shows the same regraded score as its prompt',
+        (WidgetTester tester) async {
+      final _FlowHarness harness = await _initializeHarness(tester);
+      final AkCet4Controller controller = harness.controller;
+      final PaperSummary summary = _findSummary(
+        controller,
+        'no_listen_2022_12_1',
+      );
+
+      await controller.startExam(summary, const StrictMockMode());
+      await tester.pumpAndSettle();
+
+      controller.dispatch(const SubmitAttempt());
+      await tester.pump();
+      // Answer the whole reading section before submitting it.
+      controller.dispatch(
+        const PickOption(num: QuestionNum(26), option: 'A'),
+      );
+      controller.dispatch(
+        const PickOption(num: QuestionNum(36), option: 'A'),
+      );
+      // The paper's own key for Q46 is A, so answering B grades as wrong.
+      controller.dispatch(
+        const PickOption(num: QuestionNum(46), option: 'B'),
+      );
+      controller.dispatch(const SubmitAttempt());
+      await tester.pump();
+      controller.dispatch(const SubmitAttempt());
+      await tester.pumpAndSettle();
+
+      // The grade frozen at submit, before any answer key is edited.
+      final int frozenTotal = controller.attempts.single.result.total710;
+      final int liveTotal = controller.currentReport()!.result.total710;
+      expect(liveTotal, frozenTotal);
+
+      // Correct a key the paper got wrong, so a regrade moves the score.
+      await controller.saveUserKey(const QuestionNum(46), 'B');
+      final int regradedTotal = controller.currentReport()!.result.total710;
+      expect(regradedTotal, isNot(frozenTotal));
+
+      // The stored attempt keeps its frozen grade; only a regrade knows better.
+      expect(controller.attempts.single.result.total710, frozenTotal);
+
+      await tester.tap(find.text('Back to Library'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('History'));
+      await tester.pumpAndSettle();
+
+      // The row must show the regraded total, not the frozen one.
+      expect(find.text('$regradedTotal / 710'), findsOneWidget);
+      expect(find.text('$frozenTotal / 710'), findsNothing);
+
+      // And the prompt the same row copies must carry that same total.
+      await tester.tap(find.text('Copy MD'));
+      await tester.pumpAndSettle();
+      expect(
+        harness.exporter.lastCopiedText,
+        contains('- 总分: $regradedTotal / 710'),
+      );
+      expect(
+        harness.exporter.lastCopiedText,
+        isNot(contains('- 总分: $frozenTotal / 710')),
+      );
+    });
+
+    testWidgets('a practice history row shows its sections and no 710',
+        (WidgetTester tester) async {
+      final _FlowHarness harness = await _initializeHarness(tester);
+      final AkCet4Controller controller = harness.controller;
+      final PaperSummary summary = _findSummary(
+        controller,
+        'modern_2024_06_1',
+      );
+
+      await controller.startExam(
+        summary,
+        const PracticeMode(
+          sections: <SectionKind>{SectionKind.reading},
+          readingSubTypes: <ReadingSubType>{ReadingSubType.cloze},
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      controller.dispatch(
+        const PickOption(num: QuestionNum(26), option: 'B'),
+      );
+      controller.dispatch(const SubmitAttempt());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Back to Library'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('History'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('/ 710'), findsNothing);
+      expect(find.textContaining('Reading '), findsOneWidget);
+
+      await tester.tap(find.text('Copy MD'));
+      await tester.pumpAndSettle();
+      final String? copied = harness.exporter.lastCopiedText;
+      expect(copied, contains('## 分项得分'));
+      expect(copied, isNot(contains('- 总分:')));
+      expect(copied, isNot(contains('## 得分总览')));
     });
   });
 }

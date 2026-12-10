@@ -147,6 +147,9 @@ final class AppStrings {
     required this.exportCancelled,
     required this.aiPromptCopied,
     required this.scoreBreakdownTitle,
+    required this.practiceScoreTitle,
+    required this.noTotal710Note,
+    required this.notAttemptedLabel,
     required this.tierStrong,
     required this.tierPassing,
     required this.tierBelow,
@@ -319,6 +322,10 @@ final class AppStrings {
           exportCancelled: 'Export cancelled.',
           aiPromptCopied: 'AI grading prompt copied to clipboard.',
           scoreBreakdownTitle: 'Score Breakdown',
+          practiceScoreTitle: 'Section Results',
+          noTotal710Note:
+              'Practice run: no 710 total and no pass/fail verdict. Each practised section is shown on its own.',
+          notAttemptedLabel: 'Not attempted',
           tierStrong: 'Strong (500+)',
           tierPassing: 'Passing (425+)',
           tierBelow: 'Below 425',
@@ -329,7 +336,7 @@ final class AppStrings {
               'No objective answer keys found for this paper. Enter user keys below to score Listening and Reading immediately.',
           skippedListeningDetail: 'Skipped (461.5 base)',
           userKeysHelperText:
-              'Enter or update answer keys (e.g. A–Q). Changes save immediately and update the 710 score above.',
+              'Enter or update answer keys (e.g. A–Q). Changes save immediately and update the score above.',
           noObjectiveQuestionsInPaper:
               'No objective questions found in this paper.',
           writingGrammarTitle: 'Writing 6-Category Grammar Check',
@@ -491,6 +498,9 @@ final class AppStrings {
           exportCancelled: '已取消导出。',
           aiPromptCopied: 'AI 批改提示词已复制到剪贴板。',
           scoreBreakdownTitle: '成绩总览',
+          practiceScoreTitle: '分项得分',
+          noTotal710Note: '本次为专项练习，不显示 710 总分，也不判定是否通过；以下只列出已练习 Section 的得分。',
+          notAttemptedLabel: '未作答',
           tierStrong: '优秀 (500+)',
           tierPassing: '及格 (425+)',
           tierBelow: '未达 425',
@@ -501,7 +511,7 @@ final class AppStrings {
               '本卷暂无客观题标准答案，可在下方补录自定义答案以立即计算听力与阅读得分。',
           skippedListeningDetail: '已跳过（按 461.5 折算）',
           userKeysHelperText:
-              '输入或修改参考答案（如 A–Q），修改后将自动保存并实时刷新上方 710 分总评。',
+              '输入或修改参考答案（如 A–Q），修改后将自动保存并实时刷新上方的分项得分。',
           noObjectiveQuestionsInPaper: '本卷暂无客观题。',
           writingGrammarTitle: '写作六维语法检查',
           translationGrammarTitle: '翻译六维语法检查',
@@ -670,6 +680,9 @@ final class AppStrings {
   final String exportCancelled;
   final String aiPromptCopied;
   final String scoreBreakdownTitle;
+  final String practiceScoreTitle;
+  final String noTotal710Note;
+  final String notAttemptedLabel;
   final String tierStrong;
   final String tierPassing;
   final String tierBelow;

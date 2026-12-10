@@ -46,6 +46,7 @@ final class AkCet4Controller extends ChangeNotifier {
 
   final Map<QuestionNum, String> _examListeningKeys = <QuestionNum, String>{};
   final Map<QuestionNum, String> _examReadingKeys = <QuestionNum, String>{};
+  int _keysRevision = 0;
 
   StreamSubscription<AudioPlaybackState>? _audioStateSub;
   StreamSubscription<AudioFetchEvent>? _audioFetchSub;
@@ -81,6 +82,10 @@ final class AkCet4Controller extends ChangeNotifier {
   Set<String> get highlights => Set<String>.unmodifiable(_highlights);
   Map<QuestionNum, String> get activeUserKeys =>
       Map<QuestionNum, String>.unmodifiable(_activeUserKeys);
+
+  /// Bumped on every answer-key change, so a cached live grade can tell that
+  /// its keys moved and regrade.
+  int get keysRevision => _keysRevision;
 
   ExamState? get examState => _examController?.state;
   ExamPaper? get currentPaper => _examController?.state.paper;
@@ -628,6 +633,7 @@ final class AkCet4Controller extends ChangeNotifier {
     if (paper != null) {
       _syncExamKeyMaps(paper, _activeUserKeys);
     }
+    _keysRevision++;
     notifyListeners();
 
     final PaperId? paperId = paper?.summary.id ?? _selectedPaper?.id;
@@ -710,6 +716,7 @@ final class AkCet4Controller extends ChangeNotifier {
 
     _activeUserKeys = Map<QuestionNum, String>.of(userKeys);
     _syncExamKeyMaps(paper, _activeUserKeys);
+    _keysRevision++;
 
     final ExamController controller = ExamController(
       initialState: initialState,
@@ -986,26 +993,70 @@ final class AkCet4Controller extends ChangeNotifier {
   /// The AI grading prompt for a stored attempt, graded against the current
   /// answer keys of its paper.
   Future<GradingReport> reportForAttempt(AttemptRecord record) async {
+    return (await attemptView(record)).report;
+  }
+
+  /// Everything one stored attempt renders, graded against the paper's current
+  /// answer keys.
+  ///
+  /// The history row and the copied prompt both read this, so the number the
+  /// list shows is the number the prompt carries. The stored grade is only a
+  /// fallback: it is the score frozen at submit, and an edited answer key makes
+  /// it stale.
+  Future<AttemptView> attemptView(AttemptRecord record) async {
     final ExamPaper paper = await assetSource.resolveFullPaper(record.paperId);
     final Map<QuestionNum, String> userKeys = await storage.loadUserKeys(
       record.paperId,
     );
-    return buildReport(
+    final ExamState state = ExamState(
       paper: paper,
-      state: ExamState(
-        paper: paper,
-        mode: record.mode,
-        phase: GradedPhase(result: record.result),
-        sectionElapsed: record.sectionElapsed,
-        writingDraft: record.writingDraft,
-        translationDraft: record.translationDraft,
-        listeningAnswers: record.listeningAnswers,
-        readingAnswers: record.readingAnswers,
-      ),
+      mode: record.mode,
+      phase: GradedPhase(result: record.result),
+      sectionElapsed: record.sectionElapsed,
+      writingDraft: record.writingDraft,
+      translationDraft: record.translationDraft,
+      listeningAnswers: record.listeningAnswers,
+      readingAnswers: record.readingAnswers,
+    );
+    final ReportScope scope = ReportScope.of(record.mode);
+    final GradingReport report = buildReport(
+      paper: paper,
+      state: state,
       hasAudio: record.result.hasAudio,
       userKeys: userKeys,
       reportDate: record.submittedAt,
     );
+    return AttemptView(
+      report: report,
+      scope: scope,
+      scorecard: SectionScorecard.of(
+        paper: paper,
+        state: state,
+        result: report.result,
+        scope: scope,
+      ),
+    );
+  }
+
+  /// Live views of stored attempts, keyed by attempt id, for the history list.
+  ///
+  /// A stored attempt keeps the grade frozen at submit, so the list regrades
+  /// each row once and reuses the result until the stored set changes. A key
+  /// edit rebuilds the list because the caller recomputes on notify.
+  Future<Map<String, AttemptView>> attemptViews(
+    List<AttemptRecord> records,
+  ) async {
+    final Map<String, AttemptView> views = <String, AttemptView>{};
+    for (final AttemptRecord record in records) {
+      try {
+        views[record.id] = await attemptView(record);
+      } on Object {
+        // A paper that no longer resolves keeps the frozen grade rather than
+        // dropping the row; the copy path reports the failure on its own.
+        continue;
+      }
+    }
+    return views;
   }
 
   /// Grades an attempt against the current answer keys and assembles its prompt.
@@ -1115,6 +1166,19 @@ final class GradingReport {
   final String fileName;
   final String markdown;
   final GradingResult result;
+}
+
+/// One stored attempt as the history list and the prompt both render it.
+final class AttemptView {
+  const AttemptView({
+    required this.report,
+    required this.scope,
+    required this.scorecard,
+  });
+
+  final GradingReport report;
+  final ReportScope scope;
+  final SectionScorecard scorecard;
 }
 
 final class _UserKeySplit {

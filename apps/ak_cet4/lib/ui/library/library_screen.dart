@@ -27,6 +27,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
   int? _selectedSetNumber;
   bool _unmasteredOnly = true;
 
+  /// Live views of the stored attempts, keyed by attempt id.
+  ///
+  /// The stored grade is frozen at submit, so the row would disagree with the
+  /// copied prompt after an answer-key edit. Each attempt is regraded once here
+  /// and the row renders that view.
+  Map<String, AttemptView> _attemptViews = <String, AttemptView>{};
+  String _attemptViewsKey = '';
+
   @override
   Widget build(BuildContext context) {
     final AkCet4Tokens tokens = AkCet4Tokens.of(context);
@@ -35,6 +43,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       builder: (BuildContext context, Widget? _) {
         final AkCet4Controller controller = widget.controller;
         final AppStrings s = AppStrings.of(context);
+        _scheduleAttemptViews(controller);
         return Scaffold(
           backgroundColor: tokens.bgPage,
           body: SafeArea(
@@ -887,6 +896,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     tokens,
                     controller,
                     record,
+                    _attemptViews[record.id],
                     s,
                   ),
                 ),
@@ -901,6 +911,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     AkCet4Tokens tokens,
     AkCet4Controller controller,
     AttemptRecord record,
+    AttemptView? view,
     AppStrings s,
   ) {
     final String modeLabel = record.mode is StrictMockMode
@@ -908,7 +919,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
         : s.practiceModeLabel;
     final String dateLabel = _formatTimestamp(record.submittedAt);
     final String durationLabel = _formatDuration(record.totalElapsed);
-    final int score = record.result.total710;
+    final GradingResult result = view?.report.result ?? record.result;
+    final bool showsTotal = view?.scope.showsTotal710 ?? record.mode is StrictMockMode;
+    final int score = result.total710;
     final Color scoreColor = score >= 425
         ? tokens.statusPass
         : tokens.statusError;
@@ -967,19 +980,33 @@ class _LibraryScreenState extends State<LibraryScreen> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: <Widget>[
-                  Text(
-                    '$score / 710',
-                    style: AkCet4Theme.tabularStyle(
-                      TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: scoreColor,
+                  if (showsTotal)
+                    Text(
+                      '$score / 710',
+                      style: AkCet4Theme.tabularStyle(
+                        TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: scoreColor,
+                        ),
+                      ),
+                    )
+                  else
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 260),
+                      child: Text(
+                        _attemptPracticeSummary(record, view, s),
+                        textAlign: TextAlign.end,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: tokens.textSecondary,
+                        ),
                       ),
                     ),
-                  ),
-                  if (!record.result.hasAudio)
+                  if (showsTotal && !result.hasAudio)
                     Text(
-                      s.noAudioRawSubtotal(record.result.rawSubtotal),
+                      s.noAudioRawSubtotal(result.rawSubtotal),
                       style: AkCet4Theme.tabularStyle(
                         TextStyle(fontSize: 11, color: tokens.textMuted),
                       ),
@@ -1010,6 +1037,54 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  /// The practice row's own results, with no 710 total.
+  ///
+  /// It names each practised section and that section's own points, or its
+  /// unattempted state, so the row never implies a full-paper score.
+  String _attemptPracticeSummary(
+    AttemptRecord record,
+    AttemptView? view,
+    AppStrings s,
+  ) {
+    final SectionScorecard? scorecard = view?.scorecard;
+    if (scorecard == null) {
+      return s.practiceModeLabel;
+    }
+    return <String>[
+      for (final SectionScore score in scorecard.scores)
+        switch (score.state) {
+          SectionScoreState.scored =>
+            '${s.sectionName(score.section)} ${score.points710}/${score.max710Text}',
+          SectionScoreState.blank =>
+            '${s.sectionName(score.section)} ${s.notAttemptedLabel}',
+          SectionScoreState.skipped =>
+            '${s.sectionName(score.section)} ${s.skippedListeningDetail}',
+          SectionScoreState.noKey => s.sectionName(score.section),
+        },
+    ].join(' · ');
+  }
+
+  /// Regrades the stored attempts into live views, once per stored set.
+  void _scheduleAttemptViews(AkCet4Controller controller) {
+    final List<AttemptRecord> attempts = controller.attempts;
+    final String key = <String>[
+      'rev:${controller.keysRevision}',
+      for (final AttemptRecord record in attempts) record.id,
+    ].join('|');
+    if (key == _attemptViewsKey) {
+      return;
+    }
+    _attemptViewsKey = key;
+    unawaited(
+      controller.attemptViews(attempts).then((Map<String, AttemptView> views) {
+        if (!mounted) {
+          return;
+        }
+        setState(() => _attemptViews = views);
+      }),
     );
   }
 
