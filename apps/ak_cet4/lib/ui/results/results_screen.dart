@@ -23,22 +23,17 @@ class ResultsScreen extends StatefulWidget {
 }
 
 class _ResultsScreenState extends State<ResultsScreen> {
-  static const List<GrammarErrorType> _sixCategories = <GrammarErrorType>[
-    GrammarErrorType.article,
-    GrammarErrorType.sv,
-    GrammarErrorType.collocation,
-    GrammarErrorType.spelling,
-    GrammarErrorType.chinglish,
-    GrammarErrorType.tense,
-  ];
-
   final Map<int, TextEditingController> _keyControllers =
       <int, TextEditingController>{};
   final Set<int> _expandedQuestions = <int>{};
+  final TextEditingController _aiReplyController = TextEditingController();
   _ReviewFilter _reviewFilter = _ReviewFilter.all;
   bool? _showUserKeysOverride;
   bool _showWritingRef = false;
   bool _showTranslationRef = false;
+  bool _showAiReply = false;
+  bool _applyingAiGrade = false;
+  String? _aiGradeError;
 
   @override
   void dispose() {
@@ -46,6 +41,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
       c.dispose();
     }
     _keyControllers.clear();
+    _aiReplyController.dispose();
     super.dispose();
   }
 
@@ -100,14 +96,10 @@ class _ResultsScreenState extends State<ResultsScreen> {
           );
         }
 
-        final GradingResult result = controller.currentReport()!.result;
-        final ReportScope scope = ReportScope.of(state.mode);
-        final SectionScorecard scorecard = SectionScorecard.of(
-          paper: paper,
-          state: state,
-          result: result,
-          scope: scope,
-        );
+        final AttemptView view = controller.currentAttemptView()!;
+        final GradingResult result = view.report.result;
+        final ReportScope scope = view.scope;
+        final SectionScorecard scorecard = view.scorecard;
 
         final List<_EditableKeyTarget> missingKeyTargets =
             _collectMissingKeyTargets(paper, result.hasAudio, s);
@@ -136,6 +128,10 @@ class _ResultsScreenState extends State<ResultsScreen> {
                             scorecard,
                             s,
                           ),
+                          if (scope.hasSubjective) ...<Widget>[
+                            const SizedBox(height: 16),
+                            _buildAiGradingCard(tokens, controller, s),
+                          ],
                           const SizedBox(height: 16),
                           _buildUserKeysCard(
                             tokens,
@@ -145,13 +141,21 @@ class _ResultsScreenState extends State<ResultsScreen> {
                             showUserKeys,
                             s,
                           ),
-                          const SizedBox(height: 16),
-                          _buildWritingGrammarCard(
-                            tokens,
-                            paper,
-                            state,
-                            s,
-                          ),
+                          if (scope.hasWriting) ...<Widget>[
+                            const SizedBox(height: 16),
+                            _buildSubjectiveCard(
+                              tokens: tokens,
+                              s: s,
+                              section: SectionKind.writing,
+                              grade: controller.activeAiGrade?.writing,
+                              draft: state.writingDraft,
+                              referenceText: paper.references.writing,
+                              showReference: _showWritingRef,
+                              onToggleReference: () => setState(
+                                () => _showWritingRef = !_showWritingRef,
+                              ),
+                            ),
+                          ],
                           const SizedBox(height: 16),
                           _buildObjectiveReviewSection(
                             tokens,
@@ -160,13 +164,22 @@ class _ResultsScreenState extends State<ResultsScreen> {
                             result,
                             s,
                           ),
-                          const SizedBox(height: 16),
-                          _buildTranslationGrammarCard(
-                            tokens,
-                            paper,
-                            state,
-                            s,
-                          ),
+                          if (scope.hasTranslation) ...<Widget>[
+                            const SizedBox(height: 16),
+                            _buildSubjectiveCard(
+                              tokens: tokens,
+                              s: s,
+                              section: SectionKind.translation,
+                              grade: controller.activeAiGrade?.translation,
+                              draft: state.translationDraft,
+                              referenceText: paper.references.translation,
+                              showReference: _showTranslationRef,
+                              onToggleReference: () => setState(
+                                () =>
+                                    _showTranslationRef = !_showTranslationRef,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -320,7 +333,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
               scope.showsTotal710
-                  ? _buildTotal710Headline(tokens, result, s)
+                  ? _buildTotal710Headline(tokens, scorecard, s)
                   : _buildPracticeHeadline(tokens, scope, s),
               Wrap(
                 spacing: 16,
@@ -346,7 +359,27 @@ class _ResultsScreenState extends State<ResultsScreen> {
               ),
             ],
           ),
-          if (scope.showsTotal710 && !result.hasAudio) ...<Widget>[
+          if (scope.showsTotal710 && scorecard.total710Text == null) ...<Widget>[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: tokens.statusFlagBg,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                s.aiPendingTotalNote,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: tokens.statusFlag,
+                ),
+              ),
+            ),
+          ],
+          if (scope.showsTotal710 &&
+              !result.hasAudio &&
+              scorecard.total710Text != null) ...<Widget>[
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(10),
@@ -356,8 +389,8 @@ class _ResultsScreenState extends State<ResultsScreen> {
               ),
               child: Text(
                 s.noAudioScaleNote(
-                  result.rawSubtotalText,
-                  result.total710Text,
+                  scorecard.rawSubtotalText,
+                  scorecard.total710Text!,
                 ),
                 style: AkCet4Theme.tabularStyle(
                   TextStyle(
@@ -418,6 +451,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                 children: <Widget>[
                   for (final SectionScore score in scorecard.scores)
                     SizedBox(
+                      key: Key('sectionTile-${score.section.name}'),
                       width: itemWidth,
                       child: _buildSectionScoreTile(tokens, score, s),
                     ),
@@ -430,17 +464,24 @@ class _ResultsScreenState extends State<ResultsScreen> {
     );
   }
 
-  /// The 710 headline a strict mock earns: total, tier, pass/fail colour.
+  /// The 710 headline a strict mock earns once the AI scores are in, or the
+  /// awaiting state that replaces it before then.
+  ///
+  /// No total is shown before the AI grading exists: the app cannot prove the
+  /// writing and translation points, so a number there would be invented.
   Widget _buildTotal710Headline(
     AkCet4Tokens tokens,
-    GradingResult result,
+    SectionScorecard scorecard,
     AppStrings s,
   ) {
-    final Color totalColor =
-        result.total710 >= 425 ? tokens.statusPass : tokens.statusError;
-    final String tierLabel = result.total710 >= 500
+    final String? totalText = scorecard.total710Text;
+    final int total = scorecard.total710 ?? 0;
+    final Color totalColor = total >= 425
+        ? tokens.statusPass
+        : tokens.statusError;
+    final String tierLabel = total >= 500
         ? s.tierStrong
-        : result.total710 >= 425
+        : total >= 425
             ? s.tierPassing
             : s.tierBelow;
 
@@ -456,40 +497,50 @@ class _ResultsScreenState extends State<ResultsScreen> {
           ),
         ),
         const SizedBox(height: 4),
-        Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: <Widget>[
-            Text(
-              result.total710Text,
-              style: AkCet4Theme.tabularStyle(
-                TextStyle(
-                  fontSize: 36,
-                  fontWeight: FontWeight.w800,
-                  color: totalColor,
+        if (totalText == null)
+          Text(
+            s.aiGradePending,
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              color: tokens.textSecondary,
+            ),
+          )
+        else
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              Text(
+                totalText,
+                style: AkCet4Theme.tabularStyle(
+                  TextStyle(
+                    fontSize: 36,
+                    fontWeight: FontWeight.w800,
+                    color: totalColor,
+                  ),
                 ),
               ),
-            ),
-            Text(
-              '/ 710',
-              style: AkCet4Theme.tabularStyle(
-                TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: tokens.textMuted,
+              Text(
+                '/ 710',
+                style: AkCet4Theme.tabularStyle(
+                  TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: tokens.textMuted,
+                  ),
                 ),
               ),
-            ),
-            _buildTag(
-              label: tierLabel,
-              fg: totalColor,
-              bg: result.total710 >= 425
-                  ? tokens.statusPassBg
-                  : tokens.statusErrorBg,
-            ),
-          ],
-        ),
+              _buildTag(
+                label: tierLabel,
+                fg: totalColor,
+                bg: total >= 425
+                    ? tokens.statusPassBg
+                    : tokens.statusErrorBg,
+              ),
+            ],
+          ),
       ],
     );
   }
@@ -531,6 +582,9 @@ class _ResultsScreenState extends State<ResultsScreen> {
     final String value;
     final String detail;
     switch (score.state) {
+      case SectionScoreState.awaitingAi:
+        value = s.aiGradePending;
+        detail = '';
       case SectionScoreState.skipped:
         value = '—';
         detail = score.section == SectionKind.listening
@@ -544,9 +598,11 @@ class _ResultsScreenState extends State<ResultsScreen> {
         detail = s.noObjectiveKeysWarning;
       case SectionScoreState.scored:
         value = score.points710Ratio!;
-        final int? score15 = score.score15;
-        detail = score15 != null
-            ? s.est15Detail(score15)
+        // A subjective tile names no hit count: its points came from the AI's
+        // 15-point score, which its own card shows in full.
+        detail = score.section == SectionKind.writing ||
+                score.section == SectionKind.translation
+            ? ''
             : s.correctCountDetail(score.correct, score.graded);
     }
     return _buildSubScoreTile(
@@ -763,6 +819,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
           SizedBox(
             width: 48,
             child: TextField(
+              key: Key('userKeyField-${target.num.value}'),
               controller: textController,
               textAlign: TextAlign.center,
               maxLength: 1,
@@ -786,64 +843,211 @@ class _ResultsScreenState extends State<ResultsScreen> {
     );
   }
 
-  Widget _buildWritingGrammarCard(
+  /// Copy the prompt, paste the AI reply, apply its scores.
+  ///
+  /// The app never scores writing or translation itself, so this card is the
+  /// only way those sections earn points. A reply that does not carry a usable
+  /// contract block leaves the attempt exactly as it was and shows why.
+  Widget _buildAiGradingCard(
     AkCet4Tokens tokens,
-    ExamPaper paper,
-    ExamState state,
+    AkCet4Controller controller,
     AppStrings s,
   ) {
-    return _buildSubjectiveGrammarCard(
-      tokens: tokens,
-      s: s,
-      title: s.writingGrammarTitle,
-      draft: state.writingDraft,
-      wordCount: GrammarChecker.countWords(state.writingDraft),
-      errors: GrammarChecker.detectErrors(state.writingDraft),
-      referenceText: paper.references.writing,
-      showReference: _showWritingRef,
-      onToggleReference: () =>
-          setState(() => _showWritingRef = !_showWritingRef),
+    final AiGrade? grade = controller.activeAiGrade;
+    final String? rawReply = controller.activeAiReply;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: tokens.bgSurface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: tokens.accent),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Icon(
+                    Icons.auto_awesome_outlined,
+                    size: 18,
+                    color: tokens.accent,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    s.aiGradingTitle,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: tokens.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  OutlinedButton.icon(
+                    onPressed: () =>
+                        unawaited(_handleCopyPrompt(context, controller, s)),
+                    icon: const Icon(Icons.copy_rounded, size: 16),
+                    label: Text(s.copyAiPromptLabel),
+                  ),
+                  FilledButton.icon(
+                    onPressed: _applyingAiGrade
+                        ? null
+                        : () => unawaited(_applyAiGrade(controller, s)),
+                    icon: const Icon(Icons.check_rounded, size: 16),
+                    label: Text(s.applyAiGradeLabel),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            s.aiGradingIntro,
+            style: TextStyle(fontSize: 12, color: tokens.textSecondary),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('aiGradeReplyField'),
+            controller: _aiReplyController,
+            minLines: 4,
+            maxLines: 10,
+            decoration: InputDecoration(
+              hintText: s.aiReplyPlaceholder,
+              border: const OutlineInputBorder(),
+              isDense: true,
+            ),
+          ),
+          if (_aiGradeError != null) ...<Widget>[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: tokens.statusErrorBg,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                _aiGradeError!,
+                style: TextStyle(fontSize: 12, color: tokens.statusError),
+              ),
+            ),
+          ],
+          if (grade != null) ...<Widget>[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                if (grade.writing case final SubjectiveGrade writing)
+                  _buildTag(
+                    label:
+                        '${s.sectionName(SectionKind.writing)} · ${s.aiScore15(writing.score15)}',
+                    fg: tokens.statusPass,
+                    bg: tokens.statusPassBg,
+                  ),
+                if (grade.translation case final SubjectiveGrade translation)
+                  _buildTag(
+                    label:
+                        '${s.sectionName(SectionKind.translation)} · ${s.aiScore15(translation.score15)}',
+                    fg: tokens.statusPass,
+                    bg: tokens.statusPassBg,
+                  ),
+                if (grade.confidence case final AiConfidence confidence)
+                  _buildTag(
+                    label: s.aiConfidence(confidence.key),
+                    fg: tokens.textSecondary,
+                    bg: tokens.bgSubtle,
+                  ),
+              ],
+            ),
+            if (grade.notes case final String notes) ...<Widget>[
+              const SizedBox(height: 8),
+              SelectableText(
+                notes,
+                style: TextStyle(fontSize: 12, color: tokens.textSecondary),
+              ),
+            ],
+            if (rawReply != null && rawReply.trim().isNotEmpty) ...<Widget>[
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () =>
+                      setState(() => _showAiReply = !_showAiReply),
+                  icon: Icon(
+                    _showAiReply
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    size: 16,
+                  ),
+                  label: Text(
+                    _showAiReply ? s.hideAiReplyLabel : s.showAiReplyLabel,
+                  ),
+                ),
+              ),
+              if (_showAiReply)
+                _buildComparisonPane(
+                  tokens,
+                  label: s.aiGradingTitle,
+                  text: rawReply,
+                ),
+            ],
+          ],
+        ],
+      ),
     );
   }
 
-  Widget _buildTranslationGrammarCard(
-    AkCet4Tokens tokens,
-    ExamPaper paper,
-    ExamState state,
+  Future<void> _applyAiGrade(
+    AkCet4Controller controller,
     AppStrings s,
-  ) {
-    return _buildSubjectiveGrammarCard(
-      tokens: tokens,
-      s: s,
-      title: s.translationGrammarTitle,
-      draft: state.translationDraft,
-      wordCount: GrammarChecker.countWords(state.translationDraft),
-      errors: GrammarChecker.detectErrors(state.translationDraft),
-      referenceText: paper.references.translation,
-      showReference: _showTranslationRef,
-      onToggleReference: () =>
-          setState(() => _showTranslationRef = !_showTranslationRef),
+  ) async {
+    setState(() {
+      _applyingAiGrade = true;
+      _aiGradeError = null;
+    });
+    final AiGradeParseResult result = await controller.applyAiGrade(
+      _aiReplyController.text,
     );
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _applyingAiGrade = false;
+      _aiGradeError = switch (result) {
+        AiGradeRejected(:final AiGradeRejection reason,
+            :final String field, :final String detail) =>
+          s.aiGradeRejected(reason, field, detail),
+        AiGradeAccepted() => null,
+      };
+    });
   }
 
-  Widget _buildSubjectiveGrammarCard({
+  /// One writing or translation section: its draft, its reference, and the AI
+  /// score and feedback once they exist.
+  Widget _buildSubjectiveCard({
     required AkCet4Tokens tokens,
     required AppStrings s,
-    required String title,
+    required SectionKind section,
+    required SubjectiveGrade? grade,
     required String draft,
-    required int wordCount,
-    required List<GrammarError> errors,
     required String? referenceText,
     required bool showReference,
     required VoidCallback onToggleReference,
   }) {
-    final Map<GrammarErrorType, List<GrammarError>> grouped =
-        <GrammarErrorType, List<GrammarError>>{};
-    for (final GrammarError err in errors) {
-      grouped.putIfAbsent(err.type, () => <GrammarError>[]).add(err);
-    }
-
+    final int wordCount = TextStats.countWords(draft);
     return Container(
+      key: Key('subjectiveCard-${section.name}'),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: tokens.bgSurface,
@@ -860,7 +1064,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
               Text(
-                title,
+                s.sectionName(section),
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
@@ -896,75 +1100,47 @@ class _ResultsScreenState extends State<ResultsScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              for (final GrammarErrorType cat in _sixCategories)
-                _buildCategoryCountChip(
-                  tokens,
-                  cat,
-                  grouped[cat]?.length ?? 0,
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (errors.isEmpty)
+          if (grade == null)
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: tokens.statusPassBg,
+                color: tokens.bgPage,
                 borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: tokens.borderHairline),
               ),
               child: Text(
-                s.noGrammarIssues,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: tokens.statusPass,
-                ),
+                s.aiGradePending,
+                style: TextStyle(fontSize: 13, color: tokens.textSecondary),
               ),
             )
-          else
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                for (final GrammarError err in errors)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: tokens.bgPage,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: tokens.borderHairline),
-                      ),
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: <Widget>[
-                          _buildTag(
-                            label: '${err.type.label} (${err.type.key})',
-                            fg: err.type == GrammarErrorType.empty
-                                ? tokens.statusError
-                                : tokens.statusFlag,
-                            bg: err.type == GrammarErrorType.empty
-                                ? tokens.statusErrorBg
-                                : tokens.statusFlagBg,
-                          ),
-                          Text(
-                            err.message,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: tokens.textPrimary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-              ],
+          else ...<Widget>[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: _buildTag(
+                label: s.aiScore15(grade.score15),
+                fg: tokens.accent,
+                bg: tokens.accentTint,
+              ),
             ),
+            const SizedBox(height: 10),
+            Text(
+              s.aiFeedbackTitle,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: tokens.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 4),
+            SelectableText(
+              grade.feedback,
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.5,
+                color: tokens.textPrimary,
+              ),
+            ),
+          ],
           if (showReference &&
               referenceText != null &&
               referenceText.trim().isNotEmpty) ...<Widget>[
@@ -1009,34 +1185,6 @@ class _ResultsScreenState extends State<ResultsScreen> {
             ),
           ],
         ],
-      ),
-    );
-  }
-
-  Widget _buildCategoryCountChip(
-    AkCet4Tokens tokens,
-    GrammarErrorType type,
-    int count,
-  ) {
-    final bool hasHits = count > 0;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: hasHits ? tokens.statusFlagBg : tokens.bgPage,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: hasHits ? tokens.statusFlag : tokens.borderHairline,
-        ),
-      ),
-      child: Text(
-        '${type.label} (${type.key}): $count',
-        style: AkCet4Theme.tabularStyle(
-          TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: hasHits ? tokens.statusFlag : tokens.textSecondary,
-          ),
-        ),
       ),
     );
   }

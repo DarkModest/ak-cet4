@@ -72,6 +72,12 @@ class Attempts extends Table {
 
   TextColumn get readingAnswersJson => text()();
 
+  /// The AI grade the student pasted back, and the raw reply it came from.
+  /// Both stay null until the paste-back step.
+  TextColumn get aiGradeJson => text().nullable()();
+
+  TextColumn get aiReply => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => <Column<Object>>{id};
 }
@@ -172,7 +178,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -183,6 +189,10 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 3) {
             await m.addColumn(attempts, attempts.sectionElapsedJson);
+          }
+          if (from < 4) {
+            await m.addColumn(attempts, attempts.aiGradeJson);
+            await m.addColumn(attempts, attempts.aiReply);
           }
         },
       );

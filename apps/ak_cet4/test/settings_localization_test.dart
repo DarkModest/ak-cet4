@@ -333,11 +333,13 @@ void main() {
       expect(find.byType(ResultsScreen), findsOneWidget);
       expect(find.text('成绩总览'), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.text('写作六维语法检查'),
+        find.byKey(Key('subjectiveCard-${SectionKind.writing.name}')),
         300,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('写作六维语法检查'), findsOneWidget);
+      expect(find.text('写作'), findsWidgets);
+      // No auto score: the Chinese UI waits for the pasted AI reply.
+      expect(find.text('等待 AI 评分'), findsWidgets);
       await tester.scrollUntilVisible(
         find.text('客观题逐题解析'),
         300,

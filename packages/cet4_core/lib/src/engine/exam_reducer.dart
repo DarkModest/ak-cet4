@@ -1443,8 +1443,6 @@ abstract final class ExamReducer {
 
     final GradingResult result = ExamGrader.grade(
       paper: paper,
-      writingDraft: state.writingDraft,
-      translationDraft: state.translationDraft,
       listeningAnswers: state.listeningAnswers,
       readingAnswers: state.readingAnswers,
       hasAudio: hasAudio,

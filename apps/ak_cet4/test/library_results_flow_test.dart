@@ -348,6 +348,73 @@ PaperSummary _findSummary(AkCet4Controller controller, String id) {
 GradingResult _liveResult(AkCet4Controller controller) =>
     controller.currentReport()!.result;
 
+SectionScorecard _liveScorecard(AkCet4Controller controller) =>
+    controller.currentAttemptView()!.scorecard;
+
+/// A reply that carries the grading contract, built with a real JSON encoder so
+/// it is exactly what a well-behaved assistant would send.
+String _aiReply({
+  int? writing15,
+  int? translation15,
+  String writingFeedback = '结构完整，但第三段论据单薄。',
+  String translationFeedback = '漏译了"无形的"，另有两处搭配不准。',
+  String? confidence = 'medium',
+}) {
+  final Map<String, Object?> block = <String, Object?>{
+    'schema': AiGradeContract.schema,
+    'version': AiGradeContract.version,
+    'notes': '按四级 15 分制整体评分。',
+  };
+  if (writing15 != null) {
+    block[AiGradeContract.writingScoreField] = writing15;
+    block[AiGradeContract.writingFeedbackField] = writingFeedback;
+  }
+  if (translation15 != null) {
+    block[AiGradeContract.translationScoreField] = translation15;
+    block[AiGradeContract.translationFeedbackField] = translationFeedback;
+  }
+  if (confidence != null) {
+    block['confidence'] = confidence;
+  }
+  return '以上是本次成绩分析。\n\n'
+      '```${AiGradeContract.schema}\n${jsonEncode(block)}\n```';
+}
+
+/// Scrolls the results list until [finder] is built and on screen.
+///
+/// The list builds only the children it shows, so an off-screen score tile or
+/// section card cannot be found without scrolling to it first.
+Future<void> _reveal(
+  WidgetTester tester,
+  Finder finder, {
+  double delta = 300,
+}) async {
+  // `find.byType(Scrollable)` alone matches the TextFields' inner scrollables
+  // too, and the results list is the first one in the tree.
+  await tester.scrollUntilVisible(
+    finder,
+    delta,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _applyAiReply(
+  WidgetTester tester,
+  String reply,
+) async {
+  final Finder field = find.byKey(const Key('aiGradeReplyField'));
+  await tester.ensureVisible(field);
+  await tester.pumpAndSettle();
+  await tester.enterText(field, reply);
+  await tester.pump();
+  final Finder apply = find.text('Apply AI Grade');
+  await tester.ensureVisible(apply);
+  await tester.pumpAndSettle();
+  await tester.tap(apply);
+  await tester.pumpAndSettle();
+}
+
 Future<void> _selectPaperFromDropdowns(
   WidgetTester tester, {
   required String year,
@@ -712,13 +779,14 @@ void main() {
       controller.dispatch(const SubmitAttempt());
       await tester.pumpAndSettle();
 
-      final GradingResult initialResult = _liveResult(controller);
-      expect(initialResult.hasAudio, isTrue);
+      expect(_liveResult(controller).hasAudio, isTrue);
+      final int readingPointsBefore = _liveScorecard(controller)
+          .forSection(SectionKind.reading)!
+          .points710!;
       // A practice run shows its own sections and never a 710 total, a tier,
       // or a pass/fail verdict.
       expect(find.text('Section Results'), findsOneWidget);
       expect(find.text('Score Breakdown'), findsNothing);
-      expect(find.text('${initialResult.total710}'), findsNothing);
       expect(find.text('/ 710'), findsNothing);
       expect(find.textContaining('Below 425'), findsNothing);
       expect(find.textContaining('Passing (425+)'), findsNothing);
@@ -728,41 +796,46 @@ void main() {
         findsOneWidget,
       );
       // Only the practised sections get a tile: writing, listening, reading.
-      expect(find.text('Writing'), findsOneWidget);
-      expect(find.text('Listening'), findsOneWidget);
-      expect(find.text('Reading'), findsOneWidget);
-      expect(find.text('Translation'), findsNothing);
+      await _reveal(tester, find.text('Section Results'), delta: -300);
+      for (final SectionKind section in <SectionKind>[
+        SectionKind.writing,
+        SectionKind.listening,
+        SectionKind.reading,
+      ]) {
+        expect(
+          find.byKey(Key('sectionTile-${section.name}')),
+          findsOneWidget,
+          reason: section.name,
+        );
+      }
       expect(
-        find.text('Writing 6-Category Grammar Check'),
-        findsOneWidget,
+        find.byKey(Key('sectionTile-${SectionKind.translation.name}')),
+        findsNothing,
       );
-      expect(
-        find.textContaining('enviroment'),
-        findsOneWidget,
-      );
-      expect(
-        find.textContaining('pay attention on'),
-        findsOneWidget,
-      );
-      expect(find.text('拼写 (spelling): 1'), findsOneWidget);
+      // Writing is practised but not scored: the AI card is where its score
+      // comes from, and nothing invents one before that.
+      expect(find.text('AI Grading'), findsOneWidget);
+      expect(find.text('Awaiting AI grading'), findsWidgets);
+      expect(find.textContaining('enviroment'), findsNothing);
+      expect(find.textContaining('spelling'), findsNothing);
 
       expect(
         find.text('Missing Answer Keys (1) — User Key Editor'),
         findsOneWidget,
       );
-      final Finder keyField = find.byType(TextField).first;
+      final Finder keyField = find.byKey(const Key('userKeyField-27'));
       await tester.ensureVisible(keyField);
       await tester.pumpAndSettle();
       await tester.enterText(keyField, 'C');
       await tester.pumpAndSettle();
 
-      final GradingResult keyedResult = _liveResult(controller);
-      expect(keyedResult.total710, isNot(initialResult.total710));
+      final int readingPointsAfter = _liveScorecard(controller)
+          .forSection(SectionKind.reading)!
+          .points710!;
+      expect(readingPointsAfter, isNot(readingPointsBefore));
       await tester.drag(find.byType(ListView).first, const Offset(0, 600));
       await tester.pumpAndSettle();
       // The edited key moves the reading tile, and still no 710 appears.
-      expect(find.text('${keyedResult.total710}'), findsNothing);
-      expect(find.text('${initialResult.total710}'), findsNothing);
       expect(find.text('/ 710'), findsNothing);
       // The reading tile carries the scoped cloze score, not the full paper's.
       expect(
@@ -853,11 +926,11 @@ void main() {
       controller.dispatch(const SubmitAttempt());
       await tester.pumpAndSettle();
 
-      final GradingResult result = _liveResult(controller);
-      expect(result.hasAudio, isFalse);
-      expect(result.total710, lessThan(710));
-      // The pro-rating note exists only to explain a 710 total, so a practice
-      // run has neither.
+      expect(_liveResult(controller).hasAudio, isFalse);
+      // The composition still knows a subtotal, but a practice run shows no
+      // 710 total, so the pro-rating note would explain a number it omits.
+      expect(_liveScorecard(controller).total710, isNotNull);
+      expect(_liveScorecard(controller).total710, lessThan(710));
       expect(
         find.textContaining('Listening was skipped/inactive'),
         findsNothing,
@@ -873,7 +946,8 @@ void main() {
       expect(find.text('Translation'), findsNothing);
     });
 
-    testWidgets('a no-listening strict mock keeps the 461.5 to 710 scale note',
+    testWidgets(
+        'a no-listening strict mock waits for AI, then shows the 461.5 note',
         (WidgetTester tester) async {
       final _FlowHarness harness = await _initializeHarness(tester);
       final AkCet4Controller controller = harness.controller;
@@ -903,17 +977,34 @@ void main() {
       controller.dispatch(const SubmitAttempt());
       await tester.pumpAndSettle();
 
-      final GradingResult result = _liveResult(controller);
-      expect(result.hasAudio, isFalse);
+      // Before the AI grade there is no total to explain, so neither the total
+      // nor the pro-rating note appears.
+      expect(_liveResult(controller).hasAudio, isFalse);
       expect(find.text('Score Breakdown'), findsOneWidget);
-      expect(find.text('${result.total710}'), findsOneWidget);
+      expect(find.text('Awaiting AI grading'), findsWidgets);
+      expect(find.text('/ 710'), findsNothing);
+      expect(
+        find.textContaining('Listening was skipped/inactive'),
+        findsNothing,
+      );
+      expect(find.text('Skipped (461.5 base)'), findsOneWidget);
+
+      await _applyAiReply(
+        tester,
+        _aiReply(writing15: 11, translation15: 9),
+      );
+
+      final SectionScorecard scorecard = _liveScorecard(controller);
+      expect(scorecard.total710, isNotNull);
+      await _reveal(tester, find.text('Score Breakdown'), delta: -300);
+      expect(find.text('${scorecard.total710Text}'), findsOneWidget);
       expect(find.text('/ 710'), findsOneWidget);
       expect(
         find.textContaining('Listening was skipped/inactive'),
         findsOneWidget,
       );
       expect(
-        find.textContaining('pro-rated to ${result.total710} / 710'),
+        find.textContaining('pro-rated to ${scorecard.total710Text} / 710'),
         findsOneWidget,
       );
       expect(find.text('Skipped (461.5 base)'), findsOneWidget);
@@ -1189,40 +1280,35 @@ void main() {
       controller.dispatch(const SubmitAttempt());
       await tester.pumpAndSettle();
 
-      final int beforeEdit = controller.currentReport()!.result.total710;
-      await tester.tap(find.text('Copy AI Prompt'));
-      await tester.pumpAndSettle();
-      expect(
-        harness.exporter.lastCopiedText,
-        contains('- 总分: $beforeEdit / 710'),
-      );
+      /// The prompt's own reading line, built from the live scorecard so the
+      /// expectation cannot drift from the number the screen shows.
+      String readingLine() {
+        final SectionScore reading = _liveScorecard(controller)
+            .forSection(SectionKind.reading)!;
+        return '- 阅读: ${reading.points710Ratio} '
+            '(正确 ${reading.correct} / ${reading.graded})';
+      }
 
-      final Finder keyField = find.byType(TextField).first;
-      await tester.ensureVisible(keyField);
+      await tester.tap(find.text('Copy AI Prompt').first);
       await tester.pumpAndSettle();
+      final String beforeLine = readingLine();
+      expect(harness.exporter.lastCopiedText, contains(beforeLine));
+
+      final Finder keyField = find.byKey(const Key('userKeyField-27'));
+      await _reveal(tester, keyField);
       await tester.enterText(keyField, 'C');
       await tester.pumpAndSettle();
 
-      final int afterEdit = controller.currentReport()!.result.total710;
-      expect(afterEdit, isNot(beforeEdit));
+      expect(readingLine(), isNot(beforeLine));
 
-      await tester.tap(find.text('Copy AI Prompt'));
+      await tester.tap(find.text('Copy AI Prompt').first);
       await tester.pumpAndSettle();
-      expect(
-        harness.exporter.lastCopiedText,
-        contains('- 总分: $afterEdit / 710'),
-      );
-      expect(
-        harness.exporter.lastCopiedText,
-        isNot(contains('- 总分: $beforeEdit / 710')),
-      );
+      expect(harness.exporter.lastCopiedText, contains(readingLine()));
+      expect(harness.exporter.lastCopiedText, isNot(contains(beforeLine)));
 
       await tester.tap(find.text('Export .md'));
       await tester.pumpAndSettle();
-      expect(
-        harness.exporter.lastMarkdownContent,
-        contains('- 总分: $afterEdit / 710'),
-      );
+      expect(harness.exporter.lastMarkdownContent, contains(readingLine()));
     });
 
     testWidgets('strict mock copy and export carry the same full prompt',
@@ -1256,14 +1342,18 @@ void main() {
       controller.dispatch(const SubmitAttempt());
       await tester.pumpAndSettle();
 
-      final int liveTotal = controller.currentReport()!.result.total710;
-
-      await tester.tap(find.text('Copy AI Prompt'));
+      await tester.tap(find.text('Copy AI Prompt').first);
       await tester.pumpAndSettle();
       final String? copied = harness.exporter.lastCopiedText;
       expect(copied, isNotNull);
       expect(copied, startsWith('# SYSTEM INSTRUCTION'));
-      expect(copied, contains('- 总分: $liveTotal / 710'));
+      // The prompt is what the AI grades from, so it can never carry the total
+      // it has not produced yet. It carries the contract instead.
+      expect(copied, contains('- 总分: 待 AI 评分后由 App 计算'));
+      expect(copied, contains('- 写作: 等待 AI 评分'));
+      expect(copied, contains('- 翻译: 等待 AI 评分'));
+      expect(copied, contains('```${AiGradeContract.schema}'));
+      expect(copied, contains('"${AiGradeContract.writingScoreField}"'));
       expect(copied, contains('## 写作 (Writing)'));
       expect(copied, contains('## 翻译 (Translation)'));
       expect(copied, contains('- 各 Section 实际用时: '));
@@ -1322,7 +1412,7 @@ void main() {
   });
 
   group('Strict mock results screen', () {
-    testWidgets('an untouched strict mock still shows the 710 total and tier',
+    testWidgets('an untouched strict mock waits for the AI grade, then totals',
         (WidgetTester tester) async {
       final _FlowHarness harness = await _initializeHarness(tester);
       final AkCet4Controller controller = harness.controller;
@@ -1344,19 +1434,42 @@ void main() {
       controller.dispatch(const SubmitAttempt());
       await tester.pumpAndSettle();
 
-      final GradingResult result = _liveResult(controller);
       expect(controller.examState!.phase, isA<GradedPhase>());
       expect(find.text('Score Breakdown'), findsOneWidget);
-      expect(find.text('${result.total710}'), findsOneWidget);
-      expect(find.text('/ 710'), findsOneWidget);
-      // The tier badge and its pass/fail colour are still rendered.
-      expect(find.textContaining('425'), findsWidgets);
       expect(find.text('Section Results'), findsNothing);
       // Every section gets a tile, including the untouched ones.
-      expect(find.text('Writing'), findsOneWidget);
-      expect(find.text('Reading'), findsOneWidget);
-      expect(find.text('Translation'), findsOneWidget);
-      expect(find.text('Listening'), findsOneWidget);
+      await _reveal(tester, find.text('Score Breakdown'), delta: -300);
+      for (final SectionKind section in SectionKind.values) {
+        expect(
+          find.byKey(Key('sectionTile-${section.name}')),
+          findsOneWidget,
+          reason: section.name,
+        );
+      }
+      // Without the AI grade there is no total and no tier to show.
+      expect(find.text('Awaiting AI grading'), findsWidgets);
+      expect(find.text('/ 710'), findsNothing);
+      expect(find.textContaining('425'), findsNothing);
+      expect(find.text('The 710 total is calculated once the AI scores are applied.'),
+          findsOneWidget);
+
+      await _applyAiReply(
+        tester,
+        _aiReply(writing15: 12, translation15: 8),
+      );
+
+      final SectionScorecard scorecard = _liveScorecard(controller);
+      expect(scorecard.total710Text, isNotNull);
+      await _reveal(tester, find.text('Score Breakdown'), delta: -300);
+      expect(find.text('${scorecard.total710Text}'), findsOneWidget);
+      expect(find.text('/ 710'), findsOneWidget);
+      // The tier badge and its pass/fail wording come back with the total.
+      expect(find.textContaining('425'), findsWidgets);
+      expect(find.text('Awaiting AI grading'), findsNothing);
+      expect(
+        find.text('The 710 total is calculated once the AI scores are applied.'),
+        findsNothing,
+      );
     });
   });
 
@@ -1391,38 +1504,50 @@ void main() {
       controller.dispatch(const SubmitAttempt());
       await tester.pumpAndSettle();
 
-      // The grade frozen at submit, before any answer key is edited.
-      final int frozenTotal = controller.attempts.single.result.total710;
-      final int liveTotal = controller.currentReport()!.result.total710;
-      expect(liveTotal, frozenTotal);
+      // The AI grade is the only source of the subjective points, and it was
+      // pasted before any answer key changed.
+      await _applyAiReply(tester, _aiReply(writing15: 11, translation15: 9));
+      final int beforeEditTotal = _liveScorecard(controller).total710!;
+      final int frozenReadingCorrect =
+          controller.attempts.single.result.rCorrect;
 
       // Correct a key the paper got wrong, so a regrade moves the score.
       await controller.saveUserKey(const QuestionNum(46), 'B');
-      final int regradedTotal = controller.currentReport()!.result.total710;
-      expect(regradedTotal, isNot(frozenTotal));
+      final int regradedTotal = _liveScorecard(controller).total710!;
+      expect(regradedTotal, isNot(beforeEditTotal));
 
-      // The stored attempt keeps its frozen grade; only a regrade knows better.
-      expect(controller.attempts.single.result.total710, frozenTotal);
+      // The stored objective grade stays frozen at submit; only a regrade knows
+      // about the edited key, and the AI grade is stored beside it.
+      expect(controller.attempts.single.result.rCorrect, frozenReadingCorrect);
+      expect(controller.attempts.single.aiGrade?.writing15, 11);
+      expect(controller.attempts.single.aiGrade?.translation15, 9);
 
       await tester.tap(find.text('Back to Library'));
       await tester.pumpAndSettle();
       await tester.tap(find.textContaining('History'));
       await tester.pumpAndSettle();
 
-      // The row must show the regraded total, not the frozen one.
+      // The row must show the regraded total, not the pre-edit one.
       expect(find.text('$regradedTotal / 710'), findsOneWidget);
-      expect(find.text('$frozenTotal / 710'), findsNothing);
+      expect(find.text('$beforeEditTotal / 710'), findsNothing);
 
-      // And the prompt the same row copies must carry that same total.
+      // And the prompt the same row copies must carry the same objective line
+      // the row's total was composed from.
+      final AttemptView stored = await controller.attemptView(
+        controller.attempts.single,
+      );
+      final SectionScore reading = stored.scorecard.forSection(
+        SectionKind.reading,
+      )!;
       await tester.tap(find.text('Copy MD'));
       await tester.pumpAndSettle();
       expect(
         harness.exporter.lastCopiedText,
-        contains('- 总分: $regradedTotal / 710'),
+        contains('- 阅读: ${reading.points710Ratio}'),
       );
       expect(
         harness.exporter.lastCopiedText,
-        isNot(contains('- 总分: $frozenTotal / 710')),
+        contains('(正确 ${reading.correct} / ${reading.graded})'),
       );
     });
 
@@ -1469,7 +1594,7 @@ void main() {
 
   group('Score display', () {
     testWidgets(
-        'a perfect mock shows 106.5 / 106.5 and keeps its total at 710',
+        'a perfect AI grade lands each subjective section on its maximum',
         (WidgetTester tester) async {
       final _FlowHarness harness = await _initializeHarness(tester);
       final AkCet4Controller controller = harness.controller;
@@ -1508,25 +1633,45 @@ void main() {
       controller.dispatch(const SubmitAttempt());
       await tester.pumpAndSettle();
 
-      // The grade itself still rounds each fractional maximum up; the score
-      // tiles are what has to stay inside them.
-      final GradingResult result = _liveResult(controller);
-      expect(result.writing15, 15);
-      expect(result.translation15, 15);
-      expect(result.total710, greaterThan(710));
+      // Until the AI reply arrives, the subjective sections have no score and
+      // no total is shown.
+      expect(find.text('Awaiting AI grading'), findsWidgets);
+      expect(find.text('/ 710'), findsNothing);
+      expect(find.text('106.5 / 106.5'), findsNothing);
 
+      await _applyAiReply(tester, _aiReply(writing15: 15, translation15: 15));
+
+      // The composed points round each fractional maximum up; the display
+      // keeps every section, and the total, inside its own maximum.
+      final SectionScorecard scorecard = _liveScorecard(controller);
+      expect(scorecard.total710, greaterThan(710));
+      await _reveal(tester, find.text('Score Breakdown'), delta: -300);
       expect(find.text('106.5 / 106.5'), findsNWidgets(2));
       expect(find.text('248.5 / 248.5'), findsNWidgets(2));
       expect(find.text('107 / 106.5'), findsNothing);
       expect(find.text('710'), findsOneWidget);
-      expect(find.text('${result.total710}'), findsNothing);
+      expect(find.text('${scorecard.total710}'), findsNothing);
+      // The AI's own 15-point scores show in the section cards.
+      await _reveal(
+        tester,
+        find.byKey(Key('subjectiveCard-${SectionKind.writing.name}')),
+      );
+      expect(find.text('AI score 15 / 15'), findsWidgets);
+      expect(find.text('结构完整，但第三段论据单薄。'), findsOneWidget);
+      await _reveal(
+        tester,
+        find.byKey(Key('subjectiveCard-${SectionKind.translation.name}')),
+      );
+      expect(find.text('AI score 15 / 15'), findsNWidgets(2));
+      expect(find.text('漏译了"无形的"，另有两处搭配不准。'), findsOneWidget);
 
-      await tester.tap(find.text('Copy AI Prompt'));
+      await tester.tap(find.text('Copy AI Prompt').first);
       await tester.pumpAndSettle();
       final String? copied = harness.exporter.lastCopiedText;
-      expect(copied, contains('- 写作: 106.5 / 106.5'));
-      expect(copied, contains('- 翻译: 106.5 / 106.5'));
-      expect(copied, contains('- 总分: 710 / 710'));
+      // The prompt stays an input for the AI: it never echoes a score back.
+      expect(copied, contains('- 写作: 等待 AI 评分'));
+      expect(copied, contains('- 翻译: 等待 AI 评分'));
+      expect(copied, isNot(contains('- 总分: 710 / 710')));
 
       await tester.tap(find.text('Back to Library'));
       await tester.pumpAndSettle();
@@ -1534,7 +1679,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('710 / 710'), findsOneWidget);
-      expect(find.text('${result.total710} / 710'), findsNothing);
+      expect(find.text('${scorecard.total710} / 710'), findsNothing);
     });
 
     testWidgets(
@@ -1574,6 +1719,8 @@ void main() {
       controller.dispatch(const SubmitAttempt());
       await tester.pumpAndSettle();
 
+      await _applyAiReply(tester, _aiReply(writing15: 15, translation15: 15));
+
       await tester.tap(find.text('Back to Library'));
       await tester.pumpAndSettle();
       await tester.tap(find.textContaining('History'));
@@ -1584,6 +1731,148 @@ void main() {
         find.text('Writing 106.5 / 106.5 · Translation 106.5 / 106.5'),
         findsOneWidget,
       );
+    });
+  });
+  group('AI grading flow', () {
+    testWidgets('copy, paste, and display the AI scores end to end',
+        (WidgetTester tester) async {
+      final _FlowHarness harness = await _initializeHarness(tester);
+      final AkCet4Controller controller = harness.controller;
+      final PaperSummary summary = _findSummary(
+        controller,
+        'modern_2024_06_1',
+      );
+
+      await controller.startExam(
+        summary,
+        const PracticeMode(sections: <SectionKind>{SectionKind.writing}),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byType(TextField).first,
+        'A balanced campus routine keeps study, exercise and rest in one week.',
+      );
+      await tester.pump();
+      controller.dispatch(const SubmitAttempt());
+      await tester.pumpAndSettle();
+
+      // Step 1: the prompt the student copies asks for the contract, and asks
+      // only for the section it practised.
+      expect(find.text('Awaiting AI grading'), findsWidgets);
+      await tester.tap(find.text('Copy AI Prompt').first);
+      await tester.pumpAndSettle();
+      final String? copied = harness.exporter.lastCopiedText;
+      expect(copied, contains('```${AiGradeContract.schema}'));
+      expect(copied, contains('"${AiGradeContract.writingScoreField}"'));
+      expect(
+        copied,
+        isNot(contains('"${AiGradeContract.translationScoreField}"')),
+      );
+
+      // Step 2: paste a reply with prose on both sides of the block.
+      const String feedback = '论点清楚，但第二段缺少具体例子。';
+      await _applyAiReply(
+        tester,
+        '${_aiReply(writing15: 10, writingFeedback: feedback)}\n\n希望对你有帮助。',
+      );
+
+      // Step 3: the app reads the scores and the feedback from the reply.
+      expect(controller.activeAiGrade?.writing15, 10);
+      expect(find.text(feedback), findsOneWidget);
+      expect(find.text('AI score 10 / 15'), findsOneWidget);
+      final int writingPoints = AiGrade.points710(10);
+      await _reveal(tester, find.text('Section Results'), delta: -300);
+      expect(find.text('$writingPoints / 106.5'), findsOneWidget);
+      expect(find.textContaining('outside 0-15'), findsNothing);
+      expect(find.text('Awaiting AI grading'), findsNothing);
+
+      // The grade and the raw reply are stored with the attempt.
+      final List<AttemptRecord> stored = await harness.storage.listAttempts();
+      expect(stored.single.aiGrade?.writing15, 10);
+      expect(stored.single.aiReply, contains(AiGradeContract.schema));
+
+      // Step 4: history shows the AI-derived score.
+      await tester.tap(find.text('Back to Library'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('History'));
+      await tester.pumpAndSettle();
+      expect(find.text('Writing $writingPoints / 106.5'), findsOneWidget);
+      expect(find.textContaining('Awaiting AI grading'), findsNothing);
+    });
+
+    testWidgets('a malformed reply shows the error and keeps the paste UI',
+        (WidgetTester tester) async {
+      final _FlowHarness harness = await _initializeHarness(tester);
+      final AkCet4Controller controller = harness.controller;
+      final PaperSummary summary = _findSummary(
+        controller,
+        'modern_2024_06_1',
+      );
+
+      await controller.startExam(
+        summary,
+        const PracticeMode(
+          sections: <SectionKind>{
+            SectionKind.writing,
+            SectionKind.translation,
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byType(TextField).first,
+        'A balanced campus routine keeps study, exercise and rest in one week.',
+      );
+      await tester.pump();
+      controller.dispatch(const SubmitAttempt());
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byType(TextField).first,
+        'A balanced campus life needs a sensible weekly plan.',
+      );
+      await tester.pump();
+      controller.dispatch(const SubmitAttempt());
+      await tester.pumpAndSettle();
+
+      // No contract block at all.
+      await _applyAiReply(tester, '只有文字分析，没有分数。');
+      expect(controller.activeAiGrade, isNull);
+      expect(
+        find.textContaining('No grading-contract block was found'),
+        findsOneWidget,
+      );
+      expect(find.text('Awaiting AI grading'), findsWidgets);
+
+      // A score outside the 15-point scale names the offending field.
+      await _applyAiReply(tester, _aiReply(writing15: 16, translation15: 9));
+      expect(controller.activeAiGrade, isNull);
+      expect(find.textContaining('outside 0-15'), findsOneWidget);
+      expect(find.textContaining('(writing_15)'), findsOneWidget);
+
+      // A missing score for a section in scope.
+      await _applyAiReply(tester, _aiReply(writing15: 9));
+      expect(controller.activeAiGrade, isNull);
+      expect(find.textContaining('A score is missing'), findsOneWidget);
+      expect(find.textContaining('(translation_15)'), findsOneWidget);
+
+      // A usable reply clears the error and fills both sections.
+      await _applyAiReply(tester, _aiReply(writing15: 9, translation15: 7));
+      expect(controller.activeAiGrade?.writing15, 9);
+      expect(controller.activeAiGrade?.translation15, 7);
+      expect(find.textContaining('outside 0-15'), findsNothing);
+      expect(find.textContaining('A score is missing'), findsNothing);
+      await _reveal(
+        tester,
+        find.byKey(Key('subjectiveCard-${SectionKind.writing.name}')),
+      );
+      expect(find.text('AI score 9 / 15'), findsOneWidget);
+      await _reveal(
+        tester,
+        find.byKey(Key('subjectiveCard-${SectionKind.translation.name}')),
+      );
+      expect(find.text('AI score 7 / 15'), findsOneWidget);
     });
   });
 }

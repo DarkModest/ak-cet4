@@ -1195,6 +1195,28 @@ class $AttemptsTable extends Attempts with TableInfo<$AttemptsTable, Attempt> {
         type: DriftSqlType.string,
         requiredDuringInsert: true,
       );
+  static const VerificationMeta _aiGradeJsonMeta = const VerificationMeta(
+    'aiGradeJson',
+  );
+  @override
+  late final GeneratedColumn<String> aiGradeJson = GeneratedColumn<String>(
+    'ai_grade_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _aiReplyMeta = const VerificationMeta(
+    'aiReply',
+  );
+  @override
+  late final GeneratedColumn<String> aiReply = GeneratedColumn<String>(
+    'ai_reply',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1209,6 +1231,8 @@ class $AttemptsTable extends Attempts with TableInfo<$AttemptsTable, Attempt> {
     translationDraft,
     listeningAnswersJson,
     readingAnswersJson,
+    aiGradeJson,
+    aiReply,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1334,6 +1358,21 @@ class $AttemptsTable extends Attempts with TableInfo<$AttemptsTable, Attempt> {
     } else if (isInserting) {
       context.missing(_readingAnswersJsonMeta);
     }
+    if (data.containsKey('ai_grade_json')) {
+      context.handle(
+        _aiGradeJsonMeta,
+        aiGradeJson.isAcceptableOrUnknown(
+          data['ai_grade_json']!,
+          _aiGradeJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('ai_reply')) {
+      context.handle(
+        _aiReplyMeta,
+        aiReply.isAcceptableOrUnknown(data['ai_reply']!, _aiReplyMeta),
+      );
+    }
     return context;
   }
 
@@ -1391,6 +1430,14 @@ class $AttemptsTable extends Attempts with TableInfo<$AttemptsTable, Attempt> {
         DriftSqlType.string,
         data['${effectivePrefix}reading_answers_json'],
       )!,
+      aiGradeJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ai_grade_json'],
+      ),
+      aiReply: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ai_reply'],
+      ),
     );
   }
 
@@ -1413,6 +1460,11 @@ class Attempt extends DataClass implements Insertable<Attempt> {
   final String translationDraft;
   final String listeningAnswersJson;
   final String readingAnswersJson;
+
+  /// The AI grade the student pasted back, and the raw reply it came from.
+  /// Both stay null until the paste-back step.
+  final String? aiGradeJson;
+  final String? aiReply;
   const Attempt({
     required this.id,
     required this.paperId,
@@ -1426,6 +1478,8 @@ class Attempt extends DataClass implements Insertable<Attempt> {
     required this.translationDraft,
     required this.listeningAnswersJson,
     required this.readingAnswersJson,
+    this.aiGradeJson,
+    this.aiReply,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1442,6 +1496,12 @@ class Attempt extends DataClass implements Insertable<Attempt> {
     map['translation_draft'] = Variable<String>(translationDraft);
     map['listening_answers_json'] = Variable<String>(listeningAnswersJson);
     map['reading_answers_json'] = Variable<String>(readingAnswersJson);
+    if (!nullToAbsent || aiGradeJson != null) {
+      map['ai_grade_json'] = Variable<String>(aiGradeJson);
+    }
+    if (!nullToAbsent || aiReply != null) {
+      map['ai_reply'] = Variable<String>(aiReply);
+    }
     return map;
   }
 
@@ -1459,6 +1519,12 @@ class Attempt extends DataClass implements Insertable<Attempt> {
       translationDraft: Value(translationDraft),
       listeningAnswersJson: Value(listeningAnswersJson),
       readingAnswersJson: Value(readingAnswersJson),
+      aiGradeJson: aiGradeJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(aiGradeJson),
+      aiReply: aiReply == null && nullToAbsent
+          ? const Value.absent()
+          : Value(aiReply),
     );
   }
 
@@ -1486,6 +1552,8 @@ class Attempt extends DataClass implements Insertable<Attempt> {
       readingAnswersJson: serializer.fromJson<String>(
         json['readingAnswersJson'],
       ),
+      aiGradeJson: serializer.fromJson<String?>(json['aiGradeJson']),
+      aiReply: serializer.fromJson<String?>(json['aiReply']),
     );
   }
   @override
@@ -1504,6 +1572,8 @@ class Attempt extends DataClass implements Insertable<Attempt> {
       'translationDraft': serializer.toJson<String>(translationDraft),
       'listeningAnswersJson': serializer.toJson<String>(listeningAnswersJson),
       'readingAnswersJson': serializer.toJson<String>(readingAnswersJson),
+      'aiGradeJson': serializer.toJson<String?>(aiGradeJson),
+      'aiReply': serializer.toJson<String?>(aiReply),
     };
   }
 
@@ -1520,6 +1590,8 @@ class Attempt extends DataClass implements Insertable<Attempt> {
     String? translationDraft,
     String? listeningAnswersJson,
     String? readingAnswersJson,
+    Value<String?> aiGradeJson = const Value.absent(),
+    Value<String?> aiReply = const Value.absent(),
   }) => Attempt(
     id: id ?? this.id,
     paperId: paperId ?? this.paperId,
@@ -1533,6 +1605,8 @@ class Attempt extends DataClass implements Insertable<Attempt> {
     translationDraft: translationDraft ?? this.translationDraft,
     listeningAnswersJson: listeningAnswersJson ?? this.listeningAnswersJson,
     readingAnswersJson: readingAnswersJson ?? this.readingAnswersJson,
+    aiGradeJson: aiGradeJson.present ? aiGradeJson.value : this.aiGradeJson,
+    aiReply: aiReply.present ? aiReply.value : this.aiReply,
   );
   Attempt copyWithCompanion(AttemptsCompanion data) {
     return Attempt(
@@ -1566,6 +1640,10 @@ class Attempt extends DataClass implements Insertable<Attempt> {
       readingAnswersJson: data.readingAnswersJson.present
           ? data.readingAnswersJson.value
           : this.readingAnswersJson,
+      aiGradeJson: data.aiGradeJson.present
+          ? data.aiGradeJson.value
+          : this.aiGradeJson,
+      aiReply: data.aiReply.present ? data.aiReply.value : this.aiReply,
     );
   }
 
@@ -1583,7 +1661,9 @@ class Attempt extends DataClass implements Insertable<Attempt> {
           ..write('writingDraft: $writingDraft, ')
           ..write('translationDraft: $translationDraft, ')
           ..write('listeningAnswersJson: $listeningAnswersJson, ')
-          ..write('readingAnswersJson: $readingAnswersJson')
+          ..write('readingAnswersJson: $readingAnswersJson, ')
+          ..write('aiGradeJson: $aiGradeJson, ')
+          ..write('aiReply: $aiReply')
           ..write(')'))
         .toString();
   }
@@ -1602,6 +1682,8 @@ class Attempt extends DataClass implements Insertable<Attempt> {
     translationDraft,
     listeningAnswersJson,
     readingAnswersJson,
+    aiGradeJson,
+    aiReply,
   );
   @override
   bool operator ==(Object other) =>
@@ -1618,7 +1700,9 @@ class Attempt extends DataClass implements Insertable<Attempt> {
           other.writingDraft == this.writingDraft &&
           other.translationDraft == this.translationDraft &&
           other.listeningAnswersJson == this.listeningAnswersJson &&
-          other.readingAnswersJson == this.readingAnswersJson);
+          other.readingAnswersJson == this.readingAnswersJson &&
+          other.aiGradeJson == this.aiGradeJson &&
+          other.aiReply == this.aiReply);
 }
 
 class AttemptsCompanion extends UpdateCompanion<Attempt> {
@@ -1634,6 +1718,8 @@ class AttemptsCompanion extends UpdateCompanion<Attempt> {
   final Value<String> translationDraft;
   final Value<String> listeningAnswersJson;
   final Value<String> readingAnswersJson;
+  final Value<String?> aiGradeJson;
+  final Value<String?> aiReply;
   final Value<int> rowid;
   const AttemptsCompanion({
     this.id = const Value.absent(),
@@ -1648,6 +1734,8 @@ class AttemptsCompanion extends UpdateCompanion<Attempt> {
     this.translationDraft = const Value.absent(),
     this.listeningAnswersJson = const Value.absent(),
     this.readingAnswersJson = const Value.absent(),
+    this.aiGradeJson = const Value.absent(),
+    this.aiReply = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AttemptsCompanion.insert({
@@ -1663,6 +1751,8 @@ class AttemptsCompanion extends UpdateCompanion<Attempt> {
     required String translationDraft,
     required String listeningAnswersJson,
     required String readingAnswersJson,
+    this.aiGradeJson = const Value.absent(),
+    this.aiReply = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        paperId = Value(paperId),
@@ -1688,6 +1778,8 @@ class AttemptsCompanion extends UpdateCompanion<Attempt> {
     Expression<String>? translationDraft,
     Expression<String>? listeningAnswersJson,
     Expression<String>? readingAnswersJson,
+    Expression<String>? aiGradeJson,
+    Expression<String>? aiReply,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1706,6 +1798,8 @@ class AttemptsCompanion extends UpdateCompanion<Attempt> {
         'listening_answers_json': listeningAnswersJson,
       if (readingAnswersJson != null)
         'reading_answers_json': readingAnswersJson,
+      if (aiGradeJson != null) 'ai_grade_json': aiGradeJson,
+      if (aiReply != null) 'ai_reply': aiReply,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1723,6 +1817,8 @@ class AttemptsCompanion extends UpdateCompanion<Attempt> {
     Value<String>? translationDraft,
     Value<String>? listeningAnswersJson,
     Value<String>? readingAnswersJson,
+    Value<String?>? aiGradeJson,
+    Value<String?>? aiReply,
     Value<int>? rowid,
   }) {
     return AttemptsCompanion(
@@ -1738,6 +1834,8 @@ class AttemptsCompanion extends UpdateCompanion<Attempt> {
       translationDraft: translationDraft ?? this.translationDraft,
       listeningAnswersJson: listeningAnswersJson ?? this.listeningAnswersJson,
       readingAnswersJson: readingAnswersJson ?? this.readingAnswersJson,
+      aiGradeJson: aiGradeJson ?? this.aiGradeJson,
+      aiReply: aiReply ?? this.aiReply,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1783,6 +1881,12 @@ class AttemptsCompanion extends UpdateCompanion<Attempt> {
     if (readingAnswersJson.present) {
       map['reading_answers_json'] = Variable<String>(readingAnswersJson.value);
     }
+    if (aiGradeJson.present) {
+      map['ai_grade_json'] = Variable<String>(aiGradeJson.value);
+    }
+    if (aiReply.present) {
+      map['ai_reply'] = Variable<String>(aiReply.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1804,6 +1908,8 @@ class AttemptsCompanion extends UpdateCompanion<Attempt> {
           ..write('translationDraft: $translationDraft, ')
           ..write('listeningAnswersJson: $listeningAnswersJson, ')
           ..write('readingAnswersJson: $readingAnswersJson, ')
+          ..write('aiGradeJson: $aiGradeJson, ')
+          ..write('aiReply: $aiReply, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4117,6 +4223,8 @@ typedef $$AttemptsTableCreateCompanionBuilder = AttemptsCompanion Function({
   required String translationDraft,
   required String listeningAnswersJson,
   required String readingAnswersJson,
+  Value<String?> aiGradeJson,
+  Value<String?> aiReply,
   Value<int> rowid,
 });
 typedef $$AttemptsTableUpdateCompanionBuilder = AttemptsCompanion Function({
@@ -4132,6 +4240,8 @@ typedef $$AttemptsTableUpdateCompanionBuilder = AttemptsCompanion Function({
   Value<String> translationDraft,
   Value<String> listeningAnswersJson,
   Value<String> readingAnswersJson,
+  Value<String?> aiGradeJson,
+  Value<String?> aiReply,
   Value<int> rowid,
 });
 
@@ -4201,6 +4311,16 @@ class $$AttemptsTableFilterComposer
 
   ColumnFilters<String> get readingAnswersJson => $composableBuilder(
     column: $table.readingAnswersJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get aiGradeJson => $composableBuilder(
+    column: $table.aiGradeJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get aiReply => $composableBuilder(
+    column: $table.aiReply,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4273,6 +4393,16 @@ class $$AttemptsTableOrderingComposer
     column: $table.readingAnswersJson,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get aiGradeJson => $composableBuilder(
+    column: $table.aiGradeJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get aiReply => $composableBuilder(
+    column: $table.aiReply,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AttemptsTableAnnotationComposer
@@ -4337,6 +4467,14 @@ class $$AttemptsTableAnnotationComposer
     column: $table.readingAnswersJson,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get aiGradeJson => $composableBuilder(
+    column: $table.aiGradeJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get aiReply =>
+      $composableBuilder(column: $table.aiReply, builder: (column) => column);
 }
 
 class $$AttemptsTableTableManager
@@ -4379,6 +4517,8 @@ class $$AttemptsTableTableManager
                 Value<String> translationDraft = const Value.absent(),
                 Value<String> listeningAnswersJson = const Value.absent(),
                 Value<String> readingAnswersJson = const Value.absent(),
+                Value<String?> aiGradeJson = const Value.absent(),
+                Value<String?> aiReply = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AttemptsCompanion(
                 id: id,
@@ -4393,6 +4533,8 @@ class $$AttemptsTableTableManager
                 translationDraft: translationDraft,
                 listeningAnswersJson: listeningAnswersJson,
                 readingAnswersJson: readingAnswersJson,
+                aiGradeJson: aiGradeJson,
+                aiReply: aiReply,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4409,6 +4551,8 @@ class $$AttemptsTableTableManager
                 required String translationDraft,
                 required String listeningAnswersJson,
                 required String readingAnswersJson,
+                Value<String?> aiGradeJson = const Value.absent(),
+                Value<String?> aiReply = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AttemptsCompanion.insert(
                 id: id,
@@ -4423,6 +4567,8 @@ class $$AttemptsTableTableManager
                 translationDraft: translationDraft,
                 listeningAnswersJson: listeningAnswersJson,
                 readingAnswersJson: readingAnswersJson,
+                aiGradeJson: aiGradeJson,
+                aiReply: aiReply,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

@@ -54,6 +54,8 @@ final class AttemptRecord {
     required this.translationDraft,
     required this.listeningAnswers,
     required this.readingAnswers,
+    this.aiGrade,
+    this.aiReply,
   });
 
   final String id;
@@ -61,6 +63,8 @@ final class AttemptRecord {
   final String paperTitle;
   final DateTime submittedAt;
   final SessionMode mode;
+
+  /// The objective grade, frozen at submit.
   final GradingResult result;
   final Millis totalElapsed;
 
@@ -71,6 +75,35 @@ final class AttemptRecord {
   final String translationDraft;
   final Map<QuestionNum, String> listeningAnswers;
   final Map<QuestionNum, String> readingAnswers;
+
+  /// The writing and translation grade the AI returned, once it was pasted back.
+  final AiGrade? aiGrade;
+
+  /// The raw AI reply [aiGrade] was parsed from.
+  final String? aiReply;
+
+  /// The same attempt with the AI's grade attached.
+  AttemptRecord withAiGrade({
+    required AiGrade grade,
+    required String reply,
+  }) {
+    return AttemptRecord(
+      id: id,
+      paperId: paperId,
+      paperTitle: paperTitle,
+      submittedAt: submittedAt,
+      mode: mode,
+      result: result,
+      totalElapsed: totalElapsed,
+      sectionElapsed: sectionElapsed,
+      writingDraft: writingDraft,
+      translationDraft: translationDraft,
+      listeningAnswers: listeningAnswers,
+      readingAnswers: readingAnswers,
+      aiGrade: grade,
+      aiReply: reply,
+    );
+  }
 }
 
 final class MistakeEntry {

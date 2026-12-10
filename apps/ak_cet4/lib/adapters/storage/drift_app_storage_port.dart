@@ -134,6 +134,8 @@ final class DriftAppStoragePort implements AppStoragePort {
           translationDraft: row.translationDraft,
           listeningAnswers: _decodeQuestionAnswers(row.listeningAnswersJson),
           readingAnswers: _decodeQuestionAnswers(row.readingAnswersJson),
+          aiGrade: _decodeAiGrade(row.aiGradeJson),
+          aiReply: row.aiReply,
         ),
     ]);
   }
@@ -156,6 +158,10 @@ final class DriftAppStoragePort implements AppStoragePort {
         translationDraft: attempt.translationDraft,
         listeningAnswersJson: _encodeQuestionAnswers(attempt.listeningAnswers),
         readingAnswersJson: _encodeQuestionAnswers(attempt.readingAnswers),
+        aiGradeJson: Value<String?>(
+          attempt.aiGrade == null ? null : jsonEncode(attempt.aiGrade!.toJson()),
+        ),
+        aiReply: Value<String?>(attempt.aiReply),
       ),
     );
   }
@@ -563,48 +569,6 @@ Set<QuestionNum> _decodeQuestionSet(String raw) {
   });
 }
 
-Map<String, Object?> _grammarErrorToMap(GrammarError error) {
-  return <String, Object?>{
-    'type': error.type.name,
-    'message': error.message,
-    'context': error.context,
-  };
-}
-
-List<GrammarError> _decodeGrammarErrors(Object? rawList) {
-  if (rawList is! List<Object?>) {
-    return const <GrammarError>[];
-  }
-  final Map<String, GrammarErrorType> byName =
-      GrammarErrorType.values.asNameMap();
-  final List<GrammarError> result = <GrammarError>[];
-  for (final Object? item in rawList) {
-    if (item is! Map<String, Object?>) {
-      continue;
-    }
-    try {
-      final Object? rawType = item['type'];
-      final GrammarErrorType? type =
-          rawType is String ? byName[rawType] : null;
-      final Object? message = item['message'];
-      if (type == null || message is! String) {
-        continue;
-      }
-      final Object? context = item['context'];
-      result.add(
-        GrammarError(
-          type: type,
-          message: message,
-          context: context is String ? context : '',
-        ),
-      );
-    } catch (_) {
-      // Skip malformed grammar error entry.
-    }
-  }
-  return List<GrammarError>.unmodifiable(result);
-}
-
 Map<String, Object?> _questionDetailToMap(QuestionGradeDetail detail) {
   return <String, Object?>{
     'num': detail.num.value,
@@ -630,22 +594,31 @@ List<QuestionGradeDetail> _decodeQuestionDetails(Object? rawList) {
   ]);
 }
 
+/// The stored objective grade.
+///
+/// Writing and translation are not here: their score comes from the AI reply
+/// stored beside the attempt, so a stored grade never freezes a guess at them.
+/// Rows written before the AI flow still decode, because this decoder reads only
+/// the objective keys and ignores whatever else the old JSON carries.
+/// The AI grade stored beside an attempt.
+///
+/// A row whose JSON no longer decodes keeps the attempt and drops the grade
+/// rather than failing the whole history load.
+AiGrade? _decodeAiGrade(String? raw) {
+  if (raw == null || raw.isEmpty) {
+    return null;
+  }
+  try {
+    return AiGrade.fromStoredJson(jsonDecode(raw));
+  } on FormatException {
+    return null;
+  }
+}
+
 String _encodeGradingResult(GradingResult result) {
   return jsonEncode(<String, Object?>{
-    'total710': result.total710,
-    'rawSubtotal': result.rawSubtotal,
-    'w710': result.w710,
     'l710': result.l710,
     'r710': result.r710,
-    't710': result.t710,
-    'writing15': result.writing15,
-    'translation15': result.translation15,
-    'wErrors': <Map<String, Object?>>[
-      for (final GrammarError e in result.wErrors) _grammarErrorToMap(e),
-    ],
-    'tErrors': <Map<String, Object?>>[
-      for (final GrammarError e in result.tErrors) _grammarErrorToMap(e),
-    ],
     'lDetails': <Map<String, Object?>>[
       for (final QuestionGradeDetail d in result.lDetails)
         _questionDetailToMap(d),
@@ -668,16 +641,8 @@ String _encodeGradingResult(GradingResult result) {
 GradingResult _decodeGradingResult(String raw) {
   final Map<String, Object?> map = _decodeJsonMap(raw);
   return GradingResult(
-    total710: map['total710'] as int,
-    rawSubtotal: map['rawSubtotal'] as int,
-    w710: map['w710'] as int,
     l710: map['l710'] as int,
     r710: map['r710'] as int,
-    t710: map['t710'] as int,
-    writing15: map['writing15'] as int,
-    translation15: map['translation15'] as int,
-    wErrors: _decodeGrammarErrors(map['wErrors']),
-    tErrors: _decodeGrammarErrors(map['tErrors']),
     lDetails: _decodeQuestionDetails(map['lDetails']),
     rDetails: _decodeQuestionDetails(map['rDetails']),
     lCorrect: map['lCorrect'] as int,

@@ -9,16 +9,8 @@ import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 const GradingResult _emptyGradingResult = GradingResult(
-  total710: 0,
-  rawSubtotal: 0,
-  w710: 0,
   l710: 0,
   r710: 0,
-  t710: 0,
-  writing15: 0,
-  translation15: 0,
-  wErrors: <GrammarError>[],
-  tErrors: <GrammarError>[],
   lDetails: <QuestionGradeDetail>[],
   rDetails: <QuestionGradeDetail>[],
   lCorrect: 0,
@@ -30,6 +22,15 @@ const GradingResult _emptyGradingResult = GradingResult(
   hasReadingKey: false,
   hasAudio: false,
 );
+
+void _expectAiGradeEquals(AiGrade actual, AiGrade expected) {
+  expect(actual.writing15, expected.writing15);
+  expect(actual.translation15, expected.translation15);
+  expect(actual.writing?.feedback, expected.writing?.feedback);
+  expect(actual.translation?.feedback, expected.translation?.feedback);
+  expect(actual.confidence, expected.confidence);
+  expect(actual.notes, expected.notes);
+}
 
 void _expectSessionModeEquals(SessionMode actual, SessionMode expected) {
   if (expected is PracticeMode) {
@@ -68,20 +69,6 @@ void _expectSnapshotEquals(
   expect(actual.savedAt, expected.savedAt);
 }
 
-void _expectGrammarErrorsEquals(
-  List<GrammarError> actual,
-  List<GrammarError> expected,
-) {
-  expect(actual.length, expected.length);
-  for (int index = 0; index < expected.length; index++) {
-    final GrammarError actualError = actual[index];
-    final GrammarError expectedError = expected[index];
-    expect(actualError.type, expectedError.type);
-    expect(actualError.message, expectedError.message);
-    expect(actualError.context, expectedError.context);
-  }
-}
-
 void _expectQuestionDetailsEquals(
   List<QuestionGradeDetail> actual,
   List<QuestionGradeDetail> expected,
@@ -101,16 +88,8 @@ void _expectGradingResultEquals(
   GradingResult actual,
   GradingResult expected,
 ) {
-  expect(actual.total710, expected.total710);
-  expect(actual.rawSubtotal, expected.rawSubtotal);
-  expect(actual.w710, expected.w710);
   expect(actual.l710, expected.l710);
   expect(actual.r710, expected.r710);
-  expect(actual.t710, expected.t710);
-  expect(actual.writing15, expected.writing15);
-  expect(actual.translation15, expected.translation15);
-  _expectGrammarErrorsEquals(actual.wErrors, expected.wErrors);
-  _expectGrammarErrorsEquals(actual.tErrors, expected.tErrors);
   _expectQuestionDetailsEquals(actual.lDetails, expected.lDetails);
   _expectQuestionDetailsEquals(actual.rDetails, expected.rDetails);
   expect(actual.lCorrect, expected.lCorrect);
@@ -199,7 +178,7 @@ void main() {
     });
 
     test(
-        'migrates a v1 database to v3 with default language and empty section timing',
+        'migrates a v1 database to v4 with default language and empty section timing',
         () async {
       await database.close();
       final Directory tempDir =
@@ -259,6 +238,12 @@ void main() {
       final AppDatabase migratedDb = AppDatabase(NativeDatabase(dbFile));
       try {
         final DriftAppStoragePort migratedPort = DriftAppStoragePort(migratedDb);
+
+        final versionRows = await migratedDb
+            .customSelect('PRAGMA user_version')
+            .get();
+        expect(versionRows.single.read<int>('user_version'), 4);
+
         final UserPreferences loaded = await migratedPort.loadPreferences();
 
         expect(loaded.darkMode, isTrue);
@@ -288,6 +273,17 @@ void main() {
           reason:
               'rows saved before section timing was recorded read back empty',
         );
+        // The v1 row's grade JSON carries the deleted writing/translation
+        // fields. The decoder reads only the objective keys, so it loads the
+        // row instead of failing the whole history.
+        expect(attempts.single.result.l710, 0);
+        expect(attempts.single.result.hasAudio, isFalse);
+        expect(
+          attempts.single.aiGrade,
+          isNull,
+          reason: 'a row saved before the AI flow has no AI grade',
+        );
+        expect(attempts.single.aiReply, isNull);
       } finally {
         await migratedDb.close();
       }
@@ -521,37 +517,8 @@ void main() {
     test('saves attempts, filters by paper and round-trips grading results',
         () async {
       const GradingResult gradingResult = GradingResult(
-        total710: 512,
-        rawSubtotal: 47,
-        w710: 118,
         l710: 129,
         r710: 141,
-        t710: 124,
-        writing15: 11,
-        translation15: 10,
-        wErrors: <GrammarError>[
-          GrammarError(
-            type: GrammarErrorType.article,
-            message: 'Missing article before a noun.',
-            context: 'I bought book yesterday.',
-          ),
-          GrammarError(
-            type: GrammarErrorType.spelling,
-            message: 'Misspelled word.',
-            context: 'recieve',
-          ),
-          GrammarError(
-            type: GrammarErrorType.chinglish,
-            message: 'Avoid literal translation.',
-          ),
-        ],
-        tErrors: <GrammarError>[
-          GrammarError(
-            type: GrammarErrorType.tense,
-            message: 'Tense mismatch.',
-            context: 'He go to school.',
-          ),
-        ],
         lDetails: <QuestionGradeDetail>[
           QuestionGradeDetail(
             num: QuestionNum(1),
@@ -610,6 +577,13 @@ void main() {
           QuestionNum(2): 'C',
         },
         readingAnswers: const <QuestionNum, String>{QuestionNum(26): 'B'},
+        aiGrade: const AiGrade(
+          writing: SubjectiveGrade(score15: 11, feedback: '论点清楚。'),
+          translation: SubjectiveGrade(score15: 9, feedback: '漏译一处。'),
+          confidence: AiConfidence.medium,
+          notes: '按四级 15 分制整体评分。',
+        ),
+        aiReply: '```cet4-ai-grade\n{"schema":"cet4-ai-grade"}\n```',
       );
       final AttemptRecord attemptB = AttemptRecord(
         id: 'attempt-b-1',
@@ -658,6 +632,9 @@ void main() {
       });
       expect(loaded.result.hasAudio, isTrue);
       _expectGradingResultEquals(loaded.result, gradingResult);
+      expect(loaded.aiGrade, isNotNull);
+      _expectAiGradeEquals(loaded.aiGrade!, attemptA.aiGrade!);
+      expect(loaded.aiReply, attemptA.aiReply);
 
       final List<AttemptRecord> paperBAttempts = await port.listAttempts(
         paperId: paperB,
@@ -665,6 +642,8 @@ void main() {
       expect(paperBAttempts.length, 1);
       expect(paperBAttempts.first.id, 'attempt-b-1');
       expect(paperBAttempts.first.mode, isA<PracticeMode>());
+      expect(paperBAttempts.first.aiGrade, isNull);
+      expect(paperBAttempts.first.aiReply, isNull);
       expect(
         paperBAttempts.first.sectionElapsed,
         isEmpty,

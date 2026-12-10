@@ -160,11 +160,17 @@ final class AppStrings {
     required this.skippedListeningDetail,
     required this.userKeysHelperText,
     required this.noObjectiveQuestionsInPaper,
-    required this.writingGrammarTitle,
-    required this.translationGrammarTitle,
+    required this.aiGradingTitle,
+    required this.aiGradingIntro,
+    required this.aiReplyPlaceholder,
+    required this.applyAiGradeLabel,
+    required this.aiGradePending,
+    required this.aiFeedbackTitle,
+    required this.showAiReplyLabel,
+    required this.hideAiReplyLabel,
+    required this.aiPendingTotalNote,
     required this.showReferenceLabel,
     required this.hideReferenceLabel,
-    required this.noGrammarIssues,
     required this.yourResponseLabel,
     required this.noResponsePlaceholder,
     required this.objectiveReviewTitle,
@@ -339,12 +345,19 @@ final class AppStrings {
               'Enter or update answer keys (e.g. A–Q). Changes save immediately and update the score above.',
           noObjectiveQuestionsInPaper:
               'No objective questions found in this paper.',
-          writingGrammarTitle: 'Writing 6-Category Grammar Check',
-          translationGrammarTitle: 'Translation 6-Category Grammar Check',
+          aiGradingTitle: 'AI Grading',
+          aiGradingIntro:
+              'Writing and translation are not scored by the app. Copy the prompt, send it to an AI assistant, then paste the reply back here.',
+          aiReplyPlaceholder: 'Paste the AI reply here...',
+          applyAiGradeLabel: 'Apply AI Grade',
+          aiGradePending: 'Awaiting AI grading',
+          aiFeedbackTitle: 'AI feedback',
+          showAiReplyLabel: 'Show AI reply',
+          hideAiReplyLabel: 'Hide AI reply',
+          aiPendingTotalNote:
+              'The 710 total is calculated once the AI scores are applied.',
           showReferenceLabel: 'Show [REFERENCE]',
           hideReferenceLabel: 'Hide [REFERENCE]',
-          noGrammarIssues:
-              'No issues detected across the 6 grammar categories.',
           yourResponseLabel: 'Your Response',
           noResponsePlaceholder: '(No response)',
           objectiveReviewTitle: 'Objective Question Review',
@@ -513,11 +526,18 @@ final class AppStrings {
           userKeysHelperText:
               '输入或修改参考答案（如 A–Q），修改后将自动保存并实时刷新上方的分项得分。',
           noObjectiveQuestionsInPaper: '本卷暂无客观题。',
-          writingGrammarTitle: '写作六维语法检查',
-          translationGrammarTitle: '翻译六维语法检查',
+          aiGradingTitle: 'AI 评分',
+          aiGradingIntro:
+              '写作和翻译不再由 App 自动给分。复制提示词发给 AI 助手，再把它的回复粘贴回这里。',
+          aiReplyPlaceholder: '在这里粘贴 AI 的回复...',
+          applyAiGradeLabel: '解析并应用',
+          aiGradePending: '等待 AI 评分',
+          aiFeedbackTitle: 'AI 点评',
+          showAiReplyLabel: '查看 AI 回复原文',
+          hideAiReplyLabel: '收起 AI 回复原文',
+          aiPendingTotalNote: '导入 AI 评分后才会计算 710 总分。',
           showReferenceLabel: '显示 [参考范文]',
           hideReferenceLabel: '隐藏 [参考范文]',
-          noGrammarIssues: '六项语法检查未发现明显问题。',
           yourResponseLabel: '你的作答',
           noResponsePlaceholder: '（未作答）',
           objectiveReviewTitle: '客观题逐题解析',
@@ -693,11 +713,17 @@ final class AppStrings {
   final String skippedListeningDetail;
   final String userKeysHelperText;
   final String noObjectiveQuestionsInPaper;
-  final String writingGrammarTitle;
-  final String translationGrammarTitle;
+  final String aiGradingTitle;
+  final String aiGradingIntro;
+  final String aiReplyPlaceholder;
+  final String applyAiGradeLabel;
+  final String aiGradePending;
+  final String aiFeedbackTitle;
+  final String showAiReplyLabel;
+  final String hideAiReplyLabel;
+  final String aiPendingTotalNote;
   final String showReferenceLabel;
   final String hideReferenceLabel;
-  final String noGrammarIssues;
   final String yourResponseLabel;
   final String noResponsePlaceholder;
   final String objectiveReviewTitle;
@@ -883,8 +909,60 @@ final class AppStrings {
       ? '换算说明：本次未启用听力——写作、阅读、翻译三项原始分 $rawSubtotal / 461.5 已按比例折算为 $total710 / 710。'
       : 'Scale note: Listening was skipped/inactive — raw subtotal $rawSubtotal / 461.5 (Writing + Reading + Translation) is pro-rated to $total710 / 710.';
 
-  String est15Detail(int score15) =>
-      isZh ? '估分 $score15 / 15' : 'Est. $score15 / 15';
+  String aiScore15(int score15) =>
+      isZh ? 'AI 评分 $score15 / 15' : 'AI score $score15 / 15';
+
+  String aiConfidence(String level) =>
+      isZh ? 'AI 自评置信度 $level' : 'AI confidence: $level';
+
+  /// Why a pasted reply could not be used.
+  ///
+  /// [field] is the contract key at fault and [detail] the offending value;
+  /// both come from the parser, so the message names exactly what to fix.
+  String aiGradeRejected(
+    AiGradeRejection reason,
+    String field,
+    String detail,
+  ) {
+    final String at = field.isEmpty ? '' : ' ($field)';
+    if (isZh) {
+      return switch (reason) {
+        AiGradeRejection.blockMissing =>
+          '没有找到评分契约代码块。请把 AI 回复的完整内容（包含末尾的 cet4-ai-grade 代码块）粘贴进来。',
+        AiGradeRejection.invalidJson =>
+          '评分契约代码块里的 JSON 无法解析。请检查双引号、逗号和多余的字符。',
+        AiGradeRejection.unsupportedVersion =>
+          '评分契约版本不受支持$at：$detail。请使用提示词里的版本 1。',
+        AiGradeRejection.scoreMissing =>
+          '缺少分数$at。本次涉及的部分都必须给出 0-15 的整数分。',
+        AiGradeRejection.scoreNotInteger =>
+          '分数$at 不是整数：$detail。请填 0-15 的整数，不要写半分。',
+        AiGradeRejection.scoreOutOfRange =>
+          '分数$at 超出 0-15：$detail。',
+        AiGradeRejection.feedbackMissing => '缺少点评文字$at。请写出扣分理由。',
+        AiGradeRejection.confidenceInvalid =>
+          'confidence 只能是 high、medium、low，收到的是 $detail。',
+      };
+    }
+    return switch (reason) {
+      AiGradeRejection.blockMissing =>
+        'No grading-contract block was found. Paste the whole AI reply, including its final cet4-ai-grade block.',
+      AiGradeRejection.invalidJson =>
+        'The grading-contract block is not valid JSON. Check the quotes, commas, and stray characters.',
+      AiGradeRejection.unsupportedVersion =>
+        'The grading-contract version is not supported$at: $detail. Use version 1 from the prompt.',
+      AiGradeRejection.scoreMissing =>
+        'A score is missing$at. Every section in this attempt needs a whole number from 0 to 15.',
+      AiGradeRejection.scoreNotInteger =>
+        'The score$at is not a whole number: $detail. Use a whole number from 0 to 15.',
+      AiGradeRejection.scoreOutOfRange =>
+        'The score$at is outside 0-15: $detail.',
+      AiGradeRejection.feedbackMissing =>
+        'The feedback text is missing$at. Write why points were deducted.',
+      AiGradeRejection.confidenceInvalid =>
+        'confidence must be high, medium, or low; got $detail.',
+    };
+  }
 
   String correctCountDetail(int correct, int total) =>
       isZh ? '答对 $correct / $total' : '$correct / $total correct';

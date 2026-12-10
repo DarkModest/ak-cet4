@@ -46,6 +46,15 @@ final class AkCet4Controller extends ChangeNotifier {
 
   final Map<QuestionNum, String> _examListeningKeys = <QuestionNum, String>{};
   final Map<QuestionNum, String> _examReadingKeys = <QuestionNum, String>{};
+
+  /// The writing and translation grade parsed from the pasted AI reply, for the
+  /// attempt on screen. Null until the student pastes one.
+  AiGrade? _activeAiGrade;
+  String? _activeAiReply;
+
+  /// The stored attempt the live grade belongs to, so pasting scores back
+  /// updates the same row the history list shows.
+  String? _activeAttemptId;
   int _keysRevision = 0;
 
   StreamSubscription<AudioPlaybackState>? _audioStateSub;
@@ -88,6 +97,8 @@ final class AkCet4Controller extends ChangeNotifier {
   int get keysRevision => _keysRevision;
 
   ExamState? get examState => _examController?.state;
+  AiGrade? get activeAiGrade => _activeAiGrade;
+  String? get activeAiReply => _activeAiReply;
   ExamPaper? get currentPaper => _examController?.state.paper;
   bool get isDarkMode => _prefs.darkMode;
   double get fontScale => _prefs.fontScale;
@@ -191,6 +202,7 @@ final class AkCet4Controller extends ChangeNotifier {
       _highlights.clear();
       _pendingResume = null;
       _selectedPaper = summary;
+      _clearAiGrade();
 
       final ExamState initialState = ExamReducer.initialState(
         paper: paper,
@@ -261,6 +273,7 @@ final class AkCet4Controller extends ChangeNotifier {
       }
       _selectedPaper = matchedSummary;
       _pendingResume = null;
+      _clearAiGrade();
 
       final Millis sectionMs =
           snapshot.sectionElapsed[snapshot.currentSection] ?? const Millis(0);
@@ -365,6 +378,7 @@ final class AkCet4Controller extends ChangeNotifier {
     prev?.dispose();
     _examListeningKeys.clear();
     _examReadingKeys.clear();
+    _clearAiGrade();
     if (_disposed || exitEpoch != _sessionEpoch) {
       return;
     }
@@ -748,6 +762,13 @@ final class AkCet4Controller extends ChangeNotifier {
     _examController = null;
     _examListeningKeys.clear();
     _examReadingKeys.clear();
+    _clearAiGrade();
+  }
+
+  void _clearAiGrade() {
+    _activeAiGrade = null;
+    _activeAiReply = null;
+    _activeAttemptId = null;
   }
 
   void _syncExamKeyMaps(ExamPaper paper, Map<QuestionNum, String> source) {
@@ -889,6 +910,7 @@ final class AkCet4Controller extends ChangeNotifier {
       record,
       ..._attempts,
     ]);
+    _activeAttemptId = record.id;
     notifyListeners();
     unawaited(_persistSubmittedAttempt(record, event.paperId));
   }
@@ -1034,8 +1056,89 @@ final class AkCet4Controller extends ChangeNotifier {
         state: state,
         result: report.result,
         scope: scope,
+        aiGrade: record.aiGrade,
       ),
     );
+  }
+
+  /// The attempt on screen as the results screen renders it.
+  ///
+  /// The report, its scope, and the composed scorecard come from one grade, so
+  /// the numbers on screen and the copied prompt cannot disagree.
+  AttemptView? currentAttemptView() {
+    final ExamState? state = examState;
+    final ExamPaper? paper = currentPaper;
+    final GradingReport? report = currentReport();
+    if (_disposed || state == null || paper == null || report == null) {
+      return null;
+    }
+    final ReportScope scope = ReportScope.of(state.mode);
+    return AttemptView(
+      report: report,
+      scope: scope,
+      scorecard: SectionScorecard.of(
+        paper: paper,
+        state: state,
+        result: report.result,
+        scope: scope,
+        aiGrade: _activeAiGrade,
+      ),
+    );
+  }
+
+  /// Parses a pasted AI reply and applies its scores to the attempt on screen.
+  ///
+  /// A reply the parser rejects changes nothing: the attempt keeps its awaiting
+  /// state, no score is invented, and the rejection goes back to the screen to
+  /// show next to the paste box.
+  Future<AiGradeParseResult> applyAiGrade(String reply) async {
+    final ExamState? state = examState;
+    if (_disposed || state == null) {
+      return const AiGradeRejected(reason: AiGradeRejection.blockMissing);
+    }
+    final ReportScope scope = ReportScope.of(state.mode);
+    if (!scope.hasSubjective) {
+      return const AiGradeRejected(reason: AiGradeRejection.blockMissing);
+    }
+    final AiGradeParseResult parsed = AiGradeParser.parse(reply, scope: scope);
+    if (parsed is AiGradeRejected) {
+      return parsed;
+    }
+    final AiGrade grade = (parsed as AiGradeAccepted).grade;
+    _activeAiGrade = grade;
+    _activeAiReply = reply;
+    notifyListeners();
+
+    final String? attemptId = _activeAttemptId;
+    if (attemptId == null) {
+      return parsed;
+    }
+    final int index = _attempts.indexWhere(
+      (AttemptRecord attempt) => attempt.id == attemptId,
+    );
+    if (index < 0) {
+      return parsed;
+    }
+    final AttemptRecord updated = _attempts[index].withAiGrade(
+      grade: grade,
+      reply: reply,
+    );
+    final List<AttemptRecord> next = List<AttemptRecord>.of(_attempts);
+    next[index] = updated;
+    _attempts = List<AttemptRecord>.unmodifiable(next);
+    unawaited(_persistAiGrade(updated));
+    return parsed;
+  }
+
+  Future<void> _persistAiGrade(AttemptRecord record) async {
+    try {
+      await storage.saveAttempt(record);
+    } catch (error) {
+      if (!_disposed) {
+        _errorMessage = strings.failedToSaveAttempt(error);
+        notifyListeners();
+      }
+    }
   }
 
   /// Live views of stored attempts, keyed by attempt id, for the history list.
@@ -1098,8 +1201,6 @@ final class AkCet4Controller extends ChangeNotifier {
     final _UserKeySplit keys = _splitUserKeys(paper, userKeys);
     return ExamGrader.grade(
       paper: paper,
-      writingDraft: state.writingDraft,
-      translationDraft: state.translationDraft,
       listeningAnswers: state.listeningAnswers,
       readingAnswers: state.readingAnswers,
       hasAudio: hasAudio,

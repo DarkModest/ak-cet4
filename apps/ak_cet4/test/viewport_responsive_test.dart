@@ -607,12 +607,16 @@ void main() {
       );
       double top(Finder finder) => tester.getTopLeft(finder).dy;
 
-      final double writingTop = top(find.text(s.writingGrammarTitle));
+      final double writingTop = top(
+        find.byKey(Key('subjectiveCard-${SectionKind.writing.name}')),
+      );
       // The score tile carries the same label, so .last selects the review group.
       final double listeningReviewTop =
           top(find.text(s.sectionName(SectionKind.listening)).last);
       final double readingTop = top(find.text(s.readingCarefulGroup));
-      final double translationTop = top(find.text(s.translationGrammarTitle));
+      final double translationTop = top(
+        find.byKey(Key('subjectiveCard-${SectionKind.translation.name}')),
+      );
 
       expect(writingTop, lessThan(listeningReviewTop));
       expect(listeningReviewTop, lessThan(readingTop));

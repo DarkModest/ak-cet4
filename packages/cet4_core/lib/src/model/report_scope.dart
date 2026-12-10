@@ -99,11 +99,14 @@ final class ReportScope {
     if (hasReading) sectionLabel(SectionKind.reading),
   ];
 
-  /// Sections that only earn a grammar-check reference score.
-  List<String> get referenceScoreNames => <String>[
+  /// Sections that only earn an AI score.
+  List<String> get subjectiveNames => <String>[
     if (hasWriting) sectionLabel(SectionKind.writing),
     if (hasTranslation) sectionLabel(SectionKind.translation),
   ];
+
+  /// Whether any in-scope section is scored by the AI from a pasted reply.
+  bool get hasSubjective => hasWriting || hasTranslation;
 
   /// Practice scope for prose, for example `写作、阅读（选词填空）`.
   String get label => <String>[

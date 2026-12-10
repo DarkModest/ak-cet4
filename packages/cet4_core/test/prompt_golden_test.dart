@@ -110,8 +110,6 @@ void main() {
       };
       final GradingResult result = ExamGrader.grade(
         paper: paper,
-        writingDraft: _writingEssay,
-        translationDraft: _translationDraft,
         listeningAnswers: listeningAnswers,
         readingAnswers: readingAnswers,
         hasAudio: true,

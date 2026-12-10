@@ -1,3 +1,4 @@
+import '../model/ai_grade.dart';
 import '../model/grading.dart';
 import '../model/paper.dart';
 import '../model/primitives.dart';
@@ -6,12 +7,15 @@ import '../model/session.dart';
 
 /// What one in-scope section's own result is.
 ///
-/// The four states are mutually exclusive on purpose: a blank draft, a section
-/// that could not be sat, and a section with no answer key each earn nothing,
-/// and none of them is a zero score.
+/// The states are mutually exclusive on purpose: a section that could not be
+/// sat, one with no answer key, and one whose draft the AI has not graded yet
+/// each earn nothing on their own, and none of them is a zero score.
 enum SectionScoreState {
   /// The section was attempted and has points.
   scored,
+
+  /// A writing or translation draft the AI grade has not been pasted for.
+  awaitingAi,
 
   /// The section was in scope but the student left it blank.
   blank,
@@ -30,7 +34,6 @@ final class SectionScore {
     required this.state,
     required this.max710,
     this.points710,
-    this.score15,
     this.correct = 0,
     this.graded = 0,
   });
@@ -43,9 +46,6 @@ final class SectionScore {
 
   /// Points on the 710 scale, or null when the section earned none.
   final int? points710;
-
-  /// The 15-point grammar-check estimate, for writing and translation.
-  final int? score15;
 
   final int correct;
   final int graded;
@@ -74,14 +74,17 @@ final class SectionScore {
 ///
 /// This is the single place that turns a grade into per-section numbers, so the
 /// AI prompt, the results screen, and the library history row cannot disagree.
+/// It is also the only place that assembles the 710 total, because that total
+/// needs the AI's writing and translation scores as well as the objective grade.
 final class SectionScorecard {
-  const SectionScorecard(this.scores);
+  const SectionScorecard(this.scores, {required this.hasAudio});
 
   factory SectionScorecard.of({
     required ExamPaper paper,
     required ExamState state,
     required GradingResult result,
     required ReportScope scope,
+    AiGrade? aiGrade,
   }) {
     final List<QuestionGradeDetail> reading = inScopeReading(
       paper: paper,
@@ -100,75 +103,121 @@ final class SectionScorecard {
       }
     }
 
-    // A strict mock reports every section, blank or not, because its 710 total
-    // already counts the grammar-check estimate for an empty draft. Reporting
-    // 未作答 there would leave the total and its own section line disagreeing.
-    // A practice run has no total, so a blank section reads as unattempted.
-    final bool reportsBlankAsUnattempted = !scope.isStrictMock;
-    final bool hasWritingDraft = state.writingDraft.trim().isNotEmpty;
-    final bool hasTranslationDraft = state.translationDraft.trim().isNotEmpty;
-
-    SectionScore grammarScored({
+    // A subjective section carries no score until the AI grade arrives. The
+    // app does not estimate one, so there is nothing to fall back to.
+    SectionScore subjective({
       required SectionKind section,
-      required bool hasDraft,
-      required int points710,
-      required int score15,
+      required SubjectiveGrade? grade,
     }) {
-      final bool blank = reportsBlankAsUnattempted && !hasDraft;
+      if (grade == null) {
+        return SectionScore(
+          section: section,
+          state: SectionScoreState.awaitingAi,
+          max710: 106.5,
+        );
+      }
       return SectionScore(
         section: section,
-        state: blank ? SectionScoreState.blank : SectionScoreState.scored,
+        state: SectionScoreState.scored,
         max710: 106.5,
-        points710: blank ? null : points710,
-        score15: blank ? null : score15,
+        points710: AiGrade.points710(grade.score15),
       );
     }
 
-    return SectionScorecard(<SectionScore>[
-      if (scope.hasWriting)
-        grammarScored(
-          section: SectionKind.writing,
-          hasDraft: hasWritingDraft,
-          points710: result.w710,
-          score15: result.writing15,
-        ),
-      if (scope.hasListening)
-        SectionScore(
-          section: SectionKind.listening,
-          state: result.hasAudio
-              ? SectionScoreState.scored
-              : SectionScoreState.skipped,
-          max710: 248.5,
-          points710: result.hasAudio ? result.l710 : null,
-          correct: result.hasAudio ? result.lCorrect : 0,
-          graded: result.hasAudio ? result.lTotal : 0,
-        ),
-      if (scope.hasReading)
-        SectionScore(
-          section: SectionKind.reading,
-          state: !result.hasReadingKey
-              ? SectionScoreState.noKey
-              : readingGraded > 0
-                  ? SectionScoreState.scored
-                  : SectionScoreState.blank,
-          max710: 248.5,
-          points710: result.hasReadingKey && readingGraded > 0
-              ? ((readingCorrect / readingGraded) * 248.5).round()
-              : null,
-          correct: readingCorrect,
-          graded: readingGraded,
-        ),
-      if (scope.hasTranslation)
-        grammarScored(
-          section: SectionKind.translation,
-          hasDraft: hasTranslationDraft,
-          points710: result.t710,
-          score15: result.translation15,
-        ),
-    ]);
+    return SectionScorecard(
+      <SectionScore>[
+        if (scope.hasWriting)
+          subjective(
+            section: SectionKind.writing,
+            grade: aiGrade?.writing,
+          ),
+        if (scope.hasListening)
+          SectionScore(
+            section: SectionKind.listening,
+            state: result.hasAudio
+                ? SectionScoreState.scored
+                : SectionScoreState.skipped,
+            max710: 248.5,
+            points710: result.hasAudio ? result.l710 : null,
+            correct: result.hasAudio ? result.lCorrect : 0,
+            graded: result.hasAudio ? result.lTotal : 0,
+          ),
+        if (scope.hasReading)
+          SectionScore(
+            section: SectionKind.reading,
+            state: !result.hasReadingKey
+                ? SectionScoreState.noKey
+                : readingGraded > 0
+                ? SectionScoreState.scored
+                : SectionScoreState.blank,
+            max710: 248.5,
+            points710: result.hasReadingKey && readingGraded > 0
+                ? ((readingCorrect / readingGraded) * 248.5).round()
+                : null,
+            correct: readingCorrect,
+            graded: readingGraded,
+          ),
+        if (scope.hasTranslation)
+          subjective(
+            section: SectionKind.translation,
+            grade: aiGrade?.translation,
+          ),
+      ],
+      hasAudio: result.hasAudio,
+    );
   }
 
   final List<SectionScore> scores;
+
+  /// Whether the attempt included listening. Without it the 710 total is scaled
+  /// up from the sections that could be sat.
+  final bool hasAudio;
+
+  /// The attempt's 710 total, or null while a subjective section waits for AI.
+  ///
+  /// A section that could not be scored contributes nothing, which is how the
+  /// objective grade always counted a blank or keyless section.
+  int? get total710 {
+    int sum = 0;
+    for (final SectionScore score in scores) {
+      switch (score.state) {
+        case SectionScoreState.awaitingAi:
+          return null;
+        case SectionScoreState.scored:
+          sum += score.points710!;
+        case SectionScoreState.blank:
+        case SectionScoreState.skipped:
+        case SectionScoreState.noKey:
+          break;
+      }
+    }
+    return hasAudio
+        ? sum
+        : (sum / noListeningMax710 * max710Scale).round();
+  }
+
+  /// [total710] as displayed, never above the scale's own 710.
+  String? get total710Text {
+    final int? total = total710;
+    return total == null ? null : displayScore(total, max710Scale);
+  }
+
+  /// Everything scored without listening, against its own 461.5 maximum.
+  ///
+  /// Shown only when the attempt had no listening audio, where the total scales
+  /// these points up to 710.
+  String get rawSubtotalText {
+    int sum = 0;
+    for (final SectionScore score in scores) {
+      if (score.section == SectionKind.listening) {
+        continue;
+      }
+      if (score.state == SectionScoreState.scored) {
+        sum += score.points710!;
+      }
+    }
+    return displayScore(sum, noListeningMax710);
+  }
 
   /// Reading answer details that carry a standard answer and are in scope.
   static List<QuestionGradeDetail> inScopeReading({
@@ -197,15 +246,20 @@ final class SectionScorecard {
     return null;
   }
 
+  /// Whether a subjective section still needs an AI grade.
+  bool get isAwaitingAi => scores.any(
+    (SectionScore score) => score.state == SectionScoreState.awaitingAi,
+  );
+
   /// Objective hits across the in-scope sections only.
   int get objectiveCorrect => scores.fold<int>(
-        0,
-        (int sum, SectionScore s) => sum + s.correct,
-      );
+    0,
+    (int sum, SectionScore s) => sum + s.correct,
+  );
 
   /// Objective questions graded across the in-scope sections only.
   int get objectiveGraded => scores.fold<int>(
-        0,
-        (int sum, SectionScore s) => sum + s.graded,
-      );
+    0,
+    (int sum, SectionScore s) => sum + s.graded,
+  );
 }

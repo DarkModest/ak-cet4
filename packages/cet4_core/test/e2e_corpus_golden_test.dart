@@ -111,8 +111,6 @@ void main() {
         final QuestionNum readingNum = paper.readingKeys.keys.first;
         final GradingResult result = ExamGrader.grade(
           paper: paper,
-          writingDraft: '',
-          translationDraft: '',
           listeningAnswers: <QuestionNum, String>{
             listeningNum: paper.listeningKeys[listeningNum]!,
           },
@@ -226,39 +224,30 @@ void main() {
       final GradingResult result = (controller.phase as GradedPhase).result;
       final Map<String, dynamic> fixture =
           baseline['gradingFixture'] as Map<String, dynamic>;
-      final Map<String, dynamic> noAudioScaling =
-          baseline['noAudioScaling'] as Map<String, dynamic>;
-      final List<dynamic> expectedWErrors = fixture['wErrors'] as List<dynamic>;
-      final List<dynamic> expectedTErrors = fixture['tErrors'] as List<dynamic>;
       final int lCorrect = fixture['lCorrect'] as int;
       final int lTotal = fixture['lTotal'] as int;
       final int rCorrect = fixture['rCorrect'] as int;
       final int rTotal = fixture['rTotal'] as int;
 
-      expect(result.w710, fixture['w710']);
+      // Only the objective grade is golden now. Writing and translation are
+      // graded by the AI reply the student pastes back, so this submission has
+      // no subjective score to compare and no 710 total yet.
       expect(result.l710, fixture['l710']);
       expect(result.r710, fixture['r710']);
-      expect(result.t710, fixture['t710']);
-      expect(result.rawSubtotal, fixture['rawSubtotal']);
-      expect(result.total710, fixture['total710']);
-      expect(result.translation15, fixture['translation15']);
-
-      final GradingResult noAudio = ExamGrader.grade(
-        paper: paper,
-        writingDraft: _writingEssay,
-        translationDraft: _translationDraft,
-        listeningAnswers: controller.state.listeningAnswers,
-        readingAnswers: controller.state.readingAnswers,
-        hasAudio: false,
-      );
-      expect(noAudio.rawSubtotal, noAudioScaling['rawSubtotal']);
-      expect(noAudio.total710, noAudioScaling['total710']);
-      expect(result.wErrors, hasLength(expectedWErrors.length));
-      expect(result.tErrors, hasLength(expectedTErrors.length));
       expect(result.lCorrect, lCorrect);
       expect(result.lTotal, lTotal);
       expect(result.rCorrect, rCorrect);
       expect(result.rTotal, rTotal);
+
+      final GradingResult noAudio = ExamGrader.grade(
+        paper: paper,
+        listeningAnswers: controller.state.listeningAnswers,
+        readingAnswers: controller.state.readingAnswers,
+        hasAudio: false,
+      );
+      expect(noAudio.lCorrect, lCorrect);
+      expect(noAudio.rCorrect, rCorrect);
+      expect(noAudio.hasAudio, isFalse);
       expect(
         result.lDetails.where((QuestionGradeDetail d) => d.isCorrect == false),
         hasLength(lTotal - lCorrect),
@@ -277,11 +266,9 @@ void main() {
         state: controller.state,
         result: result,
       );
-      expect(markdown, isNotEmpty);
-      if (fixture['mdHasSystemInstruction'] == true) {
-        expect(markdown, contains('# SYSTEM INSTRUCTION'));
-      }
+      expect(markdown, startsWith('# SYSTEM INSTRUCTION'));
       expect(markdown, contains('2026年6月大学英语四级真题（第1套）'));
+      expect(markdown, contains('```${AiGradeContract.schema}'));
       controller.dispose();
     });
 

@@ -322,8 +322,6 @@ void main() {
       );
       final GradingResult keylessAfterDeselect = ExamGrader.grade(
         paper: paper,
-        writingDraft: '',
-        translationDraft: '',
         listeningAnswers: secondPick.state.listeningAnswers,
         readingAnswers: secondPick.state.readingAnswers,
         hasAudio: false,

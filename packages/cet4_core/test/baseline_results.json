@@ -246,61 +246,11 @@
     "paperFile": "cet4_2026_06_1.pdf",
     "hasAudio": true,
     "usedSyntheticKeys": true,
-    "w710": 7,
     "l710": 149,
     "r710": 58,
-    "t710": 71,
-    "rawSubtotal": 285,
-    "total710": 285,
-    "writing15": 1,
-    "translation15": 10,
-    "wErrors": [
-      {
-        "type": "article",
-        "msg": "\"to university\" → \"university\" 前可能缺少冠词 a/an/the",
-        "context": "to university"
-      },
-      {
-        "type": "sv",
-        "msg": "\"he go\" → 应为 \"he goes\"（第三人称单数）",
-        "context": "he go"
-      },
-      {
-        "type": "collocation",
-        "msg": "\"pay attention on\" → 应为 \"pay attention to\"",
-        "context": "pay attention on"
-      },
-      {
-        "type": "spelling",
-        "msg": "\"enviroment\" → 正确拼写为 \"environment\"?",
-        "context": "enviroment"
-      },
-      {
-        "type": "chinglish",
-        "msg": "\"more and more people\" → 建议 \"an increasing number of people\"（避免中式英语）",
-        "context": "more and more people"
-      },
-      {
-        "type": "chinglish",
-        "msg": "\"in the modern society\" → 建议 \"in modern society\"（避免中式英语）",
-        "context": "in the modern society"
-      },
-      {
-        "type": "tense",
-        "msg": "出现 \"Yesterday\"，提示可能需要过去时，但未检测到相应动词形式",
-        "context": "Yesterday"
-      }
-    ],
-    "tErrors": [],
     "lCorrect": 15,
     "lTotal": 25,
     "rCorrect": 7,
-    "rTotal": 30,
-    "mdCharCount": 33204,
-    "mdHasSystemInstruction": true
-  },
-  "noAudioScaling": {
-    "rawSubtotal": 136,
-    "total710": 209
+    "rTotal": 30
   }
 }

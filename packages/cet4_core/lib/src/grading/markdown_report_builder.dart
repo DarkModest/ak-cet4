@@ -1,10 +1,11 @@
+import '../model/ai_grade.dart';
 import '../model/grading.dart';
 import '../model/paper.dart';
 import '../model/primitives.dart';
 import '../model/report_scope.dart';
 import '../model/session.dart';
-import 'grammar_checker.dart';
 import 'section_scorecard.dart';
+import 'text_stats.dart';
 
 enum _QuestionKind { listening, cloze, match, careful }
 
@@ -49,7 +50,7 @@ final class _ReadingTally {
 abstract final class MarkdownReportBuilder {
   /// Bumped whenever the instruction text or the report layout changes, so a
   /// saved prompt names the instruction that produced it. Shown in the footer.
-  static const String promptVersion = '1';
+  static const String promptVersion = '2';
 
   static String build({
     required ExamPaper paper,
@@ -317,13 +318,8 @@ abstract final class MarkdownReportBuilder {
                 scope: scope,
                 result: result,
                 scorecard: scorecard,
-                tally: readingTally,
               )
-            : _scoreExplanation(
-                scope: scope,
-                result: result,
-                scorecard: scorecard,
-              ),
+            : _scoreExplanation(scope: scope),
       );
 
     if (scope.hasWriting) {
@@ -338,9 +334,8 @@ abstract final class MarkdownReportBuilder {
         ..write('### 题目原文\n$promptText\n\n')
         ..write('### 学生作文全文\n$wFence\n$writingBody\n$wFence\n\n')
         ..write(
-          '字数: ${GrammarChecker.countWords(state.writingDraft)} 词（要求 120-180 词）\n\n',
-        )
-        ..write(_grammarDetectionBlock(result.wErrors, withDistribution: true));
+          '字数: ${TextStats.countWords(state.writingDraft)} 词（要求 120-180 词）\n\n',
+        );
     }
 
     if (scope.hasListening) {
@@ -367,9 +362,8 @@ abstract final class MarkdownReportBuilder {
         ..write('### 中文原文\n$translationPrompt\n\n')
         ..write('### 学生译文全文\n$tFence\n$translationBody\n$tFence\n\n')
         ..write(
-          '字数: ${GrammarChecker.countWords(state.translationDraft)} 词\n\n',
-        )
-        ..write(_grammarDetectionBlock(result.tErrors));
+          '字数: ${TextStats.countWords(state.translationDraft)} 词\n\n',
+        );
     }
 
     out
@@ -378,7 +372,8 @@ abstract final class MarkdownReportBuilder {
         scope.isStrictMock
             ? '> 以上数据由 CET-4 全真模拟考试平台 (v1.3.1 · prompt v$promptVersion) 自动生成。请你根据 SYSTEM INSTRUCTION 中的要求，为学生输出一份完整的成绩分析报告。\n'
             : '> 以上数据由 CET-4 全真模拟考试平台 (v1.3.1 · prompt v$promptVersion) 自动生成。请你根据 SYSTEM INSTRUCTION 中的要求，为这次专项练习（${scope.label}）输出一份只覆盖所选题型的分析报告。\n',
-      );
+      )
+      ..write(_gradingContractSection(scope));
 
     return out.toString();
   }
@@ -402,16 +397,19 @@ abstract final class MarkdownReportBuilder {
   }
 
   static String _keyAvailability(ReportScope scope, GradingResult result) {
-    final String autoGraded = scope.autoGradedNames.join('/');
-    final String referenceScore = scope.referenceScoreNames.join('和');
-    if (result.hasKey) {
-      return autoGraded.isEmpty
-          ? '是（本次练习只有$referenceScore的语法检测参考分）'
-          : '是（$autoGraded可自动判分）';
+    final List<String> autoGraded = scope.autoGradedNames;
+    final List<String> subjective = scope.subjectiveNames;
+    if (autoGraded.isEmpty) {
+      return '无（本次练习只有${subjective.join('和')}，由 AI 评分）';
     }
-    return autoGraded.isEmpty
-        ? '否（本次练习只有$referenceScore的语法检测参考分）'
-        : '否（$autoGraded无法自动判分，写作和翻译仅有语法检测参考分）';
+    final String autoPart = autoGraded.join('/');
+    final String autoState = result.hasKey
+        ? '$autoPart可自动判分'
+        : '$autoPart无法自动判分';
+    if (subjective.isEmpty) {
+      return result.hasKey ? '是（$autoState）' : '否（$autoState）';
+    }
+    return '${result.hasKey ? '是' : '否'}（$autoState，${subjective.join('/')}由 AI 评分）';
   }
 
   static String _elapsedSummary(
@@ -440,34 +438,31 @@ abstract final class MarkdownReportBuilder {
 
   static String _durationText(int sec) => '${sec ~/ 60} 分 ${sec % 60} 秒';
 
-  /// The score block.
+  /// The score block the AI reads.
   ///
-  /// A strict mock keeps the 710 total and its tier. A practice run reports the
-  /// sections it covered, each with its own points, and never a total: the run
-  /// did not sit the exam, so a 425 line or a pass/fail verdict would be a claim
-  /// it never earned. A section the student left blank reads as 未作答 rather
-  /// than a grammar-check estimate.
+  /// A strict mock keeps the 710 line, but its total cannot be known yet: the
+  /// prompt is what the student sends to the AI, so the subjective sections are
+  /// still unscored and the line says so. A practice run reports the sections it
+  /// covered, each with its own points, and never a total.
   static String _scoreOverview({
     required ReportScope scope,
     required GradingResult result,
     required SectionScorecard scorecard,
-    required _ReadingTally tally,
   }) {
     final StringBuffer buf = StringBuffer(
       scope.showsTotal710 ? '\n## 得分总览\n' : '\n## 分项得分\n',
     );
     if (scope.showsTotal710) {
-      final String tier = result.total710 >= 500
-          ? '良好'
-          : result.total710 >= 425
-          ? '通过'
-          : '未通过';
-      final String noAudioNote = result.hasAudio
-          ? ''
-          : '（无听力实得 ${result.rawSubtotalText} / 461.5）';
-      buf.write(
-        '- 总分: ${result.total710Text} / 710 ($tier，及格线 425)$noAudioNote\n',
-      );
+      final String? total = scorecard.total710Text;
+      if (total == null) {
+        buf.write('- 总分: 待 AI 评分后由 App 计算（写作与翻译按文末评分契约给分）\n');
+      } else {
+        final String tier = _tierLabel(scorecard.total710!);
+        final String noAudioNote = result.hasAudio
+            ? ''
+            : '（无听力实得 ${scorecard.rawSubtotalText} / 461.5）';
+        buf.write('- 总分: $total / 710 ($tier，及格线 425)$noAudioNote\n');
+      }
     } else {
       buf.write(
         '- 本次为专项练习（${scope.label}），不计 710 总分，也不判定是否通过；以下只列出已练习 Section 的得分\n',
@@ -480,10 +475,18 @@ abstract final class MarkdownReportBuilder {
     return buf.toString();
   }
 
+  static String _tierLabel(int total710) => total710 >= 500
+      ? '良好'
+      : total710 >= 425
+      ? '通过'
+      : '未通过';
+
   /// One section line: its own points, or why it earned none.
   static String _sectionScoreLine(SectionScore score) {
     final String name = ReportScope.sectionLabel(score.section);
     switch (score.state) {
+      case SectionScoreState.awaitingAi:
+        return '$name: 等待 AI 评分';
       case SectionScoreState.skipped:
         return '$name: 跳过';
       case SectionScoreState.blank:
@@ -492,54 +495,34 @@ abstract final class MarkdownReportBuilder {
         return '$name: 无标准答案，不计分';
       case SectionScoreState.scored:
         final String points = score.points710Ratio!;
-        final int? score15 = score.score15;
-        if (score15 != null) {
-          return '$name: $points (15 分制: $score15 / 15)';
-        }
         return '$name: $points (正确 ${score.correct} / ${score.graded})';
     }
   }
 
   /// The no-key score note.
   ///
-  /// It names the reference scores a strict mock still earns, and stays scoped
-  /// to the practised sections in a practice run.
-  static String _scoreExplanation({
-    required ReportScope scope,
-    required GradingResult result,
-    required SectionScorecard scorecard,
-  }) {
+  /// Without keys the app cannot score the objective sections at all, and it
+  /// never scores the subjective ones by itself: those come from the AI reply.
+  static String _scoreExplanation({required ReportScope scope}) {
     final List<String> autoGraded = scope.autoGradedNames;
-    final List<String> referenceScores = scope.referenceScoreNames;
+    final List<String> subjective = scope.subjectiveNames;
     final StringBuffer buf = StringBuffer('\n## 得分说明\n')..write('未提供标准答案');
     if (autoGraded.isNotEmpty) {
       buf.write('，${autoGraded.join('/')}无法自动判分');
     }
-    if (referenceScores.isEmpty) {
-      buf.write('，本次练习的作答仅作记录，没有参考分。\n\n');
-      return buf.toString();
+    if (subjective.isNotEmpty) {
+      buf.write('；${subjective.join('/')}由你按文末评分契约评分');
     }
-    buf.write('。以下仅展示${referenceScores.join('和')}的语法检测参考分数。\n');
-    for (final SectionScore score in scorecard.scores) {
-      final int? score15 = score.score15;
-      if (score15 == null) {
-        continue;
-      }
-      buf.write(
-        '- ${ReportScope.sectionLabel(score.section)}参考分 (15 分制): $score15 / 15\n',
-      );
-    }
-    buf.write('\n');
+    buf.write('。\n\n');
     return buf.toString();
   }
 
   static String _systemInstruction(ReportScope scope) {
-    final bool hasGrammarPart = scope.hasWriting || scope.hasTranslation;
     int partIndex = 0;
     String heading(String title) => '### ${++partIndex}. $title\n';
 
     final StringBuffer buf = StringBuffer(_instructionPreamble)
-      ..write('${hasGrammarPart ? '五' : '四'}个部分：\n\n')
+      ..write('四个部分：\n\n')
       ..write(heading('总览分析'))
       ..write(
         scope.isStrictMock
@@ -579,11 +562,6 @@ abstract final class MarkdownReportBuilder {
     if (scope.hasTranslation) {
       buf.write(_translationRequirements);
     }
-    if (hasGrammarPart) {
-      buf
-        ..write(heading('语法错误分类讲解'))
-        ..write(_grammarRequirements(scope));
-    }
     buf
       ..write(heading('备考建议'))
       ..write(_adviceRequirements(scope))
@@ -595,8 +573,8 @@ abstract final class MarkdownReportBuilder {
       )
       ..write('## 输出格式要求\n')
       ..write(_formatRequirements)
-      ..write(hasGrammarPart ? _grammarFormatRequirement : '')
       ..write(_formatTailRequirements)
+      ..write(_contractRequirement)
       ..write('## 禁止事项\n')
       ..write(_prohibitionRequirements)
       ..write('\n');
@@ -612,16 +590,6 @@ abstract final class MarkdownReportBuilder {
 - 本次为专项练习，只涉及${scope.label}；不要按 710 总分或 425 及格线评价学生水平，用已练习部分的得分率判断本次练习表现
 - 指出已练习题型中得分率最高和最低的项，分析专项强项和短板
 - 关注各 Section 的实际用时，判断在所练题型上是否存在时间分配不合理的问题
-
-''';
-
-  static String _grammarRequirements(ReportScope scope) =>
-      '''
-- 下面的语法检测表格由程序按固定规则匹配生成，只是候选项：逐条复核，明显不成立的直接删掉，不要当成既成事实写进报告
-- 表格里的"未作答"（empty）只说明该篇没有可检测的内容，不是语法错误，不要计入错误分类、不要作为例句
-- 将${scope.referenceScoreNames.join('和')}中的语法错误归类统计（冠词 / 主谓一致 / 时态 / 搭配 / 拼写 / Chinglish）
-- 每种错误类型至少举 1 个具体例句，格式：**学生原文** → **正确写法**，并简要说明原因
-- 某类错误出现 3 次以上，标注为"高频错误"
 
 ''';
 
@@ -676,51 +644,6 @@ abstract final class MarkdownReportBuilder {
     return ctx;
   }
 
-  /// One `### 语法检测结果` block for a draft.
-  ///
-  /// The header counts the rows the checker actually matched. An `empty` row
-  /// only says the draft had nothing to check, so it is never counted,
-  /// tabulated, or quoted as a grammar error.
-  static String _grammarDetectionBlock(
-    List<GrammarError> rawErrors, {
-    bool withDistribution = false,
-  }) {
-    final List<GrammarError> errors = <GrammarError>[
-      for (final GrammarError error in rawErrors)
-        if (error.type != GrammarErrorType.empty) error,
-    ];
-    final StringBuffer buf = StringBuffer();
-    if (errors.isEmpty) {
-      buf.write('### 语法检测结果\n');
-      buf.write(
-        rawErrors.isEmpty ? '未检测到明显语法错误。\n\n' : '未作答：提交内容为空或过短，未进行语法检测。\n\n',
-      );
-      return buf.toString();
-    }
-    buf
-      ..write('### 语法检测结果 (共 ${errors.length} 处)\n')
-      ..write(
-        <String>[
-          '| 序号 | 类型 | 说明 |',
-          '|------|------|------|',
-          for (int i = 0; i < errors.length; i++)
-            '| ${i + 1} | ${_escapeMdCell(errors[i].type.key)} | ${_escapeMdCell(errors[i].message)} |',
-        ].join('\n'),
-      );
-    if (withDistribution) {
-      final Map<String, int> counts = <String, int>{};
-      for (final GrammarError error in errors) {
-        counts[error.type.key] = (counts[error.type.key] ?? 0) + 1;
-      }
-      buf.write('\n\n**错误类型分布:**\n');
-      for (final MapEntry<String, int> entry in counts.entries) {
-        buf.write('- ${entry.key}: ${entry.value} 处\n');
-      }
-    }
-    buf.write('\n\n');
-    return buf.toString();
-  }
-
   static int _elapsedSec(ExamState state, SectionKind kind) =>
       (state.sectionElapsed[kind]?.value ?? 0) ~/ 1000;
 
@@ -746,13 +669,14 @@ abstract final class MarkdownReportBuilder {
 请基于下方的学生考试数据，生成一份非常详细的成绩分析报告。报告需包含以下''';
 
   static const String _overviewRequirements = '''
-- 根据总分（710分制）判断学生当前水平：425分以下 = 需要重点突破，425-500分 = 有通过基础但需巩固，500分以上 = 争取高分
+- 710 总分要等你按文末评分契约给出写作和翻译分数后才有，App 会据此计算；现在先按听力、阅读的正确率和本次用时评价学生当前水平
 - 指出得分率最高和最低的题型，分析整体强项和短板
 - 关注各 Section 的实际用时，判断是否存在时间分配不合理的问题
 
 ''';
 
   static const String _writingRequirements = '''**写作（Writing）：**
+- 按四级写作 15 分制给出一个整数分数，写进文末评分契约的 `writing_15` 字段
 - 对照题目，评价文章是否切题、结构是否完整（开头-主体-结尾）
 - 指出最严重的 3-5 个语法或表达问题，按严重程度排列
 - 评估词汇和句式多样性：是否过度使用简单句和基础词汇
@@ -775,6 +699,7 @@ abstract final class MarkdownReportBuilder {
       '- 仔细阅读：逐题分析错因——是没看懂原文关键句？看懂了但选项理解有偏差？还是纯词汇障碍？对每道错题，具体指出是哪个词、哪个句子没理解对\n';
 
   static const String _translationRequirements = '''**翻译（Translation）：**
+- 按四级翻译 15 分制给出一个整数分数，写进文末评分契约的 `translation_15` 字段
 - 对照中文原文，检查是否漏译、错译关键信息点
 - 指出最明显的 3-5 处英文表达问题
 - 评估是否恰当处理了中文特有的表达方式（如四字格、无主语句等）
@@ -808,8 +733,45 @@ abstract final class MarkdownReportBuilder {
 - 先总览后分题型，使用清晰的标题层级
 ''';
 
-  static const String _grammarFormatRequirement =
-      '- 每个语法错误纠正格式：学生原文 → 正确写法 + 详细的原因\n';
+  static const String _contractRequirement =
+      '- 回复必须以文末"评分契约"要求的代码块结尾，App 只从这个代码块读取分数，块外照常写完整报告\n';
+
+  /// The machine-readable block the AI must end its reply with.
+  ///
+  /// The app parses this block instead of scoring the drafts itself, so the
+  /// field names come from [AiGradeContract] and cannot drift from the parser.
+  static String _gradingContractSection(ReportScope scope) {
+    final List<String> entries = <String>[
+      '  "schema": "${AiGradeContract.schema}"',
+      '  "version": ${AiGradeContract.version}',
+      if (scope.hasWriting) ...<String>[
+        '  "${AiGradeContract.writingScoreField}": 0',
+        '  "${AiGradeContract.writingFeedbackField}": "扣分理由，一句话"',
+      ],
+      if (scope.hasTranslation) ...<String>[
+        '  "${AiGradeContract.translationScoreField}": 0',
+        '  "${AiGradeContract.translationFeedbackField}": "扣分理由，一句话"',
+      ],
+      '  "${AiGradeContract.confidenceField}": "medium"',
+      '  "${AiGradeContract.notesField}": "可选：评分依据或不确定之处"',
+    ];
+    final String sample = '{\n${entries.join(',\n')}\n}';
+    final List<String> rules = <String>[
+      if (scope.hasWriting)
+        '- `${AiGradeContract.writingScoreField}` / `${AiGradeContract.writingFeedbackField}`：写作的 0-15 整数分，和非空的扣分说明',
+      if (scope.hasTranslation)
+        '- `${AiGradeContract.translationScoreField}` / `${AiGradeContract.translationFeedbackField}`：翻译的 0-15 整数分，和非空的扣分说明',
+      '- 分数按四级 15 分制整体评分，不要换算成 710 分制，不要写半分',
+      '- `${AiGradeContract.confidenceField}` 可选，只能是 `high`、`medium`、`low`；`${AiGradeContract.notesField}` 可选字符串',
+      '- 块内必须是合法 JSON：双引号、无注释、无尾逗号，上面列出的字段一个都不能少',
+      '- 未作答的部分给 0 分，并在 feedback 里写明未作答',
+      '- 代码块之后不要再写任何内容',
+    ];
+    return '\n## 评分契约\n\n'
+        'App 不会自动给写作和翻译打分。请在回复最后输出下面这个代码块，App 只读取代码块里的分数。\n\n'
+        '```${AiGradeContract.schema}\n$sample\n```\n\n'
+        '${rules.join('\n')}\n';
+  }
 
   static const String _formatTailRequirements = '''
 - 建议按优先级从高到低排列

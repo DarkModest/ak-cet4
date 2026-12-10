@@ -920,8 +920,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final String dateLabel = _formatTimestamp(record.submittedAt);
     final String durationLabel = _formatDuration(record.totalElapsed);
     final GradingResult result = view?.report.result ?? record.result;
-    final bool showsTotal = view?.scope.showsTotal710 ?? record.mode is StrictMockMode;
-    final int score = result.total710;
+    final bool isMock =
+        view?.scope.showsTotal710 ?? record.mode is StrictMockMode;
+    final String? totalText = view?.scorecard.total710Text;
+    final int score = view?.scorecard.total710 ?? 0;
     final Color scoreColor = score >= 425
         ? tokens.statusPass
         : tokens.statusError;
@@ -980,15 +982,29 @@ class _LibraryScreenState extends State<LibraryScreen> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: <Widget>[
-                  if (showsTotal)
+                  // Only a strict mock earns the 710 total; a practice run
+                  // composes one internally but reports its sections instead.
+                  if (isMock && totalText != null)
                     Text(
-                      '${result.total710Text} / 710',
+                      '$totalText / 710',
                       style: AkCet4Theme.tabularStyle(
                         TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
                           color: scoreColor,
                         ),
+                      ),
+                    )
+                  else if (isMock)
+                    // A strict mock without its AI grade has no 710 total to
+                    // show, and no tier either: the writing and translation
+                    // points are still missing.
+                    Text(
+                      s.aiGradePending,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: tokens.textSecondary,
                       ),
                     )
                   else
@@ -1004,9 +1020,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         ),
                       ),
                     ),
-                  if (showsTotal && !result.hasAudio)
+                  if (isMock && totalText != null && !result.hasAudio)
                     Text(
-                      s.noAudioRawSubtotal(result.rawSubtotalText),
+                      s.noAudioRawSubtotal(view!.scorecard.rawSubtotalText),
                       style: AkCet4Theme.tabularStyle(
                         TextStyle(fontSize: 11, color: tokens.textMuted),
                       ),
@@ -1063,6 +1079,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
           SectionScoreState.skipped =>
             '${s.sectionName(score.section)} ${s.skippedListeningDetail}',
           SectionScoreState.noKey => s.sectionName(score.section),
+          SectionScoreState.awaitingAi =>
+            '${s.sectionName(score.section)} ${s.aiGradePending}',
         },
     ].join(' · ');
   }
