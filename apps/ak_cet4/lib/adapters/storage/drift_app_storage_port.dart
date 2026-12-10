@@ -129,6 +129,7 @@ final class DriftAppStoragePort implements AppStoragePort {
           mode: _decodeSessionMode(row.modeJson),
           result: _decodeGradingResult(row.resultJson),
           totalElapsed: Millis(row.totalElapsedMs),
+          sectionElapsed: _decodeSectionElapsed(row.sectionElapsedJson),
           writingDraft: row.writingDraft,
           translationDraft: row.translationDraft,
           listeningAnswers: _decodeQuestionAnswers(row.listeningAnswersJson),
@@ -148,6 +149,9 @@ final class DriftAppStoragePort implements AppStoragePort {
         modeJson: _encodeSessionMode(attempt.mode),
         resultJson: _encodeGradingResult(attempt.result),
         totalElapsedMs: attempt.totalElapsed.value,
+        sectionElapsedJson: Value<String>(
+          _encodeSectionElapsed(attempt.sectionElapsed),
+        ),
         writingDraft: attempt.writingDraft,
         translationDraft: attempt.translationDraft,
         listeningAnswersJson: _encodeQuestionAnswers(attempt.listeningAnswers),

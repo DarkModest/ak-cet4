@@ -857,6 +857,7 @@ final class AkCet4Controller extends ChangeNotifier {
       mode: event.mode,
       result: event.result,
       totalElapsed: event.totalElapsed,
+      sectionElapsed: state.sectionElapsed,
       writingDraft: state.writingDraft,
       translationDraft: state.translationDraft,
       listeningAnswers: state.listeningAnswers,

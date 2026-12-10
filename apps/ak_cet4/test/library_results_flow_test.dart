@@ -1041,4 +1041,57 @@ void main() {
       ]);
     });
   });
+
+  group('AI prompt copy flow', () {
+    testWidgets('library history copy reports the attempt elapsed time',
+        (WidgetTester tester) async {
+      final _FlowHarness harness = await _initializeHarness(tester);
+      final AkCet4Controller controller = harness.controller;
+      final PaperSummary summary = _findSummary(
+        controller,
+        'modern_2024_06_1',
+      );
+
+      await controller.startExam(
+        summary,
+        const PracticeMode(
+          sections: <SectionKind>{SectionKind.writing, SectionKind.reading},
+          readingSubTypes: <ReadingSubType>{ReadingSubType.cloze},
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      controller.dispatch(const TickElapsed(Millis(90000)));
+      await tester.pump();
+      controller.dispatch(
+        const PickOption(num: QuestionNum(26), option: 'A'),
+      );
+      controller.dispatch(const SubmitAttempt());
+      controller.dispatch(const SubmitAttempt());
+      await tester.pumpAndSettle();
+
+      final AttemptRecord record = controller.attempts.single;
+      expect(
+        record.sectionElapsed[SectionKind.writing],
+        const Millis(90000),
+      );
+
+      await tester.tap(find.text('Back to Library'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('History (1)'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Copy MD'));
+      await tester.pumpAndSettle();
+
+      final String? copied = harness.exporter.lastCopiedText;
+      expect(copied, isNotNull);
+      expect(copied, contains('- 各 Section 实际用时: 写作 1 分 30 秒'));
+      expect(copied, isNot(contains('写作 0 分 0 秒')));
+      expect(copied, contains('## 写作 (Writing)'));
+    });
+  });
 }

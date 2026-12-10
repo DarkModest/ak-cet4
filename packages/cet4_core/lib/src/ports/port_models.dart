@@ -49,6 +49,7 @@ final class AttemptRecord {
     required this.mode,
     required this.result,
     required this.totalElapsed,
+    this.sectionElapsed = const <SectionKind, Millis>{},
     required this.writingDraft,
     required this.translationDraft,
     required this.listeningAnswers,
@@ -62,6 +63,10 @@ final class AttemptRecord {
   final SessionMode mode;
   final GradingResult result;
   final Millis totalElapsed;
+
+  /// Per-section time on task. Empty on attempts saved before it was recorded.
+  final Map<SectionKind, Millis> sectionElapsed;
+
   final String writingDraft;
   final String translationDraft;
   final Map<QuestionNum, String> listeningAnswers;

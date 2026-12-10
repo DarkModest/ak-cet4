@@ -198,7 +198,8 @@ void main() {
       expect(reloaded.language, AppLanguage.en);
     });
 
-    test('migrates v1 preferences table to v2 with default language en',
+    test(
+        'migrates a v1 database to v3 with default language and empty section timing',
         () async {
       await database.close();
       final Directory tempDir =
@@ -228,6 +229,29 @@ void main() {
           show_timer_in_practice,
           instant_reveal_in_practice
         ) VALUES (1, 1, 1.2, 1.5, 0, 1);
+        CREATE TABLE attempts (
+          id TEXT NOT NULL PRIMARY KEY,
+          paper_id TEXT NOT NULL,
+          paper_title TEXT NOT NULL,
+          submitted_at INTEGER NOT NULL,
+          mode_json TEXT NOT NULL,
+          result_json TEXT NOT NULL,
+          total_elapsed_ms INTEGER NOT NULL,
+          writing_draft TEXT NOT NULL,
+          translation_draft TEXT NOT NULL,
+          listening_answers_json TEXT NOT NULL,
+          reading_answers_json TEXT NOT NULL
+        );
+        INSERT INTO attempts (
+          id, paper_id, paper_title, submitted_at, mode_json, result_json,
+          total_elapsed_ms, writing_draft, translation_draft,
+          listening_answers_json, reading_answers_json
+        ) VALUES (
+          'legacy-attempt', 'paper-v1', 'Legacy Paper', 1700000000000000,
+          '{"kind":"strictMock"}',
+          '{"total710":0,"rawSubtotal":0,"w710":0,"l710":0,"r710":0,"t710":0,"writing15":0,"translation15":0,"wErrors":[],"tErrors":[],"lDetails":[],"rDetails":[],"lCorrect":0,"lTotal":0,"rCorrect":0,"rTotal":0,"hasKey":false,"hasListeningKey":false,"hasReadingKey":false,"hasAudio":false}',
+          1200000, '', '', '{}', '{}'
+        );
         PRAGMA user_version = 1;
       ''');
       rawDb.close();
@@ -251,6 +275,19 @@ void main() {
         expect(reloaded.language, AppLanguage.zh);
         expect(reloaded.darkMode, isTrue);
         expect(reloaded.fontScale, closeTo(1.2, 0.0001));
+
+        final List<AttemptRecord> attempts =
+            await migratedPort.listAttempts();
+        expect(attempts, hasLength(1));
+        expect(attempts.single.id, 'legacy-attempt');
+        expect(attempts.single.mode, isA<StrictMockMode>());
+        expect(attempts.single.totalElapsed.value, 1200000);
+        expect(
+          attempts.single.sectionElapsed,
+          isEmpty,
+          reason:
+              'rows saved before section timing was recorded read back empty',
+        );
       } finally {
         await migratedDb.close();
       }
@@ -560,6 +597,12 @@ void main() {
         mode: const StrictMockMode(),
         result: gradingResult,
         totalElapsed: const Millis(7500000),
+        sectionElapsed: const <SectionKind, Millis>{
+          SectionKind.writing: Millis(1500000),
+          SectionKind.listening: Millis(1800000),
+          SectionKind.reading: Millis(2700000),
+          SectionKind.translation: Millis(1500000),
+        },
         writingDraft: 'Essay draft',
         translationDraft: '翻译草稿',
         listeningAnswers: const <QuestionNum, String>{
@@ -598,6 +641,12 @@ void main() {
       expect(loaded.submittedAt, DateTime(2025, 1, 10, 9, 0, 0));
       expect(loaded.mode, isA<StrictMockMode>());
       expect(loaded.totalElapsed.value, 7500000);
+      expect(loaded.sectionElapsed, const <SectionKind, Millis>{
+        SectionKind.writing: Millis(1500000),
+        SectionKind.listening: Millis(1800000),
+        SectionKind.reading: Millis(2700000),
+        SectionKind.translation: Millis(1500000),
+      });
       expect(loaded.writingDraft, 'Essay draft');
       expect(loaded.translationDraft, '翻译草稿');
       expect(loaded.listeningAnswers, const <QuestionNum, String>{
@@ -616,6 +665,11 @@ void main() {
       expect(paperBAttempts.length, 1);
       expect(paperBAttempts.first.id, 'attempt-b-1');
       expect(paperBAttempts.first.mode, isA<PracticeMode>());
+      expect(
+        paperBAttempts.first.sectionElapsed,
+        isEmpty,
+        reason: 'an attempt saved without section timing reads back empty',
+      );
 
       expect(
         await port.listAttempts(

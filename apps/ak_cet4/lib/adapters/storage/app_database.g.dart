@@ -1139,6 +1139,18 @@ class $AttemptsTable extends Attempts with TableInfo<$AttemptsTable, Attempt> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _sectionElapsedJsonMeta =
+      const VerificationMeta('sectionElapsedJson');
+  @override
+  late final GeneratedColumn<String> sectionElapsedJson =
+      GeneratedColumn<String>(
+        'section_elapsed_json',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant<String>(''),
+      );
   static const VerificationMeta _writingDraftMeta = const VerificationMeta(
     'writingDraft',
   );
@@ -1192,6 +1204,7 @@ class $AttemptsTable extends Attempts with TableInfo<$AttemptsTable, Attempt> {
     modeJson,
     resultJson,
     totalElapsedMs,
+    sectionElapsedJson,
     writingDraft,
     translationDraft,
     listeningAnswersJson,
@@ -1267,6 +1280,15 @@ class $AttemptsTable extends Attempts with TableInfo<$AttemptsTable, Attempt> {
       );
     } else if (isInserting) {
       context.missing(_totalElapsedMsMeta);
+    }
+    if (data.containsKey('section_elapsed_json')) {
+      context.handle(
+        _sectionElapsedJsonMeta,
+        sectionElapsedJson.isAcceptableOrUnknown(
+          data['section_elapsed_json']!,
+          _sectionElapsedJsonMeta,
+        ),
+      );
     }
     if (data.containsKey('writing_draft')) {
       context.handle(
@@ -1349,6 +1371,10 @@ class $AttemptsTable extends Attempts with TableInfo<$AttemptsTable, Attempt> {
         DriftSqlType.int,
         data['${effectivePrefix}total_elapsed_ms'],
       )!,
+      sectionElapsedJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}section_elapsed_json'],
+      )!,
       writingDraft: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}writing_draft'],
@@ -1382,6 +1408,7 @@ class Attempt extends DataClass implements Insertable<Attempt> {
   final String modeJson;
   final String resultJson;
   final int totalElapsedMs;
+  final String sectionElapsedJson;
   final String writingDraft;
   final String translationDraft;
   final String listeningAnswersJson;
@@ -1394,6 +1421,7 @@ class Attempt extends DataClass implements Insertable<Attempt> {
     required this.modeJson,
     required this.resultJson,
     required this.totalElapsedMs,
+    required this.sectionElapsedJson,
     required this.writingDraft,
     required this.translationDraft,
     required this.listeningAnswersJson,
@@ -1409,6 +1437,7 @@ class Attempt extends DataClass implements Insertable<Attempt> {
     map['mode_json'] = Variable<String>(modeJson);
     map['result_json'] = Variable<String>(resultJson);
     map['total_elapsed_ms'] = Variable<int>(totalElapsedMs);
+    map['section_elapsed_json'] = Variable<String>(sectionElapsedJson);
     map['writing_draft'] = Variable<String>(writingDraft);
     map['translation_draft'] = Variable<String>(translationDraft);
     map['listening_answers_json'] = Variable<String>(listeningAnswersJson);
@@ -1425,6 +1454,7 @@ class Attempt extends DataClass implements Insertable<Attempt> {
       modeJson: Value(modeJson),
       resultJson: Value(resultJson),
       totalElapsedMs: Value(totalElapsedMs),
+      sectionElapsedJson: Value(sectionElapsedJson),
       writingDraft: Value(writingDraft),
       translationDraft: Value(translationDraft),
       listeningAnswersJson: Value(listeningAnswersJson),
@@ -1445,6 +1475,9 @@ class Attempt extends DataClass implements Insertable<Attempt> {
       modeJson: serializer.fromJson<String>(json['modeJson']),
       resultJson: serializer.fromJson<String>(json['resultJson']),
       totalElapsedMs: serializer.fromJson<int>(json['totalElapsedMs']),
+      sectionElapsedJson: serializer.fromJson<String>(
+        json['sectionElapsedJson'],
+      ),
       writingDraft: serializer.fromJson<String>(json['writingDraft']),
       translationDraft: serializer.fromJson<String>(json['translationDraft']),
       listeningAnswersJson: serializer.fromJson<String>(
@@ -1466,6 +1499,7 @@ class Attempt extends DataClass implements Insertable<Attempt> {
       'modeJson': serializer.toJson<String>(modeJson),
       'resultJson': serializer.toJson<String>(resultJson),
       'totalElapsedMs': serializer.toJson<int>(totalElapsedMs),
+      'sectionElapsedJson': serializer.toJson<String>(sectionElapsedJson),
       'writingDraft': serializer.toJson<String>(writingDraft),
       'translationDraft': serializer.toJson<String>(translationDraft),
       'listeningAnswersJson': serializer.toJson<String>(listeningAnswersJson),
@@ -1481,6 +1515,7 @@ class Attempt extends DataClass implements Insertable<Attempt> {
     String? modeJson,
     String? resultJson,
     int? totalElapsedMs,
+    String? sectionElapsedJson,
     String? writingDraft,
     String? translationDraft,
     String? listeningAnswersJson,
@@ -1493,6 +1528,7 @@ class Attempt extends DataClass implements Insertable<Attempt> {
     modeJson: modeJson ?? this.modeJson,
     resultJson: resultJson ?? this.resultJson,
     totalElapsedMs: totalElapsedMs ?? this.totalElapsedMs,
+    sectionElapsedJson: sectionElapsedJson ?? this.sectionElapsedJson,
     writingDraft: writingDraft ?? this.writingDraft,
     translationDraft: translationDraft ?? this.translationDraft,
     listeningAnswersJson: listeningAnswersJson ?? this.listeningAnswersJson,
@@ -1515,6 +1551,9 @@ class Attempt extends DataClass implements Insertable<Attempt> {
       totalElapsedMs: data.totalElapsedMs.present
           ? data.totalElapsedMs.value
           : this.totalElapsedMs,
+      sectionElapsedJson: data.sectionElapsedJson.present
+          ? data.sectionElapsedJson.value
+          : this.sectionElapsedJson,
       writingDraft: data.writingDraft.present
           ? data.writingDraft.value
           : this.writingDraft,
@@ -1540,6 +1579,7 @@ class Attempt extends DataClass implements Insertable<Attempt> {
           ..write('modeJson: $modeJson, ')
           ..write('resultJson: $resultJson, ')
           ..write('totalElapsedMs: $totalElapsedMs, ')
+          ..write('sectionElapsedJson: $sectionElapsedJson, ')
           ..write('writingDraft: $writingDraft, ')
           ..write('translationDraft: $translationDraft, ')
           ..write('listeningAnswersJson: $listeningAnswersJson, ')
@@ -1557,6 +1597,7 @@ class Attempt extends DataClass implements Insertable<Attempt> {
     modeJson,
     resultJson,
     totalElapsedMs,
+    sectionElapsedJson,
     writingDraft,
     translationDraft,
     listeningAnswersJson,
@@ -1573,6 +1614,7 @@ class Attempt extends DataClass implements Insertable<Attempt> {
           other.modeJson == this.modeJson &&
           other.resultJson == this.resultJson &&
           other.totalElapsedMs == this.totalElapsedMs &&
+          other.sectionElapsedJson == this.sectionElapsedJson &&
           other.writingDraft == this.writingDraft &&
           other.translationDraft == this.translationDraft &&
           other.listeningAnswersJson == this.listeningAnswersJson &&
@@ -1587,6 +1629,7 @@ class AttemptsCompanion extends UpdateCompanion<Attempt> {
   final Value<String> modeJson;
   final Value<String> resultJson;
   final Value<int> totalElapsedMs;
+  final Value<String> sectionElapsedJson;
   final Value<String> writingDraft;
   final Value<String> translationDraft;
   final Value<String> listeningAnswersJson;
@@ -1600,6 +1643,7 @@ class AttemptsCompanion extends UpdateCompanion<Attempt> {
     this.modeJson = const Value.absent(),
     this.resultJson = const Value.absent(),
     this.totalElapsedMs = const Value.absent(),
+    this.sectionElapsedJson = const Value.absent(),
     this.writingDraft = const Value.absent(),
     this.translationDraft = const Value.absent(),
     this.listeningAnswersJson = const Value.absent(),
@@ -1614,6 +1658,7 @@ class AttemptsCompanion extends UpdateCompanion<Attempt> {
     required String modeJson,
     required String resultJson,
     required int totalElapsedMs,
+    this.sectionElapsedJson = const Value.absent(),
     required String writingDraft,
     required String translationDraft,
     required String listeningAnswersJson,
@@ -1638,6 +1683,7 @@ class AttemptsCompanion extends UpdateCompanion<Attempt> {
     Expression<String>? modeJson,
     Expression<String>? resultJson,
     Expression<int>? totalElapsedMs,
+    Expression<String>? sectionElapsedJson,
     Expression<String>? writingDraft,
     Expression<String>? translationDraft,
     Expression<String>? listeningAnswersJson,
@@ -1652,6 +1698,8 @@ class AttemptsCompanion extends UpdateCompanion<Attempt> {
       if (modeJson != null) 'mode_json': modeJson,
       if (resultJson != null) 'result_json': resultJson,
       if (totalElapsedMs != null) 'total_elapsed_ms': totalElapsedMs,
+      if (sectionElapsedJson != null)
+        'section_elapsed_json': sectionElapsedJson,
       if (writingDraft != null) 'writing_draft': writingDraft,
       if (translationDraft != null) 'translation_draft': translationDraft,
       if (listeningAnswersJson != null)
@@ -1670,6 +1718,7 @@ class AttemptsCompanion extends UpdateCompanion<Attempt> {
     Value<String>? modeJson,
     Value<String>? resultJson,
     Value<int>? totalElapsedMs,
+    Value<String>? sectionElapsedJson,
     Value<String>? writingDraft,
     Value<String>? translationDraft,
     Value<String>? listeningAnswersJson,
@@ -1684,6 +1733,7 @@ class AttemptsCompanion extends UpdateCompanion<Attempt> {
       modeJson: modeJson ?? this.modeJson,
       resultJson: resultJson ?? this.resultJson,
       totalElapsedMs: totalElapsedMs ?? this.totalElapsedMs,
+      sectionElapsedJson: sectionElapsedJson ?? this.sectionElapsedJson,
       writingDraft: writingDraft ?? this.writingDraft,
       translationDraft: translationDraft ?? this.translationDraft,
       listeningAnswersJson: listeningAnswersJson ?? this.listeningAnswersJson,
@@ -1716,6 +1766,9 @@ class AttemptsCompanion extends UpdateCompanion<Attempt> {
     if (totalElapsedMs.present) {
       map['total_elapsed_ms'] = Variable<int>(totalElapsedMs.value);
     }
+    if (sectionElapsedJson.present) {
+      map['section_elapsed_json'] = Variable<String>(sectionElapsedJson.value);
+    }
     if (writingDraft.present) {
       map['writing_draft'] = Variable<String>(writingDraft.value);
     }
@@ -1746,6 +1799,7 @@ class AttemptsCompanion extends UpdateCompanion<Attempt> {
           ..write('modeJson: $modeJson, ')
           ..write('resultJson: $resultJson, ')
           ..write('totalElapsedMs: $totalElapsedMs, ')
+          ..write('sectionElapsedJson: $sectionElapsedJson, ')
           ..write('writingDraft: $writingDraft, ')
           ..write('translationDraft: $translationDraft, ')
           ..write('listeningAnswersJson: $listeningAnswersJson, ')
@@ -4058,6 +4112,7 @@ typedef $$AttemptsTableCreateCompanionBuilder = AttemptsCompanion Function({
   required String modeJson,
   required String resultJson,
   required int totalElapsedMs,
+  Value<String> sectionElapsedJson,
   required String writingDraft,
   required String translationDraft,
   required String listeningAnswersJson,
@@ -4072,6 +4127,7 @@ typedef $$AttemptsTableUpdateCompanionBuilder = AttemptsCompanion Function({
   Value<String> modeJson,
   Value<String> resultJson,
   Value<int> totalElapsedMs,
+  Value<String> sectionElapsedJson,
   Value<String> writingDraft,
   Value<String> translationDraft,
   Value<String> listeningAnswersJson,
@@ -4120,6 +4176,11 @@ class $$AttemptsTableFilterComposer
 
   ColumnFilters<int> get totalElapsedMs => $composableBuilder(
     column: $table.totalElapsedMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sectionElapsedJson => $composableBuilder(
+    column: $table.sectionElapsedJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4188,6 +4249,11 @@ class $$AttemptsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get sectionElapsedJson => $composableBuilder(
+    column: $table.sectionElapsedJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get writingDraft => $composableBuilder(
     column: $table.writingDraft,
     builder: (column) => ColumnOrderings(column),
@@ -4247,6 +4313,11 @@ class $$AttemptsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get sectionElapsedJson => $composableBuilder(
+    column: $table.sectionElapsedJson,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get writingDraft => $composableBuilder(
     column: $table.writingDraft,
     builder: (column) => column,
@@ -4303,6 +4374,7 @@ class $$AttemptsTableTableManager
                 Value<String> modeJson = const Value.absent(),
                 Value<String> resultJson = const Value.absent(),
                 Value<int> totalElapsedMs = const Value.absent(),
+                Value<String> sectionElapsedJson = const Value.absent(),
                 Value<String> writingDraft = const Value.absent(),
                 Value<String> translationDraft = const Value.absent(),
                 Value<String> listeningAnswersJson = const Value.absent(),
@@ -4316,6 +4388,7 @@ class $$AttemptsTableTableManager
                 modeJson: modeJson,
                 resultJson: resultJson,
                 totalElapsedMs: totalElapsedMs,
+                sectionElapsedJson: sectionElapsedJson,
                 writingDraft: writingDraft,
                 translationDraft: translationDraft,
                 listeningAnswersJson: listeningAnswersJson,
@@ -4331,6 +4404,7 @@ class $$AttemptsTableTableManager
                 required String modeJson,
                 required String resultJson,
                 required int totalElapsedMs,
+                Value<String> sectionElapsedJson = const Value.absent(),
                 required String writingDraft,
                 required String translationDraft,
                 required String listeningAnswersJson,
@@ -4344,6 +4418,7 @@ class $$AttemptsTableTableManager
                 modeJson: modeJson,
                 resultJson: resultJson,
                 totalElapsedMs: totalElapsedMs,
+                sectionElapsedJson: sectionElapsedJson,
                 writingDraft: writingDraft,
                 translationDraft: translationDraft,
                 listeningAnswersJson: listeningAnswersJson,

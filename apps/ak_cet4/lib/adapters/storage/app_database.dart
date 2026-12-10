@@ -61,6 +61,9 @@ class Attempts extends Table {
 
   IntColumn get totalElapsedMs => integer()();
 
+  TextColumn get sectionElapsedJson =>
+      text().withDefault(const Constant<String>(''))();
+
   TextColumn get writingDraft => text()();
 
   TextColumn get translationDraft => text()();
@@ -169,7 +172,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -177,6 +180,9 @@ class AppDatabase extends _$AppDatabase {
         onUpgrade: (Migrator m, int from, int to) async {
           if (from < 2) {
             await m.addColumn(preferences, preferences.language);
+          }
+          if (from < 3) {
+            await m.addColumn(attempts, attempts.sectionElapsedJson);
           }
         },
       );
