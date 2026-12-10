@@ -13,7 +13,7 @@ Unit tests verify scripted transitions, while TLC exhaustively checks all reacha
 
 ## Sync-Commit SHA
 
-- **Verified code baseline:** Verified on `feat/timer-topbar` (based on `0fe40ed`; TLA+ model, code-to-model mapping, and Dart engine tests updated and verified together before commit).
+- **Verified code baseline:** `6c5cd7f` (checked 2026-12-10 on `main`: `ExamReducer.tla`/`.cfg` and the mapping below still describe `exam_reducer.dart`, `/statechart` Mode 1 reached the same 280,788 distinct states with all eight rules holding, and `dart test test/engine_test.dart` passed).
 - Advance this SHA only after confirming the TLA+ model, code-to-model mapping, and Dart tests still match the code at the new commit (see `/maintain-formal-verification-skill`).
 
 ## Coverage Map
@@ -28,14 +28,14 @@ Unit tests verify scripted transitions, while TLC exhaustively checks all reacha
 | `ExamReducer._revealPracticeAnswer` (`exam_reducer.dart`) | `RevealPractice` | Only allowed in `PracticeMode` for allowed subtypes (permits `qL` checks when `listening` is scheduled or omitted, gating mistake emission on `hasAudio` and non-empty `answers["qL"]`). |
 | `ExamReducer._jumpToSection` (`exam_reducer.dart`) | `JumpSection` | Cannot jump out of `sectionOrder` or into already-submitted sections in `StrictMockMode`. |
 | `ExamReducer.timerPoolFor`, `ExamReducer.timerPoolElapsed`, `ExamReducer.timerPoolLimit` (`exam_reducer.dart`) | `PoolSections`, `PoolElapsed` | Single source of truth unifying `reading` and `translation` into one 70-minute (`4200000 ms`) timer pool while preserving standalone limits (`writing`, `listening`, and single-section practice). |
-| `ExamReducer._tickElapsed` (`exam_reducer.dart`) | `Tick` | Advances section and running elapsed together; enforces `PoolElapsed` against `timerPoolLimit` in `StrictMockMode` and auto-submits all unsubmitted scheduled pool sections cleanly upon pool expiration. |
+| `ExamReducer._tickElapsed` (`exam_reducer.dart`) | `Tick` | Advances section and running elapsed together; enforces `PoolElapsed` against `timerPoolLimit` in `StrictMockMode`, and on expiration submits the current section and then each other unsubmitted scheduled pool section inside the same `TickElapsed` command, grading only after the last submit. |
 | `ExamReducer._submitSection` (`exam_reducer.dart`), `ExamController.restore` (`exam_controller.dart`), & `AkCet4Controller.resumePendingSession` (`ak_cet4_controller.dart`) | `DoSubmitPool`, `DoSubmit`, `SubmitCurrent`, `SubmitExplicit` | Idempotent per section (`completedCount[s] <= 1`); wraps to next unsubmitted section only when submitting `curSec`, otherwise leaves `curSec` and `runningElapsed` unchanged until all sections are submitted; deduplicates mistakes against `revealed`; gates listening mistakes on `hasAudio`; reconciles `runningElapsed` into `sectionElapsed` and `totalElapsed`. |
 | `ExamPaper.readingQuestionSubType` (`paper.dart`) | `SubtypeOf` | Restricts reading questions to present `blankNums` / `statements` / `passages` memberships. |
 
 ### Bounds, Assumptions, and Exclusions
 
 - **Model bounds (`ExamReducer.cfg`):** `Limit = 2` ticks per timer pool (`writing`, `listening`, and shared `reading`+`translation`); 4 sections (`writing`, `listening`, `reading`, `translation`); 3 representative questions (`qL`, `qC`, `qK`); 4 initial mode/audio profiles (`StrictWithAudio`, `StrictNoAudio`, `PracticeCarefulNoAudioInstant`, `PracticeMultiSectionWithAudioInstant`).
-- **Exclusions:** `GrammarChecker` regex/Levenshtein rules, `ExamGrader` 710 rounding math, `MarkdownReportBuilder`, `PaperCorpusParser`, `ports/` adapters, `ToggleFlag`, `ToggleEliminate`, `ClearQuestionAnswer`, `ClearAllReadingSubSection`, `UpdateDraftText` prose content, `SelectClozeBlank`, `SelectCarefulPassage`, `ReadingSubType.match`, `Cloze` word-uniqueness rejection, and app-layer async orchestration (`AkCet4Controller` session/audio-fetch epochs and unawaited snapshot/attempt persistence, `DriftAppStoragePort`, `BiliAudioFetcher`, `MediaKitAudioEngine`).
+- **Exclusions:** `GrammarChecker` regex/Levenshtein rules, `ExamGrader` 710 rounding math, `MarkdownReportBuilder`, `PaperCorpusParser`, `ports/` adapters, `ToggleFlag`, `ToggleEliminate`, `ClearQuestionAnswer`, `ClearAllReadingSubSection`, `UpdateDraftText` prose content, `SelectClozeBlank`, `SelectCarefulPassage`, `ReadingSubType.match`, `Cloze` word-uniqueness rejection, `timerPoolLimit`'s practice-mode display branch consumed by `exam_top_bar.dart`, and app-layer async orchestration (`AkCet4Controller` session/audio-fetch epochs and unawaited snapshot/attempt persistence, `DriftAppStoragePort`, `BiliAudioFetcher`, `MediaKitAudioEngine`).
 
 ## Properties Checked (Plain Sentences)
 
@@ -50,10 +50,11 @@ Unit tests verify scripted transitions, while TLC exhaustively checks all reacha
 
 ## How to Rerun
 
-1. Read every run with **`/statechart`** by name against `.agents/skills/verify-exam-engine/model/ExamReducer.tla` and `.agents/skills/verify-exam-engine/model/ExamReducer.cfg` (Mode 1 Verified TLC model). On Windows hosts without `mise`, set `JAVA` and `TLA2TOOLS` (for example under `%LOCALAPPDATA%\tlc_tools\`) and pass a fresh, non-existent output directory to `/statechart`.
+1. Read every run with **`/statechart`** by name against `.agents/skills/verify-exam-engine/model/ExamReducer.tla` and `.agents/skills/verify-exam-engine/model/ExamReducer.cfg` (Mode 1 Verified TLC model). On Windows hosts without `mise`, set `JAVA` and `TLA2TOOLS` (for example under `%LOCALAPPDATA%\tlc_tools\`) and pass a fresh, non-existent output directory to `/statechart`. TLC 2.16 from `tla2tools` v1.7.1 works with the script; the newer `tla2tools` build emits `<pre-comments>` in built-in-module SANY XML that the script's parser rejects before TLC starts.
 2. Run the executable Dart engine contract suite from `packages/cet4_core`:
    ```powershell
-   & "$env:LOCALAPPDATA\flutter_sdk\flutter\bin\dart.bat" test test/engine_test.dart
+   $Dart = if ($env:FLUTTER_BIN) { Join-Path (Split-Path $env:FLUTTER_BIN -Parent) 'dart.bat' } elseif ($env:FLUTTER_ROOT) { Join-Path $env:FLUTTER_ROOT 'bin\dart.bat' } elseif ($cmd = Get-Command dart.bat -ErrorAction SilentlyContinue) { $cmd.Source } else { Join-Path $env:LOCALAPPDATA 'flutter_sdk\flutter\bin\dart.bat' }
+   & $Dart test test/engine_test.dart
    ```
 3. **Distinguishing code bugs from model drift:**
    - If `/statechart` reports a broken rule, replay its numbered counterexample path in `packages/cet4_core/test/engine_test.dart`. If Dart fails the same way, fix `exam_reducer.dart`; if Dart rejects the bad step, update `ExamReducer.tla` to match the real guard.
