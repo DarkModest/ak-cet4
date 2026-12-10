@@ -498,6 +498,11 @@ abstract final class MarkdownReportBuilder {
     ExamState state,
     GradingResult result,
   ) {
+    final bool anyRecorded = scope.orderedSections.any(
+        (SectionKind section) => state.sectionElapsed.containsKey(section));
+    if (!anyRecorded) {
+      return '未记录各 Section 用时';
+    }
     final List<String> parts = <String>[
       if (scope.hasWriting)
         '写作 ${_durationText(_elapsedSec(state, SectionKind.writing))}',

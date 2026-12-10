@@ -801,6 +801,40 @@ void main() {
       }
     });
 
+    test('reports missing section timing instead of listing zeros', () {
+      final ExamPaper paper = _buildFixturePaper();
+      final GradingResult result = _gradeFixturePaper(paper);
+
+      String promptFor(SessionMode mode, Map<SectionKind, Millis> elapsed) =>
+          MarkdownReportBuilder.build(
+            paper: paper,
+            state: ExamState(
+              paper: paper,
+              mode: mode,
+              writingDraft: _fixtureWritingDraft,
+              translationDraft: _fixtureTranslationDraft,
+              sectionElapsed: elapsed,
+            ),
+            result: result,
+            reportDate: DateTime(2026, 11, 28),
+          );
+
+      final String unrecorded =
+          promptFor(const StrictMockMode(), const <SectionKind, Millis>{});
+      expect(unrecorded, contains('- 各 Section 实际用时: 未记录各 Section 用时'));
+      expect(unrecorded, isNot(contains('0 分 0 秒')));
+
+      // An entry for a section outside the practice scope is still no record.
+      final String outOfScope = promptFor(
+        const PracticeMode(sections: <SectionKind>{SectionKind.reading}),
+        const <SectionKind, Millis>{SectionKind.writing: Millis(125000)},
+      );
+      expect(
+        outOfScope,
+        contains('- 各 Section 实际用时: 未记录各 Section 用时'),
+      );
+    });
+
     test('PracticeMode covering everything matches the strict mock prompt', () {
       final ExamPaper paper = _buildFixturePaper();
 
