@@ -4,6 +4,7 @@ import 'package:ak_cet4/adapters/assets/flutter_paper_asset_source.dart';
 import 'package:ak_cet4/adapters/memory/in_memory_ports.dart';
 import 'package:ak_cet4/app/ak_cet4_app.dart';
 import 'package:ak_cet4/app/ak_cet4_controller.dart';
+import 'package:ak_cet4/l10n/app_strings.dart';
 import 'package:ak_cet4/theme/ak_cet4_theme.dart';
 import 'package:ak_cet4/ui/library/library_screen.dart';
 import 'package:ak_cet4/ui/results/results_screen.dart';
@@ -579,6 +580,47 @@ void main() {
         );
         errors.clear();
       }
+    },
+  );
+
+  testWidgets(
+    'ResultsScreen lists Translation grading after Listening and Reading review',
+    (WidgetTester tester) async {
+      _configureViewport(tester);
+      _setViewport(tester, const Size(1440, 6000));
+
+      final AkCet4Controller controller = await _buildInitializedController();
+      addTearDown(controller.dispose);
+      await _startFixtureExam(controller);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(AkCet4App(controller: controller));
+      await tester.pumpAndSettle();
+
+      for (int index = 0; index < 4; index++) {
+        await _dispatchAndPump(tester, controller, const SubmitAttempt());
+      }
+      expect(find.byType(ResultsScreen), findsOneWidget);
+
+      final AppStrings s = AppStrings.of(
+        tester.element(find.byType(ResultsScreen)),
+      );
+      double top(Finder finder) => tester.getTopLeft(finder).dy;
+
+      final double writingTop = top(find.text(s.writingGrammarTitle));
+      // The score tile carries the same label, so .last selects the review group.
+      final double listeningReviewTop =
+          top(find.text(s.sectionName(SectionKind.listening)).last);
+      final double readingTop = top(find.text(s.readingCarefulGroup));
+      final double translationTop = top(find.text(s.translationGrammarTitle));
+
+      expect(writingTop, lessThan(listeningReviewTop));
+      expect(listeningReviewTop, lessThan(readingTop));
+      expect(
+        readingTop,
+        lessThan(translationTop),
+        reason: 'Translation grading must render last on the results screen',
+      );
     },
   );
 }

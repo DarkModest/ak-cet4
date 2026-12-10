@@ -142,7 +142,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                             s,
                           ),
                           const SizedBox(height: 16),
-                          _buildGrammarAndReferencesSection(
+                          _buildWritingGrammarCard(
                             tokens,
                             paper,
                             state,
@@ -154,6 +154,13 @@ class _ResultsScreenState extends State<ResultsScreen> {
                             paper,
                             state,
                             result,
+                            s,
+                          ),
+                          const SizedBox(height: 16),
+                          _buildTranslationGrammarCard(
+                            tokens,
+                            paper,
+                            state,
                             s,
                           ),
                         ],
@@ -748,46 +755,43 @@ class _ResultsScreenState extends State<ResultsScreen> {
     );
   }
 
-  Widget _buildGrammarAndReferencesSection(
+  Widget _buildWritingGrammarCard(
     AkCet4Tokens tokens,
     ExamPaper paper,
     ExamState state,
     AppStrings s,
   ) {
-    final List<GrammarError> writingErrors =
-        GrammarChecker.detectErrors(state.writingDraft);
-    final List<GrammarError> translationErrors =
-        GrammarChecker.detectErrors(state.translationDraft);
+    return _buildSubjectiveGrammarCard(
+      tokens: tokens,
+      s: s,
+      title: s.writingGrammarTitle,
+      draft: state.writingDraft,
+      wordCount: GrammarChecker.countWords(state.writingDraft),
+      errors: GrammarChecker.detectErrors(state.writingDraft),
+      referenceText: paper.references.writing,
+      showReference: _showWritingRef,
+      onToggleReference: () =>
+          setState(() => _showWritingRef = !_showWritingRef),
+    );
+  }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        _buildSubjectiveGrammarCard(
-          tokens: tokens,
-          s: s,
-          title: s.writingGrammarTitle,
-          draft: state.writingDraft,
-          wordCount: GrammarChecker.countWords(state.writingDraft),
-          errors: writingErrors,
-          referenceText: paper.references.writing,
-          showReference: _showWritingRef,
-          onToggleReference: () =>
-              setState(() => _showWritingRef = !_showWritingRef),
-        ),
-        const SizedBox(height: 16),
-        _buildSubjectiveGrammarCard(
-          tokens: tokens,
-          s: s,
-          title: s.translationGrammarTitle,
-          draft: state.translationDraft,
-          wordCount: GrammarChecker.countWords(state.translationDraft),
-          errors: translationErrors,
-          referenceText: paper.references.translation,
-          showReference: _showTranslationRef,
-          onToggleReference: () =>
-              setState(() => _showTranslationRef = !_showTranslationRef),
-        ),
-      ],
+  Widget _buildTranslationGrammarCard(
+    AkCet4Tokens tokens,
+    ExamPaper paper,
+    ExamState state,
+    AppStrings s,
+  ) {
+    return _buildSubjectiveGrammarCard(
+      tokens: tokens,
+      s: s,
+      title: s.translationGrammarTitle,
+      draft: state.translationDraft,
+      wordCount: GrammarChecker.countWords(state.translationDraft),
+      errors: GrammarChecker.detectErrors(state.translationDraft),
+      referenceText: paper.references.translation,
+      showReference: _showTranslationRef,
+      onToggleReference: () =>
+          setState(() => _showTranslationRef = !_showTranslationRef),
     );
   }
 
